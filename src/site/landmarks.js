@@ -173,8 +173,13 @@ export function landmarks(D, land) {
   const ferryTurn = new M4(), pivot = new M4(), tilt = new M4();
   const drops = [null,null];
   // Paint the wake with the same rings that follow a paw in water.
+  const planks = landings.flat();
+  const wood = p => p.y < -31 && planks.some(d => {
+    const x = p.x-d.x, z = p.z-d.z, along = x*d.dx+z*d.dz;
+    return along>=0 && along<=d.length && Math.abs(x*d.dz-z*d.dx)<.78;
+  });
   const ripple = (x,y,z,r) => land.places.ripple?.(x,y,z,r);
-  const heard = Array.from({ length: 5 }, () => [0, 0, 0]); land.places = Object.assign(land.places || {}, { tram: heard, motion, ferries, bridge: decks.filter(d=>d.n).flatMap(d=>d.P.map(p=>[p.x,p.y,p.z])) });
+  const heard = Array.from({ length: 5 }, () => [0, 0, 0]); land.places = Object.assign(land.places || {}, { tram: heard, motion, ferries, wood, bridge: decks.filter(d=>d.n).flatMap(d=>d.P.map(p=>[p.x,p.y,p.z])) });
   g.tick = (dt, cam) => {
     if (cam) g.palms?.(cam);
     time += dt;

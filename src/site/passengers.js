@@ -25,14 +25,17 @@ export function ride(P, dt, me) {
   if (!boats) return false;
   const c = P.c, i = P.input;
   if (P.ferry && Math.hypot(c.p.x-P.ferry.x,c.p.z-P.ferry.z)>6) P.ferry=null;
+  P.boardAction = 0;
   const jump = me && (i.hit.has('Space') || i.leap);
   if (!P.ferry) {
     c.onboard=null;
-    if (!jump || !c.ground || c.leap || c.hold || c.p.y > -31) return false;
+    if (!me || !c.ground || c.leap || c.hold || c.p.y > -31) return false;
     for (const b of boats) {
       const d = dockFor(b);
-      if (!d || b.moving || b.turning || b.remaining < .85) continue;
+      if (!d || !b.boarding) continue;
       if (Math.hypot(d.x-c.p.x,d.z-c.p.z)>1.65) continue;
+      P.boardAction = 6;
+      if (!jump) return false;
       P.ferry=b;
       c.onboard = {t:0,from:c.p.clone()};
       P.sound?.pat();
@@ -43,7 +46,9 @@ export function ride(P, dt, me) {
   if (!boat) return false;
   if (jump) { i.took('Space'); i.leap=false; }
   const d = dockFor(boat);
-  if (jump && d && !boat.moving && !boat.turning && !c.onboard) {
+  P.boardAction = me && d && boat.boarding && !c.onboard ? 7 : 0;
+  if (jump && P.boardAction) {
+    P.boardAction = 0;
     c.onboard={t:0,from:c.p.clone(),to:{x:d.x+d.dx*.45,y:d.y,z:d.z+d.dz*.45}};
     P.sound?.pat();
   }
@@ -66,7 +71,7 @@ export function ride(P, dt, me) {
   c.ground=u===1;
   c.still+=dt;
   c.sips=null;
-  if (me && i.took('KeyC')) { c.meow=.8; P.sound?.meow(); }
+  if (me && i.took('KeyC')) { c.meow=P.sound?.meow() ?? .8; }
   c.meow=Math.max(0,c.meow-dt);
   Object.assign(c.pose,{speed:0,turn:0,air:u<1?1:0,sit:c.still>1.3?1:0,meow:c.meow>0?1:0,wade:0,drink:0,climb:0,quiet:false,rise:u<1?1:0});
   P.cat.group.position.copy(c.p);

@@ -28,10 +28,12 @@ try {
         for(let i=0;i<2200;i++) {
           run(.05);
           worst=Math.max(worst,Math.abs(Math.hypot(P.c.p.x-b.x,P.c.p.z-b.z)-2.16));
-          if(i>400 && !b.moving && !b.turning)break;
+          if(i>400 && b.boarding)break;
         }
+        const shore=b.landings.find(q=>q!==d);
+        const jump=Math.hypot(P.c.p.x-shore.x,P.c.p.z-shore.z);
         w.input.hit.add('Space');run(1.3);
-        results.push({top,boarded,worst,landed:!P.ferry && P.c.ground,position:P.c.p.toArray()});
+        results.push({top,boarded,worst,jump,landed:!P.ferry && P.c.ground,position:P.c.p.toArray()});
       }
     }
     P.become('stork');
@@ -46,6 +48,6 @@ try {
   });
   console.log(result);
   assert.equal(result.results.length,4);
-  for(const r of result.results) assert(r.boarded && r.worst<.001 && r.landed && r.position[1]>-32 && Math.abs(r.top+31.45)<.01);
+  for(const r of result.results) assert(r.boarded && r.jump<1.6 && r.worst<.001 && r.landed && r.position[1]>-32 && Math.abs(r.top+31.45)<.01);
   assert(result.ride && result.flew);
 } finally { await browser.close(); await server.close(); }
