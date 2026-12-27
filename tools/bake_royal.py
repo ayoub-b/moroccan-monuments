@@ -15,7 +15,9 @@ def groove(cell, s, pw, ph, w=.013):
 def finish(F, w, h, thru=.7, y0=0, tol=.010, pick=None, ls=.03, back=None):
     """nested regions to flat caps and the walls between them; with pick, also a lighter cut for the distance made of those depths only"""
     D = sorted({round(d, 3) for d, _ in F.cut}); full = box(-w / 2, y0, w / 2, h); R = [set_precision(U([g for e, g in F.cut if e >= d - 1e-6]).intersection(full).buffer(0).simplify(tol), .001) for d in D]
-    P = lambda r: [round(c, 3) for p in list(r.coords)[:-1] for c in p]; polys = lambda g: [[P(p.exterior)] + [P(q) for q in p.interiors] for p in getattr(g, 'geoms', [g]) if p.geom_type == 'Polygon' and p.area > 2e-4]
+    for i, r in enumerate(R):                             # crumbs would leave pinholes between the levels
+        r = U([Polygon(p.exterior, [q for q in p.interiors if Polygon(q).area > 3e-4]) for p in getattr(r, 'geoms', [r]) if p.geom_type == 'Polygon' and p.area > 3e-4]); R[i] = set_precision((r.intersection(R[i - 1]) if i else r).buffer(0), .001)
+    P = lambda r: [round(c, 3) for p in list(r.coords)[:-1] for c in p]; polys = lambda g: [[P(p.exterior)] + [P(q) for q in p.interiors] for p in getattr(g, 'geoms', [g]) if p.geom_type == 'Polygon' and p.area > 2e-5]
     def out(D, R):
         caps = [polys(a.difference(b).buffer(0)) for a, b in zip([full] + R, R + [Polygon()])]
         if D[-1] >= thru: caps[-1] = []
@@ -41,13 +43,34 @@ def relief(F, x0, x1, y0, y1, keep, pw=.86, ph=.50, s=.60, d=.05, cell=cell_step
     F.dig(d * .7, U(gs).intersection(fr).difference(keep).difference(w)); F.dig(d, w); F.dig(d * 2.2, c)
 def bay(F, cx, hw, ys, apex, k, r, thru=.9, cols=True):
     o = translate(lobed(hw, ys, apex, k, r, ys - .3), cx, 0); F.dig(.05, o.buffer(.13)); F.dig(thru, U([o, box(cx - hw + .06, 0, cx + hw - .06, ys - .1)])); return o
-def band(F, x0, x1, y, h, m=.28):                        # running ornament under the merlons
-    F.dig(.03, box(x0, y, x1, y + h)); n = int((x1 - x0) / m); m = (x1 - x0) / n
-    F.dig(.07, U([Polygon([(x0 + (i + .5) * m - m * .36, y + h / 2), (x0 + (i + .5) * m, y + h * .12), (x0 + (i + .5) * m + m * .36, y + h / 2), (x0 + (i + .5) * m, y + h * .88)]) for i in range(n)]))
+from shapely.affinity import rotate
+def leaf(L, w): t = np.linspace(0, 1, 5); return Polygon([(L * a, w * math.sin(math.pi * a ** .75)) for a in t] + [(L * a, -w * math.sin(math.pi * a ** .75)) for a in t[-2:0:-1]])
+def cell_net(s=1):                                       # the sunk cell of the travertine fronts: pointed head, two square steps, flanks hollowed by the bands of the neighbours, square foot
+    r = [(0, .42)] + bez((0, .42), (.095, .32), (.115, .16), 4) + [(.20, .16), (.205, .078), (.312, .066)] + bez((.312, .066), (.178, -.01), (.152, -.17), 4) + [(.072, -.17), (.072, -.262), (0, -.312)]; return scale(mirror(r), s, s, origin=(0, 0))
+def bands(F, x0, x1, y0, y1, keep, pw=.81, ph=.48, d=.092):
+    """broad flat bands, each an arch over its cell, lying over the feet of the row above: the crossings carry a fine cut where one passes over the other"""
+    fr = box(x0, y0, x1, y1); cx = (x0 + x1) / 2; C = cell_net(); arc = translate(scale(C.intersection(box(-1, .10, 1, 1)), 1, 1), 0, 0).buffer(.153, 6).union(box(-.268, -.3, .268, .1)); line = arc.exterior.buffer(.0085); rows = []; y = y1 - .55; j = 0
+    while y > y0 - .5: n = int((x1 - x0) / pw) + 2; rows.append([(cx + (i + (.5 if j % 2 else 0)) * pw, y) for i in range(-n, n + 1) if x0 - pw < cx + (i + (.5 if j % 2 else 0)) * pw < x1 + pw]); y -= ph; j += 1
+    c = U([translate(C, *p) for r in rows for p in r]).intersection(fr).difference(keep); c = U([g for g in getattr(c, 'geoms', [c]) if g.area > .012]); fat = c.buffer(.016); G = []
+    for k, r in enumerate(rows): G.append(U([translate(line, *p) for p in r]).difference(U([translate(arc, *p) for q in rows[k + 1:k + 3] for p in q])).intersection(U([box(x - (.5 if k == 0 else .125), y + (.0 if k == 0 else .47), x + (.5 if k == 0 else .125), y + .7) for x, y in r])))
+    g = U(G).intersection(fr).difference(keep.buffer(.02)).difference(fat); g = U([q for q in getattr(g, 'geoms', [g]) if q.area > .0016]); F.dig(.034, g); F.dig(d, c)
+def chain(F, x0, x1, y0, y1, w=.12):                     # the linked border round a panel: pointed slots, long and short
+    F.dig(.05, box(x0 - w - .03, y0, x1 + w + .03, y1 + w + .03).difference(box(x0 - w - .012, y0, x1 + w + .012, y1 + w + .012))); hexa = lambda l: Polygon([(-l / 2, 0), (-l / 2 + .02, .013), (l / 2 - .02, .013), (l / 2, 0), (l / 2 - .02, -.013), (-l / 2 + .02, -.013)]); out = []
+    n = round((x1 - x0) / .81); m = (x1 - x0) / n; k = round((y1 - y0) / .81); q = (y1 - y0) / k
+    for i in range(n): out += [translate(hexa(.30), x0 + (i + .5) * m, y1 + w / 2), translate(hexa(.15), x0 + i * m, y1 + w / 2)]
+    for i in range(k): out += [translate(rotate(hexa(l), 90, origin=(0, 0)), x, y0 + (i + e) * q) for x in (x0 - w / 2, x1 + w / 2) for l, e in ((.30, .5), (.15, 1.))]
+    F.dig(.03, U(out))
+def band(F, x0, x1, y, h, m=.405):                       # frieze under the merlons: pointed arches whose legs cross and run on, a palmette in each and a bud in every gap; ornament, no lettering
+    F.dig(.002, box(x0, y, x1, y + h)); n = round((x1 - x0) / m); m = (x1 - x0) / n; h0, y = h, y + .045; h = h0 - .09; w = .0135
+    H = lambda *p: [(a * m, b * h) for a, b in p]; two = lambda g: U([g, scale(g, -1, 1, origin=(0, 0))]); st = lambda p, k=1.: LineString(p).buffer(w * k, 1, cap_style=2, join_style=2, mitre_limit=2)
+    unit = [two(st(H((0, 1.0), (.10, .90), (.17, .88), (.22, .76), (.30, .72), (.36, .56), (.42, .50), (.50, .28), (.55, .0)))), two(st(H((.5, .28), (.42, .16), (.40, 0)))), two(st(H((.5, .28), (.585, .52), (.62, .60), (.70, .80), (.70, 1.0)), .8)),
+        two(st(H((0, .62), (.085, .42), (0, .22)), .9)), two(translate(rotate(leaf(h * .40, h * .075), 26, origin=(0, 0)), m * .05, h * .10)), two(translate(rotate(leaf(h * .30, h * .06), 62, origin=(0, 0)), m * .16, h * .26)), two(translate(rotate(leaf(h * .24, h * .055), 40, origin=(0, 0)), m * .035, h * .60)), translate(rotate(leaf(h * .26, h * .055), 90, origin=(0, 0)), 0, h * .62), two(st(H((0, .06), (.16, .03), (.26, .10)), .8))]
+    bud = [two(st(H((0, .98), (.065, .84), (0, .68)), .8)), box(-w * .7, h * .48, w * .7, h * .70), translate(rotate(leaf(h * .16, h * .045), 90, origin=(0, 0)), 0, h * .76)]; u = U([q.buffer(0) for q in unit]); v = U([translate(q, m / 2, 0) for q in bud]); fr = box(x0, y, x1, y + h)
+    F.dig(.055, fr.difference(U([translate(g, x0 + (i + .5) * m, y) for i in range(-1, n + 1) for g in (u, v)])))
 def plaque(F, cx, y, w=1.7, h=.8): F.dig(.05, box(cx - w / 2, y, cx + w / 2, y + h).difference(box(cx - w / 2 + .1, y + .1, cx + w / 2 - .1, y + h - .1)))
 YS, H, PT = 3.7, 11.6, 9.4                                # wall and panel heights scaled from a telephoto view across the river (15 m front = 246 px, parapet at 210 px)
 def pan(F, x0, x1, arches, top=PT, pl=True):
-    os = [bay(F, *a) for a in arches]; k = U([o.buffer(.2) for o in os]); F.dig(.05, box(x0 - .16, 3.2, x1 + .16, top + .16).difference(box(x0 - .06, 3.2, x1 + .06, top + .06))); relief(F, x0, x1, 3.95, top, k)
+    os = [bay(F, *a) for a in arches]; k = U([o.buffer(.2) for o in os]); chain(F, x0, x1, 3.2, top); F.dig(.02, box(x0, 3.2, x1, top)); bands(F, x0, x1, 3.75, top, k)
     lo, hi = arches[0][0] - arches[0][1], arches[-1][0] + arches[-1][1]; F.dig(.9, box(lo + .06, 0, hi - .06, YS - .32)); xs = [lo + .02, hi - .02]     # the arches stand on free columns, in pairs between the bays
     for a, b in zip(arches, arches[1:]): p, q = a[0] + a[1], b[0] - b[1]; m = (p + q) / 2; e = max(.17, (q - p) / 2 - .19); xs += [m - e, m + e]
     for x in xs: F.col(round(x, 3), 0, YS - .30, .15, 'marble', .52)
@@ -56,7 +79,7 @@ def maus(w, layout, back=.9):
     for x0, x1, ar, p in layout:
         pan(F, x0, x1, ar)
         if p: plaque(F, (x0 + x1) / 2, 9.75)
-    return finish(F, w, H, tol=.011, pick=(.11, .9), ls=.056, back=back)
+    return finish(F, w, H, tol=.006, pick=(.002, .092, .9), ls=.05, back=back)
 small, big = lambda c: (c, .95, YS, 5.05, 4, .19), lambda c: (c, 1.62, YS, 6.35, 6, .22)
 out = {}; OUT = sys.argv[1] if len(sys.argv) > 1 else 'public/data/royal.json'
 out['m_short'] = maus(15.0, [(-5.6, 5.6, [small(-3.55), big(0), small(3.55)], True)])
@@ -65,12 +88,10 @@ out['m_wing'] = maus(5.6, [(-1.7, 1.7, [small(0)], False)], .001)
 out['p_long'] = maus(26.0, [(-11.9, 11.9, [(-10.4 + i * 2.6, 1.02, YS, 5.35, 5, .185) for i in range(9)], True)])
 out['p_short'] = maus(15.0, [(-6.2, 6.2, [(-5.2 + i * 2.6, 1.02, YS, 5.35, 5, .185) for i in range(5)], True)])
 # ---- carved ornament of the ochre buildings: plain vegetal and geometric relief, no lettering
-from shapely.affinity import rotate
 def scallops(F, d, r0, wd, y0, base, deep, pitch=.21):    # open loops on a ring round an arch, between two fillets
     Z = d.buffer(r0 + wd, 24).difference(d.buffer(r0, 24)).intersection(box(-9, y0, 9, 99)); line = d.buffer(r0 + wd * .42, 24).exterior; L = line.length; P = [line.interpolate((i + .5) * L / round(L / pitch)) for i in range(round(L / pitch))]; P = [p for p in P if p.y > y0 + .02]
     r = pitch * .72; loops = U([p.buffer(r, 5).difference(p.buffer(r - .026, 5)) for p in P] + [p.buffer(r * .52, 3).difference(p.buffer(r * .52 - .022, 3)) for p in P] + [d.buffer(r0 + wd, 24).difference(d.buffer(r0 + wd - .028, 24)), d.buffer(r0 + .02, 24)])
     F.dig(base, Z); F.dig(deep, Z.difference(loops)); return d.buffer(r0 + wd, 24)
-def leaf(L, w): t = np.linspace(0, 1, 5); return Polygon([(L * a, w * math.sin(math.pi * a ** .75)) for a in t] + [(L * a, -w * math.sin(math.pi * a ** .75)) for a in t[-2:0:-1]])
 def vines(zone, seed, r0=.09, r1=.19, w=.022):           # half of a spandrel filled with scrolls that end in leaves
     g = np.random.default_rng(seed); x0, y0, x1, y1 = zone.bounds; C = []
     for k in range(2600):
@@ -114,6 +135,13 @@ out['blank'] = blank()
 def font():                                               # wall fountain of the terrace: two scalloped rings round a tiled arch
     F = Face(); F.dig(.05, box(-1.32, 0, 1.32, 3.18)); F.dig(.10, box(-1.24, 0, 1.24, 3.1)); d = U([arch(.62, 1.6, 2.32, .22), box(-.6, 0, .6, 1.45)]); a = scallops(F, d, .05, .24, 1.25, .11, .19, .17); b = scallops(F, d, .29, .22, 1.35, .11, .18, .18); spandrel(F, box(-1.22, 1.2, 1.22, 3.08).difference(b.buffer(.02)), 8, .17, r0=.075, r1=.15, w=.018); F.dig(.42, d); return finish(F, 3.0, 3.4, 9, pick=(.10, .17, .42))
 out['font'] = font()
+def pier(w=1.24, h=1.72):                                 # end pier of the stairs: corner columns, and between them a small lobed niche in a field of scrolls under a blank strip
+    F = Face(); F.dig(.09, U([box(-.605, .13, -.46, 1.70), box(.46, .13, .605, 1.70)])); F.dig(.02, box(-.42, 1.52, .42, 1.68)); F.dig(.03, box(-.42, .10, .42, 1.46)); o = U([lobed(.225, .92, 1.24, 5, .040, .80), box(-.22, .10, .22, .90)]); a = scallops(F, U([arch(.225, .92, 1.24), box(-.225, .8, .225, .93)]), .045, .06, .90, .05, .095, .062)
+    spandrel(F, box(-.41, .88, .41, 1.45).difference(a.buffer(.012)), 11, .055, r0=.045, r1=.085, w=.014); F.dig(.13, o)
+    for x in (-.533, .533): F.col(x, .13, 1.70, .058, 'marble', .19)
+    for x in (-.31, .31): F.col(x, .10, .90, .032, 'marble', .11)
+    F.dig(.08, U([box(-.365, .10, -.255, .90), box(.255, .10, .365, .90)])); return finish(F, w, h, 9, tol=.003, pick=(.03, .09, .13), ls=.012)
+out['pier'] = pier()
 # doorway of the mausoleum, from a frontal photograph: border strip, field, two orders of horseshoe arch, columns in a sunk frame. The ornament of field and strip is in the shader.
 def portal(w=4.24, h=7.0):
     F = Face(); d = U([arch(.84, 3.42, 4.28, .5), box(-.84, 0, .84, 2.9)]); F.dig(.03, box(-1.84, 0, 1.84, 6.72).difference(box(-1.8, 0, 1.8, 6.68))); o = U([arch(1.22, 3.42, 4.72, .5), box(-1.62, 0, 1.62, 2.92)]); F.dig(.05, box(-1.8, 0, 1.8, 6.68).difference(o)); q = U([arch(1.08, 3.42, 4.56, .5), box(-1.02, 0, 1.02, 2.98)]); F.dig(.07, q.buffer(.015).difference(q))
