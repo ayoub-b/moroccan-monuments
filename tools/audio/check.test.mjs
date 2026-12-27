@@ -1,3 +1,5 @@
+import { head, incidence, shelter } from '../../src/audio/depth.js';
+import { headphoneSetting } from '../../src/audio/controls.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -96,4 +98,30 @@ test('real routes keep stern near pier only after turn, at 20 and 60 Hz',()=>{
   const end=1000/9.5+8;
   assert.equal(service(end+23,1000,9.5,24).speed,0);
   assert.equal(service(end+25,1000,9.5,24).direction,-1);
+});
+
+test('head shadow and time differences reverse with view and bypass cleanly',()=>{
+  const e={x:0,y:0,z:0,rx:1,rz:0}, p={x:12,y:0,z:0};
+  const left=incidence({...e,rx:-1},p),right=incidence(e,p);
+  assert.equal(right.pan,-left.pan);
+  const a=head(right.pan,0,true),b=head(left.pan,0,true);
+  assert(a.left>0 && a.left<=.00053 && a.right===0 && a.left===b.right);
+  assert.equal(a.shade,b.shade);
+  assert.equal(incidence(e,{...p,x:0,z:12}).rear,1);
+  assert.equal(incidence(e,{...p,x:0,z:-12}).rear,0);
+  assert(head(0,1,true).cutoff<6000);
+  assert.deepEqual(head(.5,1,false),{pan:.5,left:0,right:0,cutoff:18000,shade:-0});
+  assert.equal(headphoneSetting({q:new URLSearchParams('headphones=on')}),true);
+  assert.equal(headphoneSetting({q:new URLSearchParams('headphones=off')}),false);
+  assert.equal(headphoneSetting(),false);
+});
+test('arcades have a ceiling and a sided return, with bounded work',()=>{
+  const ear={x:0,y:0,z:0,rx:1,rz:0};
+  let work=0;
+  const wall={inside(x,y){work++;return x<-1.2 || y>2.65;}};
+  const a=shelter(wall,ear);
+  assert(a.cover>.5 && a.left>.5 && a.right===0 && work<=36);
+  assert.equal(shelter(wall,{...ear,rx:-1}).right,a.left);
+  assert.equal(shelter(wall,{...ear,x:-2}).cover,0);
+  assert.equal(shelter(null,ear).cover,0);
 });

@@ -1,3 +1,4 @@
+import { impact, shelter } from './depth.js';
 import { attenuation, between, blocked, clamp, environment, family, reach, point, sources, zone } from './space.js';
 
 const beds = { fountain: 'jet', water: 'river', sea: 'surf', voices: 'voices' };
@@ -31,15 +32,15 @@ export class Director {
     if (!this.replyAt || this.time < this.replyAt) return;
     this.replyAt = null;
     if (P.mode !== 'cat' || P.hush?.(this.s.ear)) return;
-    let nearest = 14, side;
+    let nearest = 14, side, at;
     for (const cat of here?.g?.life?.cats || []) {
       if (cat.clip === 'sleep' || P.hush?.(cat.p)) continue;
       const {d,pan} = this.s.from(cat.p);
       if (d>=nearest || blocked(P.solid,this.s.ear,cat.p,d)) continue;
-      nearest=d; side=pan;
+      nearest=d; side=pan; at=cat.p;
     }
     if (side === undefined) return;
-    const voice = this.mix.play('meow',.24*attenuation(nearest,5),side,{rate:between(.82,.92),cutoff:6500});
+    const voice = this.mix.play('meow',.24*attenuation(nearest,5),side,{rate:between(.82,.92),cutoff:6500,at});
     if (voice) { voice.district=true; this.restUntil=this.time+between(55,100); }
   }
   frame(dt,P,night,sceneTime) {
@@ -62,6 +63,7 @@ export class Director {
     const here = w?.places?.here;
     if (here?.ears !== this.ears) {
       this.scoped.clear();
+      this.nextProbe=0;
       this.replyAt = null;
       for (const v of m.active) if (v.district) m.stop(v);
       this.ears = here?.ears;
@@ -69,8 +71,26 @@ export class Director {
     }
     if ((this.phase -= dt) > 0) return;
     this.phase = .10;
+    m.track();
+    if (this.time >= (this.nextProbe ?? 0)) {
+      this.nextProbe=this.time+(w?.low ? .25 : .16);
+      s.walls=shelter(P.solid,ear);
+    }
     const env = environment(sceneTime ?? this.time,w?.hourNow ?? 8,night,ear);
     this.reply(P,here);
+    if(P.mode==='stork' && P.s.state==='fly' && P.s.p && P.s.v>7 && w?.land?.heightAt) {
+      const a=P.s.p;
+      // The camera trails the bird. Use the actual feet for a low pass.
+      const overWater=w.land.heightAt(a.x,a.z)<-31.97;
+      const skim=overWater ? clamp(1-Math.max(0,a.y+32)/5)*clamp((P.s.v-7)/11) : 0;
+      if(skim>.16) m.bed('skim','river',.36*skim,clamp(P.s.bank||0,-.8,.8),11800,'world',1.18);
+      if(skim>.24 && !this.skimHit && this.time>(this.nextSkim||0)) {
+        this.skimHit=true;this.nextSkim=this.time+6;
+        s.burst(2100,.8,.085*skim,.08,.54,'bandpass',540,s.mix.buses.world);
+      }
+      this.skimming=skim>.16;
+    } else this.skimming=false;
+    if (!this.skimming) this.skimHit=false;
     s.environment = env;
     const room = zone(P,ear,s.places?.bridge);
     const indoors = room === 'hall';
@@ -96,12 +116,12 @@ export class Director {
         const cut = blocked(P.solid,ear,p,d);
         const g = gain * (cut ? .38 : 1), cutoff = cut ? 880 : 17000/(1+d/50);
         const group = k === 'voices' ? 'people' : ['storks','birds'].includes(k) ? 'animals' : 'world';
-        if (beds[k]) m.bed(k,beds[k],g * (k === 'voices' ? .94*env.traffic : .98),pan,cutoff,group);
+        if (beds[k]) m.bed(k,beds[k],g * (k === 'voices' ? .94*env.traffic : .98),pan,cutoff,group,1,p);
         const event = (id,kind,min,max,amount) => {
           if (amount*g < .004) return;
           m.library.load(kind);
           if (!this.due(id,min,max,this.scoped)) return;
-          const v = m.play(kind,amount*g,pan+jitter(),{group,cutoff,priority:1});
+          const v = m.play(kind,amount*g,pan,{group,cutoff,priority:1,at:p});
           if (v) v.district = true;
         };
         switch (k) {
@@ -135,7 +155,7 @@ export class Director {
     const s = this.s, m = this.mix, w = this.world, e = s.ear;
     this.bankGain = 0;
     // Sample the height map around the ear to locate the river edge.
-    if (e.y < 5 && e.y > -45 && w?.land?.heightAt && !best.has('sea') && !best.has('water')) {
+    if (!this.skimming && e.y < 5 && e.y > -45 && w?.land?.heightAt && !best.has('sea') && !best.has('water')) {
       let nearest = Infinity, pan = 0;
       for (const r of [0,7,17,34]) {
         for (let i=0;i<(r ? 8 : 1);i++) {
@@ -164,7 +184,7 @@ export class Director {
       if (who && !blocked(P.solid,e,who,closest)) {
         m.library.load('whisper');
         if (this.due('crowd',12,33,this.scoped))
-          m.play('whisper',.11*attenuation(closest,5),s.from(who).pan,{group:'people',cutoff:4900,priority:1});
+          m.play('whisper',.11*attenuation(closest,5),s.from(who).pan,{group:'people',cutoff:4900,priority:1,at:who});
       }
     }
   }
@@ -180,14 +200,29 @@ export class Director {
     if (train && dist < 100) {
       // The body passes as one long source. Only wheel impacts follow the nearest axle.
       const centre = asPoint(p.tram[Math.floor(p.tram.length/2)]);
-      const {pan} = s.from(centre), cut = blocked(P.solid,s.ear,train,dist);
+      const {pan,d:bodyDistance} = s.from(centre), cut = blocked(P.solid,s.ear,train,dist);
       s.rail.side.pan.setTargetAtTime(pan,s.x.currentTime,.12);
       const speed = clamp((motion?.speed ?? 9.5)/9.5);
       const g = .63 * attenuation(dist,19) * (cut ? .42 : 1);
-      const approach = clamp(((this.distance ?? dist)-dist)/Math.max(.09,this.time-(this.seenAt ?? 0)),-22,22);
-      this.distance=dist; this.seenAt=this.time;
+      const approach = clamp(((this.distance ?? bodyDistance)-bodyDistance)/Math.max(.09,this.time-(this.seenAt ?? 0)),-22,22);
+      this.distance=bodyDistance; this.seenAt=this.time;
       for (const id of ['roll','joint','bell']) m.library.load(id);
-      m.bed('rail','roll',g*speed,pan,cut?740:9500,'world',(.7+.3*speed)*343/(343-approach));
+      m.bed('rail','roll',g*speed,pan,cut?740:9500,'world',(.7+.3*speed)*343/(343-approach),centre);
+      // The centre of each carriage crosses the listener's plane only once.
+      // Reject jumps when switching animal or visiting a distant district.
+      const first=asPoint(p.tram[0]), last=asPoint(p.tram.at(-1));
+      const dx=last.x-first.x, dz=last.z-first.z;
+      const axial=((centre.x-s.ear.x)*dx+(centre.z-s.ear.z)*dz)/Math.max(1,Math.hypot(dx,dz));
+      if (speed>.28 && dist<24 && Math.abs(axial-this.axial)<4) {
+        for(const offset of [-29,-14.5,0,14.5,29]) {
+          if((this.axial+offset<0)===(axial+offset<0)) continue;
+          if(this.time<(this.nextAxle||0)) break;
+          this.nextAxle=this.time+.42;
+          impact(s,'world',s.from(train).pan,between(75,93),.115*g*speed,.25);
+          impact(s,'world',s.from(train).pan,124,.048*g*speed,.11,.115);
+        }
+      }
+      this.axial=axial;
       if (speed>.35 && this.due('joint',1.8/speed,4.7/speed))
         m.play('joint',.57*g*speed,s.from(train).pan,{group:'world',cutoff:cut?800:8800});
       if (motion && motion.departure !== this.departure && motion.sinceStart < 1.2 && this.time-this.lastBell>40) {
@@ -196,6 +231,7 @@ export class Director {
         this.lastBell=this.time;
       }
     }
+    if(!train || dist>=100) this.distance=this.axial=undefined;
     this.departure=motion?.departure;
     for (const boat of p.ferries || []) {
       const {d,pan} = s.from(boat);
@@ -206,10 +242,20 @@ export class Director {
       m.library.load('row'); m.library.load('hull');
       if (last !== undefined && last !== boat.stroke && boat.effort>.12) {
         const side = boat.stroke%2 ? 1 : -1;
-        const blade = s.from({x:boat.x+side*1.6*Math.sin(boat.yaw),y:boat.y,z:boat.z+side*1.6*Math.cos(boat.yaw)});
-        m.play('row',gain*boat.effort*between(.76,1.08),blade.pan,{group:'world',cutoff:13000/(1+d/23)});
+        const blade = {x:boat.x+side*1.6*Math.sin(boat.yaw),y:boat.y,z:boat.z+side*1.6*Math.cos(boat.yaw)};
+        const opposite = s.from({x:2*boat.x-blade.x,y:boat.y,z:2*boat.z-blade.z});
+        if(d<15) {
+          const g=gain*boat.effort;
+          // A second splash and stray drops trail the opposite working blade.
+          impact(s,'world',opposite.pan,between(92,118),.105*g,.21,.057);
+          const out=s.side(opposite.pan,1.3,'world');
+          s.burst(960,.95,.26*g,.026,.26,'bandpass',440,out,.064);
+          for(let i=0;i<3;i++)
+            s.burst(between(1800,3900),4,between(.04,.11)*g,.003,.052,'bandpass',1350,out,.64+i*.087+between(0,.05));
+        }
+        m.play('row',gain*boat.effort*between(.76,1.08),s.from(blade).pan,{group:'world',at:blade,cutoff:13000/(1+d/23)});
       }
-      if (this.due('hull'+boat.index,4,14)) m.play('hull',gain*.7,pan,{group:'world'});
+      if (this.due('hull'+boat.index,4,14)) m.play('hull',gain*.7,pan,{group:'world',at:boat});
     }
   }
 }

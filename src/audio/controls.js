@@ -27,10 +27,29 @@ export function controls(sound) {
       row.append(words[i+1],slider);
       section.append(row);
     });
+    const phones=document.createElement('label');
+    phones.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0';
+    const toggle=document.createElement('input');
+    toggle.type='checkbox';
+    toggle.setAttribute('switch','');
+    toggle.checked=sound.headphones;
+    toggle.onchange=()=>{
+      sound.headphones=toggle.checked;
+      try {localStorage.setItem('rabat.headphones',toggle.checked?'on':'off');} catch { /* session only */ }
+    };
+    phones.append(({fr:'Écouteurs · relief spatial',ar:'سماعات الرأس · صوت مكاني',en:'Headphones · spatial depth'})[document.documentElement.lang] || 'Headphones',toggle);
+    section.append(phones);
     panel.append(section);
   };
   new MutationObserver(mount).observe(panel,{childList:true});
   mount();
   document.querySelector('#plc')?.addEventListener('close',() => sound.paper());
   document.querySelector('#find')?.addEventListener('click',() => sound.paper());
+}
+
+export function headphoneSetting(world) {
+  const query=world?.q?.get('headphones');
+  if (query==='on' || query==='off') return query==='on';
+  try {return localStorage.getItem('rabat.headphones')==='on';}
+  catch {return false;}
 }

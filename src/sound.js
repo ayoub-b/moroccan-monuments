@@ -1,10 +1,11 @@
 import { Mixer, defaults } from './audio/mixer.js';
 import { Director } from './audio/director.js';
 import { listener, clamp, zone, between } from './audio/space.js';
-import { controls } from './audio/controls.js';
+import { impact } from './audio/depth.js';
+import { controls, headphoneSetting } from './audio/controls.js';
 const FLAG = { x: 91, y: 16, z: 118 };
 export class Sound {
-  constructor(world) { this.world = world; this.levels = defaults(); if (world?.ui) controls(this); this.on = false; this.gain = 1; this.basins = [{ x: .6, y: -3, z: 33, g: .34, r: 9 }]; }
+  constructor(world) { this.world = world; this.headphones=headphoneSetting(world); this.levels = defaults(); if (world?.ui) controls(this); this.on = false; this.gain = 1; this.basins = [{ x: .6, y: -3, z: 33, g: .34, r: 9 }]; }
   start() {
     if (this.x) { this.x.resume().catch(() => {}); return; }
     try { this.x = new AudioContext(); } catch { return; }
@@ -14,7 +15,18 @@ export class Sound {
     this.director = new Director(this);
     this.off ??= !!this.world?.ui?.quiet;
     this.volume();
-    document.addEventListener('visibilitychange', () => (document.hidden ? x.suspend() : x.resume()).catch(() => {}));
+    // iOS may leave the context interrupted after a call or a route change.
+    // Retry on a real gesture without creating another graph or unmuting the user.
+    const recover=()=>{
+      if (!document.hidden && !this.off && !this.dark &&
+          (x.state==='interrupted' || x.state==='suspended')) x.resume().catch(()=>{});
+    };
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) x.suspend().catch(()=>{});
+      else recover();
+    });
+    this.recover = recover;
+    for(const event of ['pointerup','keydown']) document.addEventListener(event,recover,{passive:true});
     const cp = x.createDynamicsCompressor();
     const floor = x.createBiquadFilter();
     floor.type = 'highpass'; floor.frequency.value = 58; floor.Q.value = -3;
@@ -22,7 +34,7 @@ export class Sound {
     this.on = true;
     this.room(x, M, cp);
     const n = x.createBuffer(2, x.sampleRate * 4, x.sampleRate); for (let c = 0; c < 2; c++) { const d = n.getChannelData(c); let b = 0; for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; b = .985 * b + .15 * w; d[i] = b * .55 + w * .12; } } this.noise = n;
-    const layer = (type, f, q, g) => { const s = x.createBufferSource(); s.buffer = n; s.loop = true; s.loopStart = Math.random(); const F = x.createBiquadFilter(); F.type = type; F.frequency.value = f; F.Q.value = q; const G = x.createGain(); G.gain.value = g; const side=x.createStereoPanner(); s.connect(F).connect(G).connect(side).connect(this.mix.buses.world); s.start(); return { F, G, side }; };
+    const layer = (type, f, q, g) => { const s = x.createBufferSource(); s.buffer = n; s.loop = true; s.loopStart = Math.random(); s.loopEnd=3.12+Math.random()*.87; const F = x.createBiquadFilter(); F.type = type; F.frequency.value = f; F.Q.value = q; const G = x.createGain(); G.gain.value = g; const side=x.createStereoPanner(); s.connect(F).connect(G).connect(side).connect(this.mix.buses.world); s.start(); return { F, G, side }; };
     this.wind = layer('bandpass', 380, .5, .0); this.rush = layer('highpass', 2200, .3, 0); this.city = layer('lowpass', 210, .4, .025); this.fount = layer('bandpass', 1900, .6, 0); this.sea = layer('lowpass', 480, .3, 0); this.palm = layer('bandpass', 4300, .5, 0); this.tyre = layer('bandpass', 720, .45, 0); this.rail = layer('bandpass', 310, 1.6, 0); this.next = 2;
   }
   // the air of the place: stone walls answer in the sunken court and inside the mausoleum, hardly at all in the open
@@ -72,6 +84,7 @@ export class Sound {
     if (!this.x) return;
     const t = this.x.currentTime, quiet = this.off || this.dark;
     if (quiet) this.mix.clear();
+    else this.recover?.();
     this.m.gain.cancelScheduledValues(t);
     this.m.gain.setTargetAtTime(quiet ? 0 : .8,t,quiet ? .045 : .16);
   }
@@ -83,8 +96,8 @@ export class Sound {
   side(pan, life, group = 'animals') { const o = this.x.createStereoPanner(); o.pan.value = clamp(pan,-1,1); o.connect(this.mix.buses[group]); if (life) setTimeout(() => o.disconnect(), life * 1000); return o; }
   // the stork's own noises: at full strength for whoever flies it, otherwise fading with the distance from the listener
   near(p) { if (!p) return .8; const g = 1 / (1 + (this.from(p).d / 3.5) ** 2); return g < .03 ? 0 : g * .24; }   // someone else's wings stay in the background
-  whoosh(p) { const g = this.near(p); if (g) this.mix?.play('feather',g*.36,p ? this.from(p).pan : 0); if (g) this.burst(260, .7, .9 * g, .09, .32, 'bandpass', 120); } thump(p) { const g = this.near(p); if (g) this.mix?.play(this.world?.player?.s.ferry ? 'wood' : 'stone',g*.33,p ? this.from(p).pan : 0,{rate:.76}); if (g) this.burst(150, .8, .7 * g, .01, .16, 'lowpass'); } pat() { this.burst(520, .8, .16, .005, .06, 'lowpass'); }
-  wing(k = 1, p) { const g = this.near(p); if (g) this.mix?.play('wing',g*(.14+.13*k),p ? this.from(p).pan : clamp((this.world?.player?.s.bank||0)*.46,-.55,.55),{rate:between(.88,.96)+.12*clamp(k)}); if (g) this.burst(230 + 60 * k, .7, (.35 + .5 * Math.min(1.3, k)) * g, .08, .30, 'bandpass', 115); }   // one beat
+  whoosh(p) { const g = this.near(p); if (g) this.mix?.play('feather',g*.36,p ? this.from(p).pan : 0,{at:p}); if (g) this.burst(260, .7, .9 * g, .09, .32, 'bandpass', 120); } thump(p) { const g = this.near(p); if (g) impact(this,'animals',p ? this.from(p).pan : 0,118,.071*g,.19); if (g) this.mix?.play(this.world?.player?.s.ferry ? 'wood' : 'stone',g*.33,p ? this.from(p).pan : 0,{rate:.76}); if (g) this.burst(150, .8, .7 * g, .01, .16, 'lowpass'); } pat() { this.burst(520, .8, .16, .005, .06, 'lowpass'); }
+  wing(k = 1, p) { const g = this.near(p); if (g) this.mix?.play('wing',g*(.14+.13*k),p ? this.from(p).pan : clamp((this.world?.player?.s.bank||0)*.46,-.55,.55),{rate:between(.88,.96)+.12*clamp(k),at:p}); if (g) this.burst(230 + 60 * k, .7, (.35 + .5 * Math.min(1.3, k)) * g, .08, .30, 'bandpass', 115); }   // one beat
   splash(v) { this.wetSteps = 7; const k = Math.min(1, .35 + v * .25); this.burst(900 + 900 * Math.random(), 1.1, .030 * k, .004, .09, 'bandpass', 420); this.burst(2600 + 1500 * Math.random(), 1.6, .013 * k, .012, .13, 'bandpass', 1500, undefined, .03); }
   lap() {
     if (this.x && !(this.lastLap > this.x.currentTime)) {
@@ -92,6 +105,8 @@ export class Sound {
       this.mix.play('lap',.21);
     } this.burst(1500 + 500 * Math.random(), 3.2, .020, .003, .030, 'bandpass', 800); this.burst(620 + 160 * Math.random(), 4, .012, .002, .028, 'bandpass', 330, undefined, .035); }
   deck() {
+    impact(this,'animals',-.08,between(93,112),.073,.245);
+    impact(this,'animals',.17,178,.026,.125,.047);
     this.mix?.play('wood',.31,0,{rate:between(.82,1)});
     this.burst(210,1.2,.26,.004,.12,'lowpass');
   }
@@ -102,6 +117,7 @@ export class Sound {
     if (this.wetSteps > 0) {
       this.burst(1700+Math.random()*800,1.3,.003*this.wetSteps--,.004,.055,'bandpass',680);
     }
+    if(kind==='wood') impact(this,'animals',leg&1 ? -.16:.16,between(143,171),.014,.09);
     this.mix?.play(kind,.052+.011*Math.min(v,5),leg & 1 ? -.09 : .09,
       {rate:between(1.13,1.35),cutoff:kind==='wood'?3400:8700});
     this.burst(700 + 500 * Math.random() + (leg > 1 ? 0 : 140), 1.3, .016 + .007 * Math.min(5, v), .002, .035);
@@ -154,26 +170,35 @@ export class Sound {
     this.director.frame(dt,P,night,sceneTime);
     const t = this.x.currentTime, st = P.mode === 'stork' && P.s.state !== 'stand',
       v = st ? P.s.v : 0, c = this.ear, y = c.y, s = (a,b) => a.setTargetAtTime(b,t,.25);
-    s(this.wind.G.gain,.011 + Math.min(.11,v*v*.00028) + clamp(y,0,120)*.0004 + this.environment.wind*.012);
+    const walls=this.walls || {cover:0,left:0,right:0};
+    const bank=st ? clamp(P.s.bank||0,-1,1) : 0;
+    s(this.wind.side.pan,-bank*.37);
+    s(this.rush.side.pan,bank*.54);
+    const brake=st ? clamp((P.s.brake||0)+(P.s.flare ? .5 : 0)) : 0;
+    s(this.rush.F.frequency,2350-1370*brake+350*Math.abs(bank));
+    s(this.wind.G.gain,(1-.65*walls.cover)*(.011 + Math.min(.11,v*v*.00028) + clamp(y,0,120)*.0004 + this.environment.wind*.012));
     s(this.wind.F.frequency,260+v*26);
-    s(this.rush.G.gain,Math.max(0,v-13)*.0014);
-    s(this.city.G.gain,.038*this.environment.traffic*Math.max(.25,1-Math.max(0,y)/260));
+    s(this.rush.G.gain,Math.max(0,v-10)*.0017+brake*.026);
+    s(this.city.G.gain,(1-.69*walls.cover)*.038*this.environment.traffic*Math.max(.25,1-Math.max(0,y)/260));
     let g = 0;
     for (const b of this.basins) g = Math.max(g,b.g/(1+(this.from(b).d/Math.max(.1,b.r))**2));
-    s(this.fount.G.gain,g*(this.mix.sounding('fountain') || this.mix.sounding('water') ? .28 : 1));
+    s(this.fount.G.gain,g*(1-.58*walls.cover)*(this.mix.sounding('fountain') || this.mix.sounding('water') ? .28 : 1));
     const coast = clamp((-c.z-1180)/340)*clamp((-c.x-350)/250);
     s(this.sea.G.gain,.004+.052*coast+.018*(this.director.bankGain || 0));
     const room = zone(P,c,this.places?.bridge), indoors = room === 'hall';
     const [wet,delay] = {open:[.028,.018],hall:[.55,.034],court:[.2,.059],pavilion:[.12,.021],bridge:[.28,.092]}[room];
-    if (room !== this.lastRoom) {
+    const enclosed=room==='open' ? walls.cover : 0;
+    if (room !== this.lastRoom || walls !== this.lastWalls) {
       this.lastRoom = room;
+      this.lastWalls = walls;
       this.returns.forEach(({d,gain},i) => {
-        s(d.delayTime,delay*(1+.37*i));
-        s(gain.gain,wet*(i ? .19 : .28));
+        const wall=i ? walls.right : walls.left;
+        s(d.delayTime,delay*(1+.37*i)*(1-.51*wall));
+        s(gain.gain,wet*(i ? .19 : .28)+.19*wall);
       });
     }
 
-    s(this.echo.gain, wet); this.town(dt, c, indoors, night); if (indoors) for (const l of [this.rush, this.wind, this.city, this.sea, this.palm, this.fount, this.tyre, this.rail]) s(l.G.gain, .008);
+    s(this.echo.gain, wet+.32*enclosed); this.town(dt, c, indoors, night); if (indoors) for (const l of [this.rush, this.wind, this.city, this.sea, this.palm, this.fount, this.tyre, this.rail]) s(l.G.gain, .008);
     else { const w = this.environment.wind, q = Math.max(0, 1 - Math.min(Math.max(0, c.x + 72), Math.max(0, 74 - c.x)) / 45) * Math.max(0, 1 - Math.max(0, c.y) / 40); s(this.palm.G.gain, .030 * w * w * q); }
     this.crickets(dt, indoors ? 0 : night, P); if (!indoors && (this.scream = (this.scream ?? 6) - dt) < 0) { this.scream = 5 + Math.random() * 16; if (night < .3) this.swift({ x: 0, y: 44, z: 0 }); } if (!indoors && (this.crack = (this.crack ?? 3) - dt) < 0) { this.crack = 2.5 + Math.random() * 6; this.flap(FLAG); }
     if ((this.next -= dt) < 0) { this.next = between(5,14)/(.4+this.environment.birds); if (night < .5 && !indoors && y<55 && !this.director.bankGain) this.chirp(Math.random() < .5); }

@@ -1,5 +1,7 @@
 # Intégrer sans toucher à la branche de production
 
+Le kit V2 contient la branche complète. Depuis la première itération exacte `c5a25db`, le seul fichier `v1-vers-v2.patch` suffit. Vérifier avec `git apply --check ../v1-vers-v2.patch` puis appliquer avec `git apply --index ../v1-vers-v2.patch` sur une branche dédiée. Choisir une seule méthode.
+
 La base de référence est `61a2f2d15636d70b43f67782b89a1a9322d24679`, incluant les trois nouveaux quartiers. Le dépôt de travail contient déjà la branche. Dans un autre clone qui possède cette base, extraire le kit et exécuter depuis la racine du dépôt, en adaptant le chemin du fichier.
 
 ```sh
