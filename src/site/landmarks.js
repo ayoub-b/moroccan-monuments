@@ -98,7 +98,7 @@ export function landmarks(D, land) {
 
   // ---- city walls: panels with level tops, stepping with the ground
   const BL = [...D.blocks.map((b) => ccw(ringOf(b.r))), ccw(ringOf(D.oudaia))], WALL = [];                                                                // [x0, z0, x1, z1, top] of every panel, for gates and towers
-  const ch = { x: D.chellah.gate[0] / 10, z: D.chellah.gate[1] / 10, tx: D.chellah.t[0], tz: -D.chellah.t[1] };
+  const ch = { x: D.chellah.gate[0] / 10, z: D.chellah.gate[1] / 10, tx: D.chellah.t[0], tz: D.chellah.t[1] };
   for (const [k, ...q] of D.walls) {
     const [th, hh] = D.spec[k], P = ringOf(q), pts = [], c = mid(P), far = Math.hypot(...c) > 1750 && k !== CHELLAH, step = far ? 13 : 8; let open = null;
     for (let i = 0; i + 1 < P.length; i++) { const [ax, az] = P[i], [bx, bz] = P[i + 1], l = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.round(l / step)); for (let j = 0; j < n; j++) pts.push([lerp(ax, bx, j / n), lerp(az, bz, j / n)]); } pts.push(P[P.length - 1]);
@@ -126,7 +126,7 @@ export function landmarks(D, land) {
   }
   const GATE = R.gate = new Mesher(), garden = oudaia(D, () => GATE, H, solid, perch, FLOOD); kasbah(D, at, H, solid, perch); chellah(D, ch, at, H, solid, perch, wallAt); cliff(D, at(-750, -1200), H); { const Q = rand(1339), Z = ringOf(D.chellah.zawiya), G = land.grove ||= [], seg = (x, z) => Math.min(...Z.map((a, i) => { const b = Z[(i + 1) % 4], dx = b[0] - a[0], dz = b[1] - a[1], t = Math.min(1, Math.max(0, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz))); return Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t); })), [mx, mz] = D.chellah.minaret.map((v) => v / 10);   // figs, palms and shrubs among the ruins, thick below the enclosure; a few by the gate
     for (let i = 0, n = 0; i < 900 && n < 24; i++) { const x = -646 + 104 * Q(), z = 1800 + 82 * Q(), e = seg(x, z), near = Math.hypot(x - mx, z - mz), q = Q(); if (e < 3.4 || near < 9 || (near < 34 && Math.abs((x - mx) * 14 - (z - mz) * -18) / 23 < 7 && x < mx && z < mz) || (inside(x, z, ccw(Z), 0) && Q() < .8) || G.some(([, a, b]) => (a - x) ** 2 + (b - z) ** 2 < 11) || noise3(x * .04, 2, z * .04) < -.12) continue; n++; G.push(q < .20 ? ['date', x, z, 7 + 5 * Q()] : q < .32 ? ['fan', x, z, 9 + 5 * Q()] : q < .74 ? ['broad', x, z, 4 + 4.5 * Q()] : ['broad2', x, z, 2.6 + 3.2 * Q()]); }
-    const [tx, tz] = [-D.chellah.t[0], D.chellah.t[1]]; for (const [u, v, k, h] of [[-19, 3.5, 'broad', 5.2], [-24, 6, 'date', 9], [-28.5, 2.8, 'broad2', 3.4], [17.6, 4.4, 'broad2', 3.2], [21, 6.5, 'fan', 11.5], [25.5, 3.6, 'broad', 6]]) G.push([k, ch.x + tx * u - tz * v, ch.z + tz * u + tx * v, h]); } land.guests = cafe(at(-750, -1200), H, solid, perch);
+    const [tx, tz] = D.chellah.t; for (const [u, v, k, h] of [[-19, 3.5, 'broad', 5.2], [-24, 6, 'date', 9], [-28.5, 2.8, 'broad2', 3.4], [17.6, 4.4, 'broad2', 3.2], [21, 6.5, 'fan', 11.5], [25.5, 3.6, 'broad', 6]]) G.push([k, ch.x + tx * u - tz * v, ch.z + tz * u + tx * v, h]); } land.guests = cafe(at(-750, -1200), H, solid, perch);
   // ---- minarets
   for (const m of D.minarets) minaret(/Sounna/.test(m.n) ? (R.sunna ||= new Mesher()) : at(m.p[0] / 10, m.p[1] / 10), m, H, solid, perch);
   cathedral(D, at, H, solid, perch);
