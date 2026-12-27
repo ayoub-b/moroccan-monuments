@@ -1,3 +1,4 @@
+import { whole } from '../core/steps.js';
 import * as THREE from 'three';
 import { Mesher, rand, noise3 } from '../core/geo.js';
 import { mat, U } from '../core/shade.js';
@@ -502,7 +503,8 @@ const SKIN = ['#d9ae8c', '#c99a75', '#b98760', '#a87550', '#8d5e3e', '#6f4730', 
 const STAND = [[.115, .085, -.005, .14, 0, .12], [-.115, .085, -.005, -.14, 0, .12]], LODS = [14, 60];
 const TOWER = [0, 21, 0], MAUS = [47.3, 9, 200.9];
 
-export function people(site, solid, opt = {}) {
+export const people = (...a) => whole(peopleSteps(...a));
+export function* peopleSteps(site, solid, opt = {}) {
   solid.land.body = solid;   // quay.js keeps the boxes of the moving cars in it
   // tree trunks outside the walls stop the cat
   for (const [u, v] of site.trees) { const g = solid.land.heightAt(u, -v); if (Math.hypot(u, v) < 700 && g > -31 && !solid.land.noTree?.(u, -v) && !solid.near(u, -v).some((o) => o.tree)) solid.put({ x: u, z: -v, r: .22, y: g + 3, y0: g - 1, tree: true }); }
@@ -512,16 +514,16 @@ export function people(site, solid, opt = {}) {
   // eyes wander between a few targets
   const look = (list, per = 5) => (f, t) => { const u = t / per + hsh(f.sd, 4) * 9, g = list[floor(hsh(floor(u), f.sd) * list.length)]; if (!g) return null; if (g.s) { const h = LK; h[0] = g.x; h[1] = g.y + 1.55 * g.s; h[2] = g.z; return h; } return g; }, LK = [0, 0, 0];
   const DJ = { kind: 0, body: 'rm1', pose: POSE.robe, shoe: '#c9a24a' };
-  cast({ add, fixed, look, DJ, site });
-  court({ add, fixed, look, DJ }); evening({ add, fixed, look, DJ, site, figs, solid });
+  yield; cast({ add, fixed, look, DJ, site });
+  yield; court({ add, fixed, look, DJ }); yield; evening({ add, fixed, look, DJ, site, figs, solid });
 
   // ---- one skinned batch for everybody
   const parts = new Map(), need = (k, make) => { if (!parts.has(k)) parts.set(k, { k, make, id: [-1, -1, -1], g: null }); return parts.get(k); };
   for (const f of all) f.parts = [need('b:' + f.body, (L) => BODIES[f.body](L)), f.head && need('h:' + f.head, (L) => head(L, HEADS[f.head])), f.item && need('p:' + f.item, (L) => { const B = PROPS[f.item.split('/')[0]](L, { t: +(f.item.split('/')[1] || .03) }); return B.geometry(); })];
-  const SPH = new THREE.Sphere(new THREE.Vector3(0, .95, 0), 1.25), SPB = new THREE.Sphere(new THREE.Vector3(0, 1.4, 0), 2.2); let nv = 0, ni = 0; for (const p of parts.values()) { p.g = [0, 1, 2].map((L) => { const g = p.make(L); g.boundingSphere = (/horse|lance|:gr/.test(p.k) ? SPB : SPH).clone(); nv += g.attributes.position.count; ni += g.index.count; return g; }); }
+  const SPH = new THREE.Sphere(new THREE.Vector3(0, .95, 0), 1.25), SPB = new THREE.Sphere(new THREE.Vector3(0, 1.4, 0), 2.2); let nv = 0, ni = 0; for (const p of parts.values()) { p.g = []; for (const L of [0, 1, 2]) { yield; const g = p.make(L); g.boundingSphere = (/horse|lance|:gr/.test(p.k) ? SPB : SPH).clone(); nv += g.attributes.position.count; ni += g.index.count; p.g.push(g); } }
   const m = mat({}, SURF, FLIB, { uBones: { value: null } }); m.userData.vlib = VLIB; m.userData.vpre = VPRE; m.userData.vpost = 'vWP += batchingMatrix[3].xyz;';
   const B = new THREE.BatchedMesh(all.length * 4, nv, ni, m); B.sortObjects = false; B.frustumCulled = false; B.castShadow = B.receiveShadow = true; B.name = 'people';
-  for (const p of parts.values()) { p.id = p.g.map((g) => B.addGeometry(g)); p.tri = p.g.map((g) => g.index.count / 3); p.g.forEach((g) => g.dispose()); p.g = null; }
+  for (const p of parts.values()) { yield; p.id = p.g.map((g) => B.addGeometry(g)); p.tri = p.g.map((g) => g.index.count / 3); p.g.forEach((g) => g.dispose()); p.g = null; }
   const dep = new THREE.MeshDepthMaterial(); dep.onBeforeCompile = (s) => { s.uniforms.uBones = m_bones; s.uniforms.uTime = U.uTime; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aSurf;\n' + VLIB + '\n').replace('#include <uv_pars_vertex>', '').replace('#include <begin_vertex>', `#include <begin_vertex>\n vFig = int(getIndirectIndex(gl_DrawID)) / 4; vB = position; { vec3 p_ = position, n_ = vec3(0., 1., 0.); ${FLUT} rig(vFig, p_, n_); transformed = texelFetch(uBones, ivec2(${NB * 3 + 7}, vFig), 0).y > .5 ? vec3(0., -9., 0.) : p_; }`); }; dep.customProgramCacheKey = () => 'people'; B.customDepthMaterial = dep;
   const data = new Float32Array(TW * all.length * 4), tex = new THREE.DataTexture(data, TW, all.length, THREE.RGBAFormat, THREE.FloatType); tex.needsUpdate = true; const m_bones = { value: tex }; const obc = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { obc(s, r); s.uniforms.uBones = m_bones; };
   const M = new THREE.Matrix4(); all.forEach((f, i) => { f.row = i; f.data = data; f.lod = 2; for (let k = 0; k < 4; k++) { const p = f.parts[k], id = B.addInstance(p ? p.id[2] : f.parts[0].id[2]); B.setMatrixAt(id, M); if (!p) B.setVisibleAt(id, false); }

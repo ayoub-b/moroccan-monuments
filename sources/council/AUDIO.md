@@ -27,6 +27,12 @@ Wings of other birds are a quarter as loud as in V1 (`near()`, `claps()`): the u
 | `src/sound.js` | `near()` and `claps()` quieter, nothing else |
 | `src/site/landmarks.js` | direction of the distant Chellah gate, own meshes for Bab Rouah and the minaret beside it, Chellah's trees. Boats and tram untouched |
 | `src/site/quay.js` | moving cars marked `moves: 1` |
+| `src/world.js` | Round 10: `start()` opens the page after the tower, then `fill()` builds the city while the visitor plays. `world.full` / `world.whole` say when all is there; `land.places`, `marks` and `quay` come only then. `travel(id)` jumps to a place |
+| `src/player.js` | Round 10: `put(x, y, z, yaw, up)`, `air(from, to)`, `ground()`, `fetch()`: the other animal is brought to where the visitor is |
+| `src/site/districts.js` | Round 10: waits for `world.whole`; `floor()` gives walkable ground near a point; places report their building steps |
+| `src/ui.js`, `index.html`, `src/style.css` | Round 10: named loading stages, small bar while the city is built, list of places jumps at once |
+| `src/site/land.js`, `people.js`, `tower.js`, `royal.js` | Round 10: builders are generators (`src/core/steps.js`); the plain functions remain |
+| `src/core/solid.js` | Round 10: `town()` makes far houses solid when the cat comes near; `reach()` lists walkable ground |
 
 ## Who changes what from now on
 - Sound work: `src/sound.js`, boats and tram in `landmarks.js`, the sound calls in `world.js`.

@@ -1,3 +1,4 @@
+import { whole } from '../core/steps.js';
 import * as THREE from 'three';
 import { Mesher } from '../core/geo.js'; import { json } from '../core/data.js';
 import { mat, castIn, proxy } from '../core/shade.js';
@@ -61,10 +62,10 @@ const unpack = (F) => {
   const ring = (id, x, y) => { const r = [x / 1000, y / 1000], s = F.shapes[id]; for (let k = 0; k < s.length; k += 2) { x += s[k]; y += s[k + 1]; r.push(x / 1000, y / 1000); } return r; }, face = (f) => { f.caps = f.caps.map((ps) => ps.map((p) => { const o = []; for (let i = 0; i < p.length; i += 3) o.push(ring(p[i], p[i + 1], p[i + 2])); return o; })); const w = f.walls; f.walls = []; for (let i = 0; i < w.length; i += 6) f.walls.push([w[i], w[i + 1], w[i + 2], ring(w[i + 3], w[i + 4], w[i + 5])]); if (f.back) f.back = f.back.map((p) => { const o = []; for (let i = 0; i < p.length; i += 3) o.push(ring(p[i], p[i + 1], p[i + 2])); return o; }); if (f.lo) face(f.lo); };
   for (const k in F) if (F[k].caps) face(F[k]); return F;
 };
-export function royal(F0, site) {
-  const g = new THREE.Group(); g.name = 'royal'; g.solids = []; g.ready = json('royal.json').then((F) => build(g, unpack(F))); g.tick = (dt, cam) => { g.lod?.(cam); g.swap?.(cam); g.cols?.(cam); }; return g;   // solids: [{ ring: [[x, z], …], y0, y1 }], filled once ready
+export function royal(F0, site, file = json('royal.json'), run = whole) {
+  const g = new THREE.Group(); g.name = 'royal'; g.solids = []; g.ready = file.then((F) => run(build(g, unpack(F)))); g.tick = (dt, cam) => { g.lod?.(cam); g.swap?.(cam); g.cols?.(cam); }; return g;   // solids: [{ ring: [[x, z], …], y0, y1 }], filled once ready
 }
-function build(g, F) {
+function* build(g, F) {
   const S = new Mesher(), MB = new Mesher(), O = new Mesher(), TL = new Mesher(), GD = new Mesher(), DR = new Mesher(), RL = new Mesher(), BL = [], GR = new Mesher(), IN = new Mesher(), GF = new Mesher(), CO = [], EX = [], PV = new Mesher(), PM = [[[39.8, 188.5, 54.8, 188.6], [0, -1]], [[39, 188.5, 39.2, 213.3], [-1, 0]], [[55.6, 188.5, 55.8, 213.3], [1, 0]], [[39.8, 213.2, 54.8, 213.3], [0, 1]]].map(([b, n]) => pair(b, n, 24)), PP = [[[-52.4, 189.2, -37.4, 189.3], [0, -1]], [[-52.5, 189.2, -52.4, 215.2], [-1, 0]], [[-37.4, 189.2, -37.3, 215.2], [1, 0]], [[-52.4, 215.1, -37.4, 215.2], [0, 1]]].map(([b, n]) => pair(b, n, 24)), OP = [[-61, 180.8, -9, 182], [-9, 180.8, 10, 182], [10, 180.8, 63, 182]].map((v) => pair(v, null, 28)), op = (x) => OP[x < -6.5 ? 0 : x < 10.6 ? 1 : 2], ZG = new Mesher(), PT = new Mesher(), FLo = new Mesher(), block = (x0, z0, x1, z1, y1, y0 = -1) => g.solids.push({ ring: [[x0, z0], [x1, z0], [x1, z1], [x0, z1]], y0, y1 }), ring = [F.merlon, F.merlon2], PI = Math.PI; CAP = F.cap; CAPB = F.capb;
   // ---- terraces and stairs, mirrored: mausoleum to the east, pavilion to the west. A stair is built in its own frame: +z down and outwards, the foot of the steps at z = 0
   const V3 = THREE.Vector3, RX = (a) => new M4().makeRotationX(a), n = 20;
@@ -104,15 +105,22 @@ function build(g, F) {
     const fl = (z) => m.clone().multiply(T(y * hw, 0, z, y * PI / 2)), sc = (k) => F.door.map((v) => v * k), dq = fl(-4.35), wq = fl(-run + 1.75); DR.at(dq); DR.poly([sc(.37)], .012); DR.at(null); O.at(dq); O.poly([sc(.43), sc(.37)], .05); O.rim(sc(.43), .05, 0, false); O.rim(sc(.37), .05, 0, true, .9, .6); O.at(null); DR.seed = 7; DR.at(wq); O.at(wq); for (const x of [-.32, 0, .32]) { const A = arch3(x, 2.02, .11, .42); DR.poly([A], .012); O.rim(A, .05, 0, true, .9, .6); } O.poly([[-.55, 1.92, .55, 1.92, .55, 2.66, -.55, 2.66], ...[-.32, 0, .32].map((x) => arch3(x, 2.02, .11, .42))], .05); O.rim([-.55, 1.92, .55, 1.92, .55, 2.66, -.55, 2.66], .05, 0, false); DR.at(null); O.at(null); DR.seed = 0;
     const p0 = e > 0 ? 76 : -86, p1 = e > 0 ? 82 : -70; PV.quad([p0, .001, 224], [p1, .001, 224], [p1, .001, 178.5], [p0, .001, 178.5]); block(p0, 178.5, p1, 224, .001);
   };
-  wing(47.2, 29.4, 63.2, 1, 200.8, 12.75, 76, 9.5); wing(-44.8, -61, -26.2, -1, 202.16, 12.71, -74.8, 8.7);
+  yield;
+  wing(47.2, 29.4, 63.2, 1, 200.8, 12.75, 76, 9.5); yield; wing(-44.8, -61, -26.2, -1, 202.16, 12.71, -74.8, 8.7);
+  yield;
   // ---- mausoleum
   const X = 47.3, Z = 200.9, hx = 7.5, hz = 12.4, px = 8.3, pz = 7, H = F.m_short.h, y = TY; const at = (x, z, r) => T(x, y, z, r), inner = (f, m) => { S.at(m.clone().multiply(T(0, 0, -TH, PI))); for (const p of f.back) S.poly(p, 0, .93); S.at(null); };
+  yield;
   for (const [f, w, m, P] of [[F.m_short, 15, at(X, Z + hz, 0), PM[3]], [F.m_short, 15, at(X, Z - hz, PI), PM[0]], [F.m_long, 14, at(X + px, Z, PI / 2), PM[2]], [F.m_long, 14, at(X - px, Z, -PI / 2), PM[1]]]) { front(P, CO, f, m); inner(f, m); merlons(P, ring, m, w, H); }
+  yield;
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const c = (pz + hz) / 2, m = at(X + sx * hx, Z + sz * c, sx * PI / 2); front(PM[sx > 0 ? 2 : 1], CO, F.m_wing, m); inner(F.m_wing, m); S.box(X + sx * 7.25 - .42, y, Z + sz * (pz + .02) - .03, X + sx * 7.25 + .42, y + 8.45, Z + sz * (pz + .02) + .03, 'tb'); merlons(PM[sx > 0 ? 2 : 1], ring, m, hz - pz, H); S.quad(...(sz * sx > 0 ? [[X + sx * hx, y, Z + sz * pz], [X + sx * px, y, Z + sz * pz], [X + sx * px, y + H, Z + sz * pz], [X + sx * hx, y + H, Z + sz * pz]] : [[X + sx * px, y, Z + sz * pz], [X + sx * hx, y, Z + sz * pz], [X + sx * hx, y + H, Z + sz * pz], [X + sx * px, y + H, Z + sz * pz]])); }
+  yield;
   S.quad([X - hx, y + H - .3, Z + hz], [X + hx, y + H - .3, Z + hz], [X + hx, y + H - .3, Z - hz], [X - hx, y + H - .3, Z - hz]); S.box(X - px, y + H - .32, Z - pz, X + px, y + H - .29, Z + pz, 'b');
   // inner walls behind the gallery, cedar ceiling, gilded doors
+  yield;
   IN.seed = 5;
   const ix = 4.9, iz = 9.6; for (const [a0, a, b, c] of [[-px + .3, -ix, -pz + .3, pz - .3], [ix, px - .3, -pz + .3, pz - .3], [-hx + .3, -ix, pz - .3, iz], [ix, hx - .3, pz - .3, iz], [-hx + .3, -ix, -iz, -pz + .3], [ix, hx - .3, -iz, -pz + .3], [-hx + .3, hx - .3, iz, hz - .3], [-hx + .3, hx - .3, -hz + .3, -iz]]) IN.quad([X + a0, y + 8.4, Z + b], [X + a, y + 8.4, Z + b], [X + a, y + 8.4, Z + c], [X + a0, y + 8.4, Z + c]);
+  yield;
   IN.seed = 0;
   // doorways: the leaves follow the arch, and nothing is shown beyond them
   const pw = F.portal.w / 2, ph = F.portal.h, mirror = flip, five = (() => { const o = []; for (let i = 0; i < 10; i++) { const a = i * PI / 5, r = i % 2 ? .037 : .09; o.push([Math.sin(a) * r, Math.cos(a) * r]); } return o; })();
@@ -122,12 +130,15 @@ function build(g, F) {
   const half2 = (() => { const o = [-.42, .03, -.001, .03]; for (const x of [-.001, -.09, -.18, -.27, -.36, -.42]) o.push(x, Math.min(4.26, arch(x) - .03)); return o.map((v, i) => (i % 2 ? v : v - .44)); })(), face = (q, k, z, ao, how) => { DR.at(q); DR.poly([k > 0 ? wide : mirror(wide)], z, ao); if (how === 'half') return; DR.at(q.clone().multiply(T(k * .44, 0, 0))); DR.poly([k > 0 ? half2 : mirror(half2)], z, ao); DR.at(q); };
   const leaves = (q, how) => { for (const k of [1, -1]) { const r0 = how === 'half' ? wide : full, r = k > 0 ? r0 : mirror(r0); if (how !== 'open') { face(q, k, -.33, 1, how); DR.seed = 4; DR.rim(r, -.33, -.40, false, .7, .5); DR.seed = 6; face(q.clone().multiply(T(0, 0, -.40, PI)), -k, 0, .7, how); continue; }
     const h = q.clone().multiply(T(-k * .795, 0, -.36)).multiply(T(0, 0, 0, k * PI / 2)).multiply(T(k * .86, 0, 0)); face(h, k, .03, .85, how); DR.seed = 4; DR.rim(r, .03, -.03, false, .55, .5); DR.seed = 6; face(h.clone().multiply(T(0, 0, -.03, PI)), -k, 0, .85, how); } DR.at(q); };
+  yield;
   for (const [m, w] of ways) {
     IN.at(m); IN.poly([[-w, 0, -pw, 0, -pw, ph, pw, ph, pw, 0, w, 0, w, 8.6, -w, 8.6]], 0, (u, v) => (v > 8 ? .55 : v < .01 ? .8 : 1)); IN.at(null); const q = m.clone().multiply(T(0, 0, .13)); front({ hi: PT, lo: new Mesher() }, CO, F.portal, q, -.125); PT.at(q); PT.rim([-pw, 0, pw, 0, pw, ph, -pw, ph], 0, -.13, false);
     for (const [u, v] of [[-1.42, 5.88], [0, 5.88], [1.42, 5.88], [-1.42, 5.06], [0, 5.06], [1.42, 5.06], [-1.42, 4.24], [1.42, 4.24], [-1.42, 3.42], [1.42, 3.42], [-.71, 6.3], [.71, 6.3], [-.71, 5.48], [.71, 5.48], [-.71, 4.66], [.71, 4.66]]) for (let i = 0; i < 10; i++) { const a = five[i], b = five[(i + 1) % 10], z = -.05; PT.quad([u + b[0], v + b[1], z], [u + a[0], v + a[1], z], [u + a[0] * .02, v + a[1] * .02, z + .045], [u + b[0] * .02, v + b[1] * .02, z + .045], [0, 9, 0, 9, 0, 9, 0, 9]); }
     PT.at(null); DR.at(q); DR.seed = 6; leaves(q, m === ways[0][0] ? 'shut' : m === ways[1][0] ? 'open' : 'half'); DR.seed = 0; DR.at(null); for (const s of [-1, 1]) { MB.at(q); MB.box(s * 1.3 - .17, 0, -.25, s * 1.3 + .17, .05, .05, 'b'); MB.at(null); } S.at(q); S.box(-.84, -.01, -.6, .84, .02, .02, 'b'); S.at(null); }
+  yield;
   for (const [a, b, c, d] of [[-16, -19, 16, -iz], [-16, iz, 16, 19], [-16, -iz, -ix, iz], [ix, -iz, 16, iz]]) FLo.quad([X + a, TY + .012, Z + d], [X + c, TY + .012, Z + d], [X + c, TY + .012, Z + b], [X + a, TY + .012, Z + b]);
   // the dark room behind the doors, seen until tomb.js has built the hall; it lies just outside the hall's own walls and is hidden by them afterwards
+  yield;
   { const V = new Mesher(), a = 4.53, b = 8.13, c = 8.45, lo = -8.7, h1 = 11.2, sq = 3.8, hole = [-.86, 0, -.86, 2.95, -.73, 3.0, -.86, 3.42, -.6, 4.05, 0, 4.31, .6, 4.05, .86, 3.42, .73, 3.0, .86, 2.95, .86, 0];
     for (const [r, l, w] of [[PI, c, a], [0, b, a], [-PI / 2, a, c], [PI / 2, a, c]]) { V.at(at(X, Z, r)); V.poly([l === c ? [-w, 0, w, 0, w, h1, -w, h1] : [-w, 0, ...hole, w, 0, w, h1, -w, h1]], -l); V.quad([-w, lo, -Math.min(l, b)], [w, lo, -Math.min(l, b)], [w, 0, -Math.min(l, b)], [-w, 0, -Math.min(l, b)]); }
     V.at(at(X, Z, 0)); for (const [x0, z0, x1, z1, h] of [[-a, -b, a, c, lo], [-a, b - .01, a, c, -.005], [-a, 8.08, a, b, -3.385], [-a, -b, a, -8.08, -3.385], [-a, -b, -4.48, b, -3.385], [4.48, -b, a, b, -3.385]]) V.quad([x0, h, z1], [x1, h, z1], [x1, h, z0], [x0, h, z0]); for (const [x0, z0, x1, z1] of [[-a, -b, a, -sq], [-a, sq, a, c], [-a, -sq, -sq, sq], [sq, -sq, a, sq]]) V.quad([x0, h1, z0], [x1, h1, z0], [x1, h1, z1], [x0, h1, z1]); for (let i = 0; i < 4; i++) { V.at(at(X, Z, i * PI / 2)); V.quad([-sq, h1, -sq], [sq, h1, -sq], [sq, 17.2, -sq], [-sq, 17.2, -sq]); } V.at(at(X, Z, 0)); V.quad([-sq, 17.2, -sq], [sq, 17.2, -sq], [sq, 17.2, sq], [-sq, 17.2, sq]); V.at(null);
@@ -135,43 +146,61 @@ function build(g, F) {
   FLo.quad([-61, TY + .012, 220], [-26.3, TY + .012, 220], [-26.3, TY + .012, 181.6], [-61, TY + .012, 181.6]);
   // crown: a plain step, the storey with its little windows behind its own merlons, the green pyramid. Heights and half widths scaled from the same telephoto view as the walls
   const t1 = 6.3, t2 = 5.35, y2 = y + H - .3, yl = y + 14, yr = y + 15.8, hp = 7, a4 = 4.75; S.box(X - t1, y2, Z - t1, X + t1, yl, Z + t1, 'b'); S.box(X - t1 - .06, yl - .16, Z - t1 - .06, X + t1 + .06, yl + .02, Z + t1 + .06, 'b'); S.box(X - t2, yl, Z - t2, X + t2, yr, Z + t2, 'b'); S.box(X - t2 - .05, yr - .2, Z - t2 - .05, X + t2 + .05, yr - .08, Z + t2 + .05, 'b');
+  yield;
   for (let s = 0; s < 4; s++) { const m = T(X, yr, Z, s * PI / 2).multiply(T(0, 0, t2)); merlons(S, ring, m, t2 * 2, 0, .8); DR.at(m); DR.seed = 7; for (let i = 0; i < 9; i++) { const x = (i - 4) * 1.08; DR.quad([x - .2, -1.32, .004], [x + .2, -1.32, .004], [x + .2, -.68, .004], [x - .2, -.68, .004]); S.at(m); S.box(x - .25, -1.38, -.02, x + .25, -1.32, .05); S.at(null); } DR.seed = 0; } DR.at(null);
+  yield;
   pyramid(TL, X, Z, a4, a4, yr - .1, hp + .1); for (const [sx, sz] of [[1, 1], [1, -1], [-1, -1], [-1, 1]]) { const n = 26; for (let i = 0; i < n; i++) { const t = i / n, q = a4 * (1 - t); TL.at(T(X + sx * q, yr + hp * t, Z + sz * q)); TL.lathe([[.13, -.04], [.15, .1], [.1, .24], [.001, .26]], 7); } } TL.at(null);
+  yield;
   GD.at(T(X, yr + hp - .15, Z)); GD.lathe([[.3, 0], [.12, .3], [.1, .5], [.42, .72], [.52, 1.0], [.42, 1.28], [.09, 1.5], [.09, 1.62], [.3, 1.78], [.37, 1.98], [.3, 2.18], [.07, 2.34], [.07, 2.44], [.19, 2.55], [.23, 2.68], [.18, 2.82], [.05, 2.95], [.04, 3.5], [.001, 3.7]].map(([r, h]) => [r * .72, h * .74]), 20); GD.at(null);
+  yield;
   // ---- pavilion
   // an open hall: arcades on all four sides and a second ring of them inside, carved on both faces, under one flat ceiling. Every face is a pair of its own, so that only the nearest are shown in full
+  yield;
   { const X = -44.9, Z = 202.2, hx = 7.5, hz = 13, Hp = F.p_long.h, hc = 7.9, h = TH / 2, apron = [-14, 0, 14, 0, 14, -.6, 1.4, -.6, 1.4, -1.2, .88, -1.2, .88, -1.78, -.88, -1.78, -.88, -1.2, -1.4, -1.2, -1.4, -.6, -14, -.6];
     const side = (f, m, P, w) => { front(P, CO, f, m, -h, h); merlons(P, ring, m.clone().multiply(T(0, 0, .09)), w + .18, Hp, 1, 0); const r = apron.map((v, i) => (i % 2 ? v : Math.max(-w / 2 - .09, Math.min(w / 2 + .09, v)))); for (const M of [P.hi, P.lo]) { M.at(m.clone().multiply(T(0, Hp, 0))); M.poly([r], .09); M.rim(r, .09, 0, false, .75, .4); M.at(null); } }, back = (f, m, w, near) => { const v = new V3(w / 2, 0, -h).applyMatrix4(m), u = new V3(-w / 2, 0, -h).applyMatrix4(m), d = new V3(0, 0, 1).transformDirection(m), P = pair([Math.min(u.x, v.x), Math.min(u.z, v.z), Math.max(u.x, v.x), Math.max(u.z, v.z)], [Math.round(d.x), Math.round(d.z)], near); front(P, [], f, m, 0, h, .80); PP.push(P); };
     for (const [f, w, m, P] of [[F.p_short, 15, at(X, Z + hz, 0), PP[3]], [F.p_short, 15, at(X, Z - hz, PI), PP[0]], [F.p_long, 26, at(X + hx, Z, PI / 2), PP[2]], [F.p_long, 26, at(X - hx, Z, -PI / 2), PP[1]]]) { side(f, m, P, w); back(f, m.clone().multiply(T(0, 0, -TH, PI)), w, 12); }
     for (const [f, w, m] of [[F.p_in3, 7.14, at(X, Z + 9.1 + h, 0)], [F.p_in3, 7.14, at(X, Z - 9.1 - h, PI)], [F.p_in7, 18.86, at(X + 3.9 + h, Z, PI / 2)], [F.p_in7, 18.86, at(X - 3.9 - h, Z, -PI / 2)]]) { back(f, m, w, 12); for (const [x, y0, y1, r, mt, ch] of f.cols) CO.push([m.clone().multiply(T(x, y0, -h)), y0, y1, r, ch]); for (const [x, q, oz] of f.imps) CO.push([m.clone().multiply(T(x, 3.02, -h)), 0, 1, 1, 1, [q, .16, .32, oz || h - .164]]); back(f, m.clone().multiply(T(0, 0, -TH, PI)), w, 12); }
     S.box(X - hx, y + Hp - .32, Z - hz, X + hx, y + Hp - .3, Z + hz, 'b'); IN.seed = 5; IN.quad([X - hx + .3, y + hc, Z - hz + .3], [X + hx - .3, y + hc, Z - hz + .3], [X + hx - .3, y + hc, Z + hz - .3], [X - hx + .3, y + hc, Z + hz - .3]); IN.seed = 0; }
+  yield;
   // ---- mosque: ochre walls between three gates; a low eave over tall blind arches, the higher roof behind it
   const mx0 = -25.9, mx1 = 29.4, mz = 181.6, me = 220.6, we = F.niche.h, wh = 7.25, gates = [-15, 2, 19.2], gw = F.gate.w / 2, gh = F.gate.h, N = (x, z = mz, k = 1) => T(x, 0, z, PI).multiply(new M4().makeScale(k, 1, 1));
   const bay = (x, w, tiled) => { front(op(x), CO, F.niche, N(x, mz, w / F.niche.w)); if (!tiled) { O.box(x - 1.06, .9, mz - .17, x + 1.06, 1.05, mz + .02, 's'); O.box(x - .98, .8, mz - .1, x + .98, .9, mz, 's'); return; }
     ZG.seed = 1; ZG.quad([x + .95, .9, mz + .265], [x - .95, .9, mz + .265], [x - .95, 4.7, mz + .265], [x + .95, 4.7, mz + .265], [-.95, -2.1, .95, -2.1, .95, 1.7, -.95, 1.7]); ZG.seed = 5; ZG.quad([x - .8, .985, mz], [x + .8, .985, mz], [x + .6, .985, mz - .42], [x - .6, .985, mz - .42]); ZG.seed = 0; MB.at(T(x, 0, mz)); MB.lathe([[.34, 0, .6], [.34, .12], [.26, .18], [.22, .34, .8], [.3, .42, .7], [.72, .62, .8], [.92, .82], [.95, .98], [1.0, 1.02], [.98, 1.07], [.88, 1.07], [.8, .96, .7]], 32, { wob: (t, y) => (y > .45 && y < 1 ? .03 * Math.abs(Math.cos(t * 14)) : 0), a0: 0, a1: PI }); MB.at(null); g.solids.push({ ring: [[x - .98, mz], [x + .98, mz], [x + .7, mz - .7], [x, mz - .98], [x - .7, mz - .7]], y0: -1, y1: 1.06 }); };
   const fill = (a, b) => { const n = Math.max(1, Math.round((b - a) / 2)), w = (b - a) / n; for (let i = 0; i < n; i++) front(op(a), CO, F.blank, N(a + (i + .5) * w, mz, w / F.blank.w)); };
+  yield;
   { const l = gates.map((x) => x - gw), r = gates.map((x) => x + gw); bay(l[0] - 2.05, 3.7); fill(mx0, l[0] - 3.9); bay(r[2] + 2.05, 3.7); fill(r[2] + 3.9, mx1); fill(l[0] - .2, l[0]); fill(r[2], r[2] + .2); for (let k = 0; k < 2; k++) { const w = (l[k + 1] - r[k]) / 3; for (let i = 0; i < 3; i++) bay(r[k] + (i + .5) * w, w, i === 1); } }
+  yield;
   for (const gx of gates) { const zf = mz - .75; const G = op(gx); front(G, CO, F.gate, N(gx, zf)); O.box(gx - gw, 0, zf, gx + gw, gh, mz + .8, 'bns'); merlons(G, ring, N(gx, zf), F.gate.w, gh, .82); for (const s of [-1, 1]) { merlons(G, ring, T(gx + s * gw, 0, zf + .8, s * PI / 2), 1.5, gh, .82); }
     for (const [e, a, b] of [[.03, 7.44, 7.49], [.05, 7.695, 7.715], [.10, 7.715, 7.785]]) O.box(gx - gw - e, a, zf - e, gx + gw + e, b, mz + .8, 's');
     for (const k of ['hi', 'lo']) { const M = G[k], m = N(gx, zf); for (let i = -6; i <= 6; i++) { const x = i * .29; M.at(m.clone().multiply(T(x, 0, -.135))); if (k === 'lo') { if (!i) M.quad([-2.87, 7.8, .139], [2.87, 7.8, .139], [2.87, 8.17, .139], [-2.87, 8.17, .139], null, [.8, .8, .8, .8]); M.box(-.036, 6.31, 0, .036, 6.52, .06, 'ntb'); M.box(-.058, 6.52, 0, .058, 6.605, .08, 'nt'); continue; } const half = { a0: -PI, a1: 0 }; M.lathe([[.05, 6.311], [.05, 6.328], [.033, 6.345, .8], [.033, 6.505, .9], [.042, 6.512], [.042, 6.522], [.034, 6.53, .8], [.05, 6.578]], 8, half); for (const s of [-.03, 0, .03]) M.box(s - .009, 6.535, .03, s + .009, 6.578, .062, 'nt'); M.box(-.066, 6.578, 0, .066, 6.607, .085, 'n'); } M.at(null); }
     for (const s of [-1, 1]) { O.at(T(gx + s * 2.62, 4.72, zf)); O.lathe([[.001, 0], [.05, .03], [.12, .14], [.17, .24], [.15, .28], [.001, .28]], 16, { wob: (t) => .1 * Math.abs(Math.cos(t * 6)) - .05 }); O.at(null); const q = new M4().makeTranslation(gx + s * 2.62, 7.62, zf); O.at(q); mould(O, .10, .10, .12, .12, [[0, -.16, .8], [.25, -.16, .8], [.25, -.12], [.15, -.11, .8], [.2, -.02, .8], [.5, .04, .9], [1, .07], [1, .16]]); O.at(null); lantern(DR, gx + s * 2.15, 2.78, zf - .24); }
     DR.at(N(gx, zf)); DR.poly([F.door], -.49); DR.at(null); S.box(gx - 1.07, 0, zf + .04, gx + 1.07, .2, zf + .5, 'b'); for (const s of [-1, 1]) knocker(DR, gx + s * .36, 2.55, zf + .47); block(gx - gw, zf - .02, gx + gw, mz + .8, gh); }
+  yield;
   for (let i = 0; i < 3; i++) S.box(mx0 + .3, 0, mz - 1.1 - .85 * (3 - i), mx1 - .5, .012 * (i + 1), mz - .3, 'b');
   // eaves: a pent roof of tiles on the wall, a plain parapet, then the hipped roofs round the court
+  yield;
   O.box(mx0, we, mz - .12, mx1, we + .1, mz + .5); O.box(mx0, we + .1, mz + .16, mx1, wh, mz + .6, 'b'); O.box(mx0, wh - .1, mz + .08, mx1, wh, mz + .7); TL.quad([mx1, we + .10, mz - .42], [mx0, we + .10, mz - .42], [mx0, we + .62, mz + .17], [mx1, we + .62, mz + .17]); O.box(mx0, we + .02, mz - .4, mx1, we + .1, mz);
+  yield;
   { const sl = Math.atan2(.59, .52), tilt = new M4().makeRotationX(sl); TL.seed = 1; for (let x = mx0 + .13; x < mx1; x += .245) { if (gates.some((q) => Math.abs(q - x) < gw)) continue; TL.at(T(x, we + .11, mz - .45).multiply(tilt)); TL.lathe([[.001, 0, .5], [.09, 0, .75], [.078, .34], [.09, .345, .85], [.074, .8]], 4, { a0: -.15, a1: PI + .15 }); } for (let x = mx0 - .1; x < mx1 + .2; x += .2) { TL.at(T(x, wh + .10, mz - .06).multiply(new M4().makeRotationX(Math.atan2(4.14, 2.1)))); TL.lathe([[.001, 0, .5], [.075, 0, .75], [.066, .30]], 4, { a0: -.1, a1: PI + .1 }); } TL.seed = 0; TL.at(null); }
+  yield;
   O.box(mx0, 0, mz + .4, mx0 + .5, wh, me, 'bt'); O.box(mx1 - .5, 0, mz + .4, mx1, wh, me, 'bt'); O.box(mx0, 0, me - .5, mx1, wh, me, 'bt'); O.box(mx0 + 10, 0, mz + 10, mx1 - 10, 6, mz + 10.4, 'b'); O.box(-1.5, 0, me - 1, 6, 9.8, me + 1.2, 'b');
   const eave = (a, b, c, d) => { TL.box(a - .25, wh - .02, c - .25, b + .25, wh + .1, d + .25); }; const roof = (a, b, c, d, h = 2.6) => { eave(a, b, c, d); pyramid(TL, (a + b) / 2, (c + d) / 2, (b - a) / 2 + .24, (d - c) / 2 + .24, wh + .1, h, 1); }; roof(mx0, mx1, mz + .2, mz + 8, 2.1); roof(mx0, mx0 + 8, mz + 8, me - 21); roof(mx1 - 8, mx1, mz + 8, me - 21); for (let i = 0; i < 3; i++) roof(mx0, mx1, me - 21 + i * 7, me - 14 + i * 7, 2.1); pyramid(TL, 2, me - 1.5, 3.6, 3.6, wh + 2.4, 3.6); GD.at(T(2, wh + 5.9, me - 1.5)); GD.lathe([[.1, 0], [.3, .25], [.08, .5], [.2, .7], [.05, .9], [.001, 1.5]], 12); GD.at(null);
+  yield;
   // ---- yards beside the stairs: low walls towards the mosque with a small tiled niche, railings, and the star fountains
+  yield;
   for (const [xw, s, x0, x1] of [[29.15, -1, 29.4, 37.9], [-25.95, 1, -35.5, -26.2], [63.1, 1, 56.5, 62.9], [-60.9, -1, -60.7, -54.1]]) { const o = Math.abs(xw) < 40; O.box(xw - .22, 0, 163.1, xw + .22, .98, 181.4, 'b'); O.box(xw - .27, .98, 163.04, xw + .27, 1.08, 181.4); block(xw - .27, 163, xw + .27, 181.5, 1.08); g.solids.push(railing(GR, GF, [x0, 163.15], [x1, 163.15])); GF.box(x1 - .06, 0, 163.12, x1, .95, 163.18, 'b'); if (o) { const m = T(xw + s * .225, 0, 176, s * PI / 2); ZG.at(m); ZG.seed = 1; ZG.poly([F.door.map((v, i) => (i % 2 ? (v - 2.9) * .32 : v * .34))], .004); ZG.seed = 0; ZG.at(null); O.at(m); O.box(-.62, .02, 0, -.5, .9, .05, 'b'); O.box(.5, .02, 0, .62, .9, .05, 'b'); O.box(-.62, .82, 0, .62, .92, .06); O.at(null); } }
   const far = { MB: new Mesher(), ST: new Mesher(), GF: new Mesher() }; { const f = fountains({ MB, ZG, ST: O, GR, GF }, far); g.solids.push(...f); g.pools = f.pools; }
+  yield;
   for (const v of RL.i.length ? [RL] : []) append(MB, v); for (const k of ['hi', 'lo']) { append(OP[1][k], O); append(PM[0][k], S); } GD.a = GD.a.map((v, i) => (i % 2 ? 5 : v)); append(DR, GD);
   const trav = travert(), wm = veined(), oc = ochre(gates, mz - .75), DRm = bronze(), swaps = [], add = (M, m, c, foot = FOOT) => { const o = castIn(mesh(M, m, c), 1, 0, foot); g.add(o); return o; };
+  yield;
   for (const [M, m, c] of [[MB, wm], [TL, glaze()], [DR, DRm], [IN, porchWall()], [PT, portal()], [GR, grid(), false], [GF, metal([.10, .43, .50], .4, .1)], [ZG, zellige(), false], [FLo, terrace(X, Z), false], [PV, paving(), false]]) { add(M, m, c !== false); if (M === GF) add(far.GF, m, true, FAR); if (M === MB) add(far.MB, m, true, FAR); }
+  yield;
   add(far.ST, oc, true, FAR); const kind = { S: trav, O: oc, B: DRm }; colonnade(g, CO, veined([.90, .868, .82], .55, true), trav, g); for (const [P, m] of [...EX.map(([p, k]) => [p, kind[k]]), ...PM.map((p) => [p, trav]), ...PP.map((p) => [p, trav]), ...OP.map((p) => [p, oc])]) swaps.push([P, add(P.hi, m, true), add(P.lo, m, true)]);
   // each front in full only while it is near and faces the eye; the lighter cut keeps the outline and the shadows
   g.swap = (cam) => { const e = cam.position, z = (LOD.k < 1 ? .5 : 1) * 27.5 / Math.max(12, Math.tan(cam.fov * .00873) * 50); for (const [P, hi, lo] of swaps) { const [x0, z0, x1, z1] = P.box, n = P.n, on = Math.hypot(Math.max(x0 - e.x, 0, e.x - x1), Math.max(z0 - e.z, 0, e.z - z1), Math.max(0, e.y - 15)) < P.near * z && (!n || (e.x - (n[0] > 0 ? x1 : x0)) * n[0] + (e.z - (n[1] > 0 ? z1 : z0)) * n[1] > -1.2); hi.visible = on; lo.visible = !on; } };
   // plain blocks that cast for all of this in the far shadow maps
+  yield;
   for (const b of [[40.2, 9.9, 189.2, 54.4, 14.8, 189.5], [40.2, 9.9, 212.3, 54.4, 14.8, 212.6], [39.7, 9.9, 189.4, 40, 14.8, 212.4], [54.6, 9.9, 189.4, 54.9, 14.8, 212.4]]) g.add(castIn(proxy(...b), 9)); g.add(castIn(proxy(42.6, 3.1, 191.6, 52, 11.6, 210.2), 9));
   g.add(proxy(39.8, 3, 188.5, 54.8, 15, 213.3, FOOT), proxy(42, 14, 195.6, 52.6, 19.6, 206.2, FOOT), proxy(44, 19.5, 197.6, 50.6, 23, 204.2, FOOT), proxy(-52.4, 8.2, 189.2, -37.4, 13.4, 215.2, FOOT), ...[[-52.4, 189.2], [-38.3, 189.2], [-52.4, 214.2], [-38.3, 214.2]].map(([a, b]) => proxy(a, 3, b, a + .9, 8.2, b + 1, FOOT)), proxy(-25.9, 0, 181.6, 29.4, 7.4, 189, FOOT), proxy(-25.9, 0, 199, 29.4, 7.8, 220, FOOT)); const few = new Mesher(); few.lathe([[.07, 0, .6], [.095, .27], [.055, .66, .6]], 4); const bl = lodInst(baluster(), few.geometry(), wm, BL, 26, 0); g.add(bl); g.lod = bl.lod;
 }
