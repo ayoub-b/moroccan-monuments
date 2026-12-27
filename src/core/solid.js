@@ -1,4 +1,4 @@
-import { COURT, wet, floorAt, stands } from '../site/court.js';
+import { COURT, wet, floorAt, stands } from '../site/court.js'; import { EW, SEATS } from '../site/esplanade.js';
 // What can be stood on and what stops you. Flat tops are {x0,x1,z0,z1,y} or circles {x,z,r,y}; everything is solid from its top down to y0.
 const TY = 3.4;
 export class Solid {
@@ -9,8 +9,9 @@ export class Solid {
     for (const [u, v, r, h, cap] of site.pillars) { this.put({ x: u, z: -v, r: r * (cap ? 1.24 : 1), y: h, y0: -1, pillar: true, shaft: r }); if (h > 1.4) this.perches.push([u, h, -v, 'pillar']); }
     // enclosure walls as chains of small boxes
     const wall = (x, za, zb, h, t = .85) => { for (let z = za; z < zb; z += 2) R(x - t, x + t, z, Math.min(zb, z + 2), typeof h === 'function' ? h(z) : h, -10, { wall: true }); };
-    wall(-69.2, 143.2, 182, 2.8); wall(-69.3, 111, 138.4, 7); wall(-69.5, 78.6, 107, 6.4); wall(-69.8, 47.2, 74.6, 3.9); wall(-70, -7.4, 43, 2.4); wall(76, 143.2, 181, 2.4); wall(75.6, 107.7, 138.4, 2.3); wall(75.3, 76.9, 103.4, 2.1); wall(75.3, 6, 72.7, 2.6);
-    for (const x of [-69.2, 75.4]) for (const z of x < 0 ? [140.8, 109, 76.6, 45.1] : [74.8, 105.6, 140.8]) { if (![76.6, 74.8, 45.1].includes(z)) R(x - .15, x + .15, z - 1.8, z + 1.8, 2.2, -1, { wall: true }); else for (const s of [-1, 1]) R(Math.min(x, x + Math.sign(x) * 1.75), Math.max(x, x + Math.sign(x) * 1.75), z + s * 1.8 - .12, z + s * 1.8 + .12, 2.2, -1, { wall: true }); for (const s of [-1, 1]) R(x - .6, x + .6, z + s * 2.35 - .6, z + s * 2.35 + .6, 2.92, -1); }
+    wall(-69.2, 143.2, 182, 2.8); wall(-69.3, 111, 138.4, 7); wall(-69.5, 78.6, 107, 6.4); wall(-69.8, 47.2, 74.6, 3.9); wall(-70, -7.4, 43, 2.4); for (let z = EW[2]; z < EW[3]; z += 2) R(EW[0], EW[1], z, Math.min(EW[3], z + 2), 2.43, -10, { wall: true }); for (const [z, w, h] of SEATS) R(EW[0] - .46, EW[0], z - w / 2, z + w / 2, h, -1); for (const [a, b] of [[47.6, 74], [79.2, 106.4], [111.6, 137.8], [143.8, 181]]) { R(-72.66, -72.28, a, b, .32, -2); R(-72.28, -70, a, b, .20, -2); }   // the cut-stone wall of the east side with its seats; planters outside the west wall
+     wall(75.3, 6, 72.7, 2.6);
+    for (const x of [-69.2, 75.4]) for (const z of x < 0 ? [140.8, 109, 76.6, 45.1] : [74.8]) { if (![76.6, 74.8, 45.1].includes(z)) R(x - .15, x + .15, z - 1.8, z + 1.8, 2.2, -1, { wall: true }); else for (const s of [-1, 1]) R(Math.min(x, x + Math.sign(x) * 1.75), Math.max(x, x + Math.sign(x) * 1.75), z + s * 1.8 - .12, z + s * 1.8 + .12, 2.2, -1, { wall: true }); for (const s of [-1, 1]) R(x - .6, x + .6, z + s * 2.35 - .6, z + s * 2.35 + .6, 2.92, -1); }
     const rail = (x0, x1, z0, z1, y) => R(x0 - .13, x1 + .13, z0 - .13, z1 + .13, y + .9, y - .5, { rail: true }); rail(-69.5, -8.3, -7.8, -7.8, 0); rail(8.3, 75, -7.8, -7.8, 0); rail(C.x0, C.x1, C.z0, C.z0, 0); rail(C.x0, C.x1, C.zb, C.zb, 0); rail(C.x0, C.x0, C.z0, C.zb, 0); rail(C.x1, C.x1, C.z0, C.zb, 0);
     R(C.x0 - 1, C.x1 + 1, C.z0 - 1, C.z0, 0, -10); R(C.x0 - 1, C.x1 + 1, C.zb, C.zb + 1, 0, -10); R(C.x0 - 1, C.x0, C.z0, C.zb, 0, -10); R(C.x1, C.x1 + 1, C.z0, C.zb, 0, -10); for (const b of C.stairs || []) R(...b);   // walls of the sunken court; COURT.stairs: [x0, x1, z0, z1, top, bottom], should a stair be built
     for (const o of stands) this.put({ ...o });

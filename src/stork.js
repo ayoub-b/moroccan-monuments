@@ -38,7 +38,7 @@ const EYE = [.0212, .0075, .0535], BILL = [.090, -.001], BILL_L = .178;
 const FOLLOW = [.95, .7, .4, .15, 0, 0, 0, 0], NOD = [0, 6, 10, 6, 0, -6, -6, 0];   // how far each neck knot follows the body pitch, and the walking nod
 const NECK_FLY = .235, NECK_UP = .308, NB = [0, .020, -.225];
 // Neck and head angles to the horizon, root to skull: 0 forward, 90 up, 180 back.
-const A_FLY = [-2, -9, -12, -10, -6, -3, -1, 0], A_STAND = [28, 52, 82, 102, 99, 82, 52, 16], A_CLAT = [58, 98, 134, 162, 188, 206, 214, 212];
+const A_FLY = [-2, -9, -12, -10, -6, -3, -1, 0], A_STAND = [28, 52, 82, 102, 99, 82, 52, 16], A_SIT = [40, 72, 106, 122, 108, 76, 40, 10], A_CLAT = [58, 98, 134, 162, 188, 206, 214, 212];
 const A_LAND = [44, 45, 42, 32, 18, 2, -12, -22], A_LEAN = [10, 26, 44, 54, 50, 38, 20, 2], A_REST = [36, 92, 142, 170, 150, 84, 4, -52];   // looking down at a perch, about to spring, dozing with the bill on the breast
 const A_PREEN = [[34, 72, 104, 96, 40, -34, -84, -108], [24, 66, 108, 118, 74, 6, -30, -40]];   // the breast; the shoulder, with the neck turned right round
 // Linkage: lengths, open and folded angles from outward (+u) towards the tail (+v).
@@ -357,7 +357,7 @@ export class Stork {
     // shaggy fore-neck: long pointed plumes low on the breast, shorter towards the head
     this.neckF = []; const NF = 620; for (let i = 0; i < NF; i++) {
       const r = 1 + floor((i / NF) ** 1.12 * (N_NECK + 2.5)), t = min(1, r / N_NECK), a = (i * .61803 % 1) * TAU + (R() - .5) * .25, front = .5 - .5 * cos(a), low = smooth(.62, .05, t), nape = (1 - front) * smooth(.45, 0, t);
-      this.neckF.push({ r, a, sa: sin(a), ca: cos(a), lift: .02 + .12 * front * low + R() * .06 + (.05 + .16 * smooth(.32, .05, t)) * nape, sag: front * low, L: lerp(.0125, .046, low) + front * low * (.02 + .03 * R()) + nape * (.008 + .02 * smooth(.3, .05, t)), w: lerp(.0030, .0085, low) * (1 - .35 * front * low), bo: -.1 + (R() - .5) * .25 - .35 * nape, curl: .4, shape: front * low > .3 ? -1 : -.2 + R() * .3, asym: 0, seed: R(), occ: .5 });
+      this.neckF.push({ r, a, sa: sin(a), ca: cos(a), lift: .02 + .12 * front * low + R() * .06 + (.05 + .16 * smooth(.32, .05, t)) * nape, sag: front * low, L: lerp(.0125, .046, low) + front * low * (.026 + .012 * R()) + nape * (.008 + .02 * smooth(.3, .05, t)), w: lerp(.0030, .0085, low) * (1 - .35 * front * low), bo: -.1 + (R() - .5) * .25 - .35 * nape, curl: .4, shape: front * low > .3 ? -1 : -.2 + R() * .3, asym: 0, seed: R(), occ: .5 });
     }
     this.thighF = []; for (let l = 0; l < 2; l++) for (let i = 0; i < 34; i++) { const t = (i + .5) / 34, a = i * 2.39996 + R() * .3; this.thighF.push({ l, y: -.012 + t * .115, sa: sin(a), ca: cos(a), L: .052 - .018 * t, w: .0095 - .003 * t, bo: -.18, curl: .5, shape: -.2, asym: 0, seed: R(), occ: .55 }); }
     this.longM = featherMesh(blade(4, 13), nl * 2 + this.tail.length, mat, depth, true); this.smallM = featherMesh(blade(2, 6), ns * 2 + this.neckF.length + this.thighF.length, mat, depth, true);
@@ -385,7 +385,7 @@ export class Stork {
     const bones = [], inv = []; for (let i = 0; i < 14; i++) { const b = new THREE.Bone(); b.matrixAutoUpdate = false; bones.push(b); const k = (i - 2) % 6; inv.push(new THREE.Matrix4().makeTranslation(0, i < 2 || k === 0 ? 0 : k === 1 ? TIBIA : TIBIA + TARSUS, 0)); }
     const m = this.hard = new THREE.SkinnedMesh(hardGeometry(), mat); m.castShadow = m.receiveShadow = true; m.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1.1); this.bones = bones;
     for (const b of bones) this.group.add(b); this.group.add(m); m.bind(new THREE.Skeleton(bones, inv), new THREE.Matrix4());
-    this.legs = [0, 1].map(() => ({ yw: 0, w: new THREE.Vector3(), from: new THREE.Vector3(), at: new THREE.Vector3(), u: -1, h: 0, tuck: 0, back: 0, dur: .3 })); this.group.add(this.dark = new Contacts(2)); this.group.traverse((o) => { if (o.castShadow) grounded(o); }); this.inv = new THREE.Matrix4(); this.last = new THREE.Vector3(1e9, 0, 0); this.planted = false;
+    this.legs = [0, 1].map(() => ({ yw: 0, w: new THREE.Vector3(), from: new THREE.Vector3(), at: new THREE.Vector3(), u: -1, h: 0, tuck: 0, back: 0, dur: .3 })); this.group.add(this.dark = new Contacts(2)); this.group.traverse((o) => { if (o.castShadow) grounded(o, o.isInstancedMesh ? .06 : 0); }); this.inv = new THREE.Matrix4(); this.last = new THREE.Vector3(1e9, 0, 0); this.planted = false;
   }
 
   /* ---------- animation */
@@ -413,7 +413,7 @@ export class Stork {
 
   #poseNeck() {
     const v = this.val, st = v[S.stand], cl = v[S.clat], t = this.time, K = this.neckKnots, step = this.gait * sin(this.stride * TAU * 2 + .6), pr = v[S.preen] * st, A_PR = A_PREEN[this.doing.n & 1], idle = st * (1 - cl) * (1 - pr), ld = v[S.land] * (1 - st), lean = v[S.lean], doze = v[S.doze] * st, tl = this.tilt / D, nib = sin(t * 15) * smooth(.2, .7, sin(t * 2.3)) * 3;
-    for (let i = 0; i < 8; i++) K[i] = D * lerp(lerp(lerp(A_FLY[i] - 5 * v[S.brake] * (1 - ld) + this.pitchA / D * FOLLOW[i], A_LAND[i] - tl, ld), lerp(lerp(lerp(A_STAND[i], A_LEAN[i], lean), A_REST[i], doze), A_PR[i] + nib * smooth(2, 6, i), pr) - tl - step * NOD[i] + 1.5 * idle * sin(t * 1.1 + i * .3), st), A_CLAT[i] + 2.5 * sin(t * 5 + i * .4), cl) + v[S.nod] * .35 * smooth(2, 7, i) - this.pitchA;
+    for (let i = 0; i < 8; i++) K[i] = D * lerp(lerp(lerp(A_FLY[i] - 5 * v[S.brake] * (1 - ld) + this.pitchA / D * FOLLOW[i], A_LAND[i] - tl, ld), lerp(lerp(lerp(lerp(A_STAND[i], A_SIT[i], this.sit), A_LEAN[i], lean), A_REST[i], doze), A_PR[i] + nib * smooth(2, 6, i), pr) - tl - step * NOD[i] + 1.5 * idle * sin(t * 1.1 + i * .3), st), A_CLAT[i] + 2.5 * sin(t * 5 + i * .4), cl) + v[S.nod] * .35 * smooth(2, 7, i) - this.pitchA;
     const yaw = v[S.yaw] * (1 - .85 * pr) + pr * -this.doing.side * (this.doing.n & 1 ? 2.62 : .55) + idle * .10 * sin(t * .47) * sin(t * .23 + 1) + (1 - st) * .02 * sin(t * .9), turn = .65 + .25 * pr, len = lerp(lerp(NECK_FLY, NECK_UP - .03, ld), NECK_UP - .035 * doze, st * (1 - .15 * cl)), G = this.ring;
     const head = D * lerp(lerp(lerp(-1, -19 - tl, ld), lerp(lerp(lerp(-7, -3, lean), -66, doze), this.doing.n & 1 ? -48 : -116, pr) - tl + step * 2, st), 203 + 3 * sin(t * 5.2), cl) + v[S.nod] * .8 - this.pitchA;
     let x = NB[0], y = NB[1], z = NB[2], last = 0;
@@ -432,7 +432,7 @@ export class Stork {
     const M = this.smallM.instanceMatrix.array, n0 = this.wing.small.length * 2, gy = -cos(this.pitchA), gz = sin(this.pitchA), sway = .03 * sin(t * 2.1);
     for (let i = 0; i < this.neckF.length; i++) {
       const f = this.neckF[i], g = f.r * 12, q = f.r * SEG, r = this.section, sa = f.sa, ca = f.ca, ax = r[(q + 7) * 2] * .96 * sa, by = (ca > 0 ? r[q * 2 + 1] : -r[(q + 14) * 2 + 1]) * .96 * ca;
-      const nx = G[g + 3] * sa + G[g + 6] * ca, ny = G[g + 7] * ca, nz = G[g + 5] * sa + G[g + 8] * ca, s = f.sag * .55, l = f.lift + f.sag * sway;
+      const nx = G[g + 3] * sa + G[g + 6] * ca, ny = G[g + 7] * ca, nz = G[g + 5] * sa + G[g + 8] * ca, s = f.sag * .55 * (1 - .95 * this.sit), l = (f.lift + f.sag * sway) * (1 - .85 * this.sit);
       setFrame(M, n0 + i, G[g] + G[g + 3] * ax + G[g + 6] * by, G[g + 1] + G[g + 7] * by, G[g + 2] + G[g + 5] * ax + G[g + 8] * by, -G[g + 9] + nx * l, -G[g + 10] + ny * l + gy * s, -G[g + 11] + nz * l + gz * s, nx, ny, nz);
     }
   }
@@ -528,9 +528,9 @@ export class Stork {
   // What a bird does when nothing asks anything of it. n picks the variant of an act.
   act(k, side, n) { const o = this.doing; o.k = k; o.t = { rest: 16, doze: 14, preen: 6.5, stretch: 3.4 }[k] || 3; if (side) o.side = side; if (n !== undefined) o.n = n; }
   #life(dt, alone) {
-    const o = this.doing; o.t -= dt; if (o.forced) return; if (alone <= 0) { if (o.k) { o.k = ''; o.t = 1; } return; } if (alone < 5 || o.t > 0) return;
+    const o = this.doing; o.t -= dt; if (o.forced) return; if (this.sit > .02 && (o.k === 'preen' || o.k === 'stretch')) { o.k = ''; o.t = 3; } if (alone <= 0) { if (o.k) { o.k = ''; o.t = 1; } return; } if (alone < 5 || o.t > 0) return;
     this.pick = ((this.pick ?? 7) * 16807) % 2147483647; const r = this.pick / 2147483647; if (o.k === 'rest' && r < .5) { this.act('doze'); return; } if (o.k) { o.k = ''; o.t = 1.2 + 3 * r; return; }
-    if (this.val[S.rest] > .05 || this.val[S.preen] > .05 || this.val[S.wing] > .05) return; const k = this.turn = ((this.turn ?? 0) + 1) % 4; if (this.sit > .02) { this.act(k & 1 ? 'doze' : 'preen', r < .5 ? -1 : 1, 1); return; } this.act(['stretch', 'rest', 'preen', 'preen'][k], r < .5 ? -1 : 1, k === 2 ? 0 : 1);
+    if (this.val[S.rest] > .05 || this.val[S.preen] > .05 || this.val[S.wing] > .05) return; const k = this.turn = ((this.turn ?? 0) + 1) % 4; if (this.sit > .02) { if (k & 1) this.act('doze'); else o.t = 6 + 8 * r; return; }     // on eggs it only dozes, or looks about this.act(['stretch', 'rest', 'preen', 'preen'][k], r < .5 ? -1 : 1, k === 2 ? 0 : 1);
   }
   /* Feet. Each foot has a place in the world (w, at ankle height) that only changes while it swings (u 0..1). */
   #stepLegs(dt, pose, plant) {
@@ -559,13 +559,13 @@ export class Stork {
   // soft dark spots where the toes press on the stone
   #shade() {
     const e = this.group.matrixWorld.elements, G = this.on ? this.legs[0].w.y : -1e9; this.dark.visible = !!this.on; if (!this.on) return;
-    for (let i = 0; i < 2; i++) { const p = this.legs[i].at, h = max(0, e[1] * p.x + e[5] * p.y + e[9] * p.z + e[13] - G); this.dark.set(i, p.x, p.y - FOOT_H - h, p.z - .025, .085, .095, .62 * exp(-h / .03)); } this.dark.done();
+    for (let i = 0; i < 2; i++) { const p = this.legs[i].at, h = max(0, e[1] * p.x + e[5] * p.y + e[9] * p.z + e[13] - G); this.dark.set(i, p.x, p.y - FOOT_H - h, p.z - .025, .085, .095, .62 * exp(-h / .03) * (1 - min(1, 2 * (this.sit || 0)))); } this.dark.done();
   }
   #poseLegs() {
     const v = this.val, on = max(v[S.leg], this.on ? 1 : 0, this.aim ? this.reachW : 0), st = this.on ? 1 : on, br = max(v[S.brake] * .55, v[S.land]), sd0 = v[S.stand], c = cos(this.pitchA), s = sin(this.pitchA), E = this.bones, t = this.time, P = this.tmp ||= new THREE.Vector3();
     const M = this.smallM.instanceMatrix.array, n0 = this.wing.small.length * 2 + this.neckF.length, n = this.thighF.length / 2;
     for (let l = 0; l < 2; l++) {
-      const L = this.legs[l], sd = l ? 1 : -1, x = sd * lerp(.021, HOME_X, max(st, br * .7)) + this.shift, ky = lerp(-.022, -.074, max(st, br * .6)), kz = lerp(.055, .032, st), y = ky * c - kz * s + this.lift, z = ky * s + kz * c;
+      const L = this.legs[l], sd = l ? 1 : -1, down = smooth(.7, 1, this.sit || 0), x = sd * lerp(lerp(.021, HOME_X, max(st, br * .7)), .026, down) + this.shift, ky = lerp(lerp(-.022, -.074, max(st, br * .6)), -.044, down), kz = lerp(lerp(.055, .032, st), -.10, down), y = ky * c - kz * s + this.lift, z = ky * s + kz * c;
       // flying: trailing behind; landing: swung down and forward
       let ti = D * lerp(83 + 1.5 * sin(t * 1.1 + l), 40, br) , ta = D * lerp(87 + 2 * sin(t * 1.1 + l - .6), 8, br), to = lerp(D * 80, D * -60, br), splay = lerp(5, 24, br), lat = 0, curl = 0;
       if (st > .001) {   // two-bone leg to a foot at its place in the world, the heel joint bending back
@@ -576,13 +576,14 @@ export class Stork {
         dxy = hypot(ax - x, y - fy); d = clamp(hypot(dxy, fz - z), .1, LEG); const k = atan2(fz - z, dxy) + acos(clamp((TIBIA * TIBIA + d * d - TARSUS * TARSUS) / (2 * TIBIA * d), -1, 1)), hy = -TIBIA * cos(k), hz = TIBIA * sin(k), ta1 = atan2(fz - z - hz, dxy + hy);
         const sw = L.u >= 0 ? sin(PI * L.u) * min(1, L.h * 22) : 0, to1 = -PI / 2 + flat - roll - D * 46 * sw * (1 - L.u) + D * 14 * sw * L.u + D * -35 * u - D * 60 * bk; ti = lerp(ti, k, st); ta = lerp(ta, ta1, st); to = lerp(to, to1, this.on || this.aim ? st : st * st * st); splay = lerp(splay, 32 - 18 * sw - 22 * u - 12 * bk, st); lat = atan2(ax - x, y - fy) * st; curl = u;
       }
+      if (down > 0) { ti = lerp(ti, D * 90, down); ta = lerp(ta, D * -91, down); to = lerp(to, -PI / 2, down); splay = lerp(splay, 2, down); lat *= 1 - down; curl *= 1 - down; }   // sitting: shank and foot folded flat, inside the feathers of the belly
       const cl = cos(lat), sl = sin(lat), h1 = TIBIA * cos(ti), jx = x + h1 * sl, jy = y - h1 * cl, jz = z + TIBIA * sin(ti), h2 = TARSUS * cos(ta), ex = jx + h2 * sl, ey = jy - h2 * cl, ez = jz + TARSUS * sin(ta), b = 2 + l * 6; L.at.set(ex, ey, ez);
       rotX(E[b].matrix.elements, -ti, 0, x, y, z, lat); rotX(E[b + 1].matrix.elements, -ta, 0, jx, jy, jz, lat);
       for (let i = 0; i < 4; i++) rotX(E[b + 2 + i].matrix.elements, -(to + PI / 2) + (i === 3 ? .8 : -.8) * curl, D * (i === 3 ? 0 : (1 - i) * sd * splay) + (this.on ? clamp(L.yw - this.head - TAU * Math.round((L.yw - this.head) / TAU), -.9, .9) : 0), ex, ey, ez);
       // thigh feathers follow the tibia; they live in body space
       const ct = cos(ti + this.pitchA), sn = sin(ti + this.pitchA);
       for (let i = 0; i < n; i++) {
-        const f = this.thighF[l * n + i], r = lerp(.028, .010, smooth(-.02, .115, f.y)), rx = f.sa * r, rz = f.ca * r * 1.35, py = ky - f.y * ct + rz * sn * 1, pz = kz + f.y * sn + rz * ct, nx = f.sa, ny = f.ca * sn, nz = f.ca * ct;
+        const f = this.thighF[l * n + i], r = lerp(.028, .010, smooth(-.02, .115, f.y)), rx = f.sa * r, rz = f.ca * r * 1.35, py = ky - f.y * ct + rz * sn * 1 - .012 * down, pz = kz + f.y * sn + rz * ct, nx = f.sa, ny = f.ca * sn, nz = f.ca * ct;
         setFrame(M, n0 + l * n + i, x - this.shift + rx + f.y * sl * ct, py, pz, nx * .16 + sl * ct, -ct + ny * .16, sn + nz * .16, nx, ny, nz);
       }
     }

@@ -282,9 +282,11 @@ function furFor(x, y, z, W) {
     const c = COAT_OF[W[i]]; len += w * c[0] * 1e-3; cx += w * c[1]; cy += w * c[2]; cz += w * c[3];
   }
   if (hw > 0) { const h = headFur(x, y, z); len += hw * h[3]; cx += hw * h[0]; cy += hw * h[1]; cz += hw * h[2]; }
-  len += 0.0095 * sstep(0.182, 0.150, y) * sstep(0.125, 0.140, y) * sstep(0.036, 0.018, abs(x)) * sstep(0.14, 0.05, abs(z));     // belly
+  len += 0.0060 * sstep(0.186, 0.150, y) * sstep(0.125, 0.140, y) * sstep(0.038, 0.012, abs(x)) * sstep(0.12, 0.02, abs(z));     // belly
   len += 0.0030 * sstep(-0.125, -0.150, z) * sstep(0.27, 0.23, y) * sstep(0.16, 0.19, y);                                       // bib
-  len += 0.0040 * sstep(0.120, 0.160, z) * sstep(0.10, 0.15, y) * sstep(0.215, 0.19, y);                                        // breeches
+  len += 0.0020 * sstep(0.120, 0.160, z) * sstep(0.13, 0.17, y) * sstep(0.225, 0.19, y);                                        // breeches
+  // Towards the legs the coat shortens over five centimetres, so that nothing hangs over them like a skirt.
+  const leg = max(sstep(-0.045, -0.085, z), sstep(0.055, 0.095, z) * sstep(0.215, 0.195, z)) * sstep(0.004, 0.020, abs(x)); if (leg > 0 && y < 0.24) len = mix(len, min(len, mix(0.0028, 0.0125, sstep(0.138, 0.212, y))), leg);
   if (z > 0.4) len *= mix(1, 0.72, sstep(0.42, 0.475, z));
   return [cx, cy, cz, len];
 }
@@ -621,7 +623,7 @@ export class Cat {
     // Out of a seat a cat gets up before it does anything else: pose.rise (or any wish to move) stands it up in a third of a second. upright says how far it has come.
     const climb = s.climb = clamp(s.climb + clamp((pose.climb || 0) - s.climb, -dt / 0.22, dt / 0.22)), up = pose.rise || pose.speed > 0.06 || pose.air > 0.05 || pose.climb > 0.05 || pose.busy ? 1 : 0, sitTo = up ? 0 : pose.sit || 0; s.rise = up && s.sitT > 0 ? 1 : damp(s.rise, 0, 8, dt);
     s.sitT = clamp(s.sitT + clamp(sitTo - s.sitT, -dt / (up ? 0.30 : 0.75), dt / 0.85)); s.sit = sstep(0.18, 1, s.sitT);
-    const v = s.speed, moving = sstep(0.03, 0.25, v) * (1 - sstep(0.02, 0.35, s.sitT)) * (1 - climb), trot = sstep(1.05, 1.30, v), run = sstep(2.6, 3.4, v), walk = moving * (1 - trot), air = s.air * (1 - climb), sit = s.sit, idle = (1 - moving) * (1 - air) * (1 - climb);
+    const v = s.speed, moving = sstep(0.03, 0.25, v) * (1 - sstep(0.02, 0.35, s.sitT)) * (1 - climb), trot = sstep(1.05, 1.30, v), run = sstep(2.6, 3.4, v), walk = moving * (1 - trot), air = s.air * (1 - climb) * (1 - sstep(0.12, 0.60, s.sitT)), sit = s.sit, idle = (1 - moving) * (1 - air) * (1 - climb);
     // A pigeon on the ground within six metres: eyes, ears and head turn to it; a cat on its feet sinks as it comes nearer, and the tip of the tail twitches.
     let py = 0, pp = 0, pd = 99; if (PREY.on) { v1.set(PREY.x, PREY.y, PREY.z).applyMatrix4(m2.copy(this.group.matrixWorld).invert()); v1.y -= 0.24; pd = v1.length(); py = Math.atan2(-v1.x, -v1.z); pp = Math.asin(clamp(v1.y / (pd || 1), -0.9, 0.9)); }
     s.hunt = damp(s.hunt || 0, pd < 6 && pd > 0.3 && abs(py) < 2.3 && climb < 0.05 && !(pose.air > 0) && s.speed < 1.5 && s.meow < 0.2 && !(s.wash > 0.1) ? 1 : 0, 3.2, dt); if (s.hunt > 0.01 && pd < 9) { s.py = damp(s.py || 0, clamp(py, -1.3, 1.3), 9, dt); s.pp = damp(s.pp || 0, pp, 9, dt); }
@@ -680,7 +682,7 @@ export class Cat {
     const pitch = s.slope * 0.92 * (1 - air) + gal * 0.13 * sin((g - 0.47) * TAU) + air * clamp(s.vy * 0.16, -0.24, 0.50) + sit * SEAT.pitch * (1 - climb) + climb * (PI / 2 - 0.05), roll = s.turn * 0.046 * moving * min(v, 3);
     const root = B[0]; root.position.set(sway * 0.007 + idle * 0.0025 * sin(t * 0.43), BONES[0][1] + bob + s.squash - 0.004 * walk - 0.006 * walk * v - 0.010 * trot - 0.018 * gal - SEAT.y * sit - 0.050 * s.crouch, BONES[0][2] - sit * SEAT.z + 0.022 * s.rise * sin(PI * s.sitT) * -1);
     if (s.rise) root.position.y += 0.012 * s.rise * sin(PI * clamp(s.sitT * 1.4));      // the push
-    if (climb) root.position.lerp(v1.set(sway * 0, 0.205 + this.camp * 0.020 * sin((this.cph - 0.30) * TAU) + 0.002 * breath, 0.122 - 0.012 * this.camp * sin((this.cph - 0.05) * TAU)), sstep(0, 1, climb));
+    if (climb) root.position.lerp(v1.set(sway * 0, 0.205 + this.camp * 0.020 * sin((this.cph - 0.30) * TAU) + 0.002 * breath, 0.101 - 0.006 * this.camp * sin((this.cph - 0.05) * TAU)), sstep(0, 1, climb));
     euler(root.quaternion, pitch, 0.0, roll + sway * 0.02);
     const bend = s.turn * 0.20, wag = sin(ph + 0.6) * gait * 0.085;
     this.link(1, 0, euler(q1, flex * 0.45, -bend * 0.8 + wag, sin(ph) * gait * 0.035)); this.link(2, 1, euler(q1, flex * 0.60 + sit * SEAT.tuck, -bend * 0.8 + wag, sin(ph) * gait * 0.065));
@@ -700,10 +702,12 @@ export class Cat {
       // The cannon leans with the leg and folds back in the swing.
       const lean = this.lean.subVectors(hip, ball), full = lean.length(); lean.normalize(); const need = sstep(0.80, 1.02, (full - l3 * 0.6) / (l1 + l2)); lean.lerp(v1.copy(l.lean).applyQuaternion(this.cq), (l.hind ? 0.72 : 0.62) * (1 - need));
       if (sit > 0 && l.hind) { v1.set(l.s * 0.05, 0.02, 1); lean.lerp(v1.normalize(), l.sw); }
+      if (climb && l.hind) { v1.set(l.s * 0.22, -0.80, 0.48); lean.lerp(v1.normalize(), climb * 0.85 * (1 - need)); }      // on a shaft the heel hangs down along the stone
       lean.normalize().applyAxisAngle(side, -l.curl * (l.hind ? 0.35 : 0.95) * (1 - air) + air * (l.hind ? 0.5 * sstep(0, 1, s.vy) : -0.75 * sstep(-0.2, 1, s.vy)));
       wrist.copy(ball).addScaledVector(lean, l3);
-      this.pole.set(l.s * (l.hind ? 0.10 : 0.05), l.hind ? 0.1 : -0.1, l.hind ? -1 : 1).applyQuaternion(girdle.quaternion); if (l.hind && sit > 0) this.pole.lerp(v1.set(l.s * SEAT.out, 1, -0.45), sit); if (!l.hind) this.pole.add(v1.set(climb * l.s * 0.5, 0, 0.5).applyQuaternion(this.cq)); if (i === wa.leg && s.wash > 0.002) this.pole.lerp(v1.set(l.s * 0.75, -1, 0.35), s.wash);
+      this.pole.set(l.s * (l.hind ? 0.10 : 0.05), l.hind ? 0.1 : -0.1, l.hind ? -1 : 1).applyQuaternion(girdle.quaternion); if (l.hind && climb) this.pole.lerp(v1.set(l.s * 1.1, -0.05, -0.55).applyQuaternion(girdle.quaternion), climb); if (l.hind && sit > 0) this.pole.lerp(v1.set(l.s * SEAT.out, 1, -0.45), sit); if (!l.hind) this.pole.add(v1.set(climb * l.s * 0.5, 0, 0.5).applyQuaternion(this.cq)); if (i === wa.leg && s.wash > 0.002) this.pole.lerp(v1.set(l.s * 0.75, -1, 0.35), s.wash);
       v6.copy(ball); twoBone(knee, hip, wrist, l1, l2, this.pole); ball.copy(wrist).addScaledVector(lean, -l3);
+      if (climb && l.hind) { v1.subVectors(wrist, knee).cross(v2.subVectors(knee, hip)); if (v1.lengthSq() > 1e-9) side.lerp(v1.normalize(), climb).normalize(); }                     // knees out: the hinge turns with the thigh
       const b0 = B[ids[0]], b1 = B[ids[1]], b2 = B[ids[2]], b3 = B[ids[3]], toe = this.pole;
       if (l.hind) { b0.scale.set(1 + SEAT.hx * sit, 1 + SEAT.hy * sit, 1 + SEAT.hz * sit); b1.scale.set(1 + 0.20 * sit, 1, 1 + SEAT.sz * sit); }
       b0.position.copy(hip); limbQuat(b0.quaternion, v1.subVectors(hip, knee), side).multiply(l.rest[0]);
@@ -721,7 +725,7 @@ export class Cat {
     q1.setFromAxisAngle(AX, low * 0.7 + SEAT.n2 * sit); this.link(6, 5, null).quaternion.copy(B[4].quaternion).slerp(Q, 0.72).multiply(q1);
     const head = this.link(7, 6, null); head.quaternion.copy(Q);
     // A cat carries its neck folded into the shoulders: only the gallop, the leap and the wash stretch it.
-    const tuck = (1 - climb) * (1 - air) * (1 - run) * (1 - 0.6 * s.wash) * (walk + 0.7 * trot + 0.65 * idle * (1 - sit) + SEAT.tuck2 * sit); v1.set(0, -0.017, 0.017).multiplyScalar(tuck).applyQuaternion(q2.copy(B[4].quaternion).slerp(root.quaternion, 0.5)); head.position.add(v1); B[6].position.addScaledVector(v1, 0.62); B[5].position.addScaledVector(v1, 0.22);
+    const tuck = (1 - climb) * (1 - air) * (1 - run) * (1 - 0.6 * s.wash) * (1.60 * walk + 1.35 * trot + 1.45 * idle * (1 - sit) + SEAT.tuck2 * sit); v1.set(0, -0.017, 0.017).multiplyScalar(tuck).applyQuaternion(q2.copy(B[4].quaternion).slerp(root.quaternion, 0.5)); head.position.add(v1); B[6].position.addScaledVector(v1, 0.62); B[5].position.addScaledVector(v1, 0.22);
     // The neck soaks up most of the body's bounce.
     s.headY = this.t < 0.2 || air > 0.1 ? head.position.y : damp(s.headY, head.position.y, 5, dt); const hold = clamp(s.headY - head.position.y, -0.012, 0.012) * 0.8 * (1 - climb); head.position.y += hold; B[6].position.y += hold * 0.6; B[5].position.y += hold * 0.2;
 
@@ -752,7 +756,7 @@ export class Cat {
   climbLegs(dt, pose, climb) {
     const sp = pose.climbSpeed || 0, r = clamp(pose.radius || 0.6, 0.2, 9), sg = sp < 0 ? -1 : 1, go = abs(sp) > 0.015, k = sstep(0, 1, climb); this.cph += abs(sp) * dt / BOUND; this.camp = damp(this.camp, go ? 1 : 0, go ? 7 : 5, dt) * (climb > 0.5 ? 1 : climb * 2);
     this.legs.forEach((l, i) => {
-      const home = l.hind ? 0.012 : 0.452, wide = (l.hind ? 0.052 : mix(0.132, 0.105, clamp((r - 0.4) / 0.3))) * l.s, S = BOUND * HOLD, lp = frac(sg > 0 ? this.cph - CLIMB[i] + HOLD * 0.5 : this.cph + CLIMB[i] + HOLD * 0.5); if (l.cy !== l.cy) l.cy = home + (l.s > 0 ? 0.018 : -0.014);
+      const home = l.hind ? 0.034 : mix(0.402, 0.440, this.camp), wide = (l.hind ? 0.070 : mix(0.132, 0.105, clamp((r - 0.4) / 0.3))) * l.s, S = BOUND * HOLD, lp = frac(sg > 0 ? this.cph - CLIMB[i] + HOLD * 0.5 : this.cph + CLIMB[i] + HOLD * 0.5); if (l.cy !== l.cy) l.cy = home + (l.s > 0 ? 0.018 : -0.014);
       l.cy -= sp * dt; if (l.cu < 0 && climb > 0.9 && go && (lp > HOLD || abs(l.cy - home) > S * 0.62)) { l.cu = 0; l.cf = l.cy; } if (l.cu >= 0) { l.cf -= sp * dt; l.cu += dt / clamp(BOUND * (1 - HOLD) / max(abs(sp), 0.2), 0.10, 0.24); l.cy = mix(l.cf, home + (go ? sg * S * 0.5 : 0), sstep(0, 1, l.cu)); if (l.cu >= 1) { l.cu = -1; this.steps++; if (go) this.onStep?.(i, 0.6); } }
       const a = Math.asin(clamp(wide / r, -0.9, 0.9)), h = l.cu >= 0 ? 0.030 * sin(PI * l.cu) : 0; l.nrm.set(sin(a), 0, cos(a)); v1.set(sin(a) * (r + h), l.cy, cos(a) * (r + h) - r); l.pos.lerp(v1, k); l.nrm.lerp(AY, 1 - k).normalize(); l.load = 1; l.curl *= 1 - k;
     });
@@ -761,13 +765,13 @@ export class Cat {
   // The tail is a chain with weight. Each segment is a direction in the world, pulled towards a posture by a muscle that is strong at the root and weak at the tip, and carried along by the segment before it.
   // So what the hips do reaches the tip late, the tail trails behind a turn, streams out in a run and swings on after a stop. The posture only changes with what the cat does, or now and then with its mood.
   solveTail(dt, sit, air, walk, trot, run, idle, climb, pose, tan) {
-    const s = this.s, T = this.tail, B = this.bones, id0 = ID.tail0, M = this.mood, W = this.group.matrixWorld, gq = this.gq.setFromRotationMatrix(m1.extractRotation(W)), base = this.carry(v3, 2, ...BONES[id0]);
+    const s = this.s, off = s.rise * (s.sitT > 0 ? 1 : 0), body = sit; if (off) sit = min(sit, sstep(0.52, 1, s.sitT)); const T = this.tail, B = this.bones, id0 = ID.tail0, M = this.mood, W = this.group.matrixWorld, gq = this.gq.setFromRotationMatrix(m1.extractRotation(W)), base = this.carry(v3, 2, ...BONES[id0]);
     v2.copy(base).applyMatrix4(W); const tp = this.tailFresh || dt <= 0 || v2.distanceTo(this.tailBase) > 0.25 + 12 * dt; v1.subVectors(v2, this.tailBase).divideScalar(max(dt, 1e-3)); if (tp) v1.set(0, 0, 0);
     v4.subVectors(v1, this.tailVel).divideScalar(max(dt, 1e-3)).clampLength(0, 30); if (tp) v4.set(0, 0, 0); this.tailAcc.lerp(v4, 1 - exp(-30 * dt)); this.tailVel.copy(v1); this.tailBase.copy(v2);
     // mood: now and then the tail goes up in greeting, and the root wanders
     if ((M.next -= dt) < 0) { M.goal = M.goal ? 0 : 1; M.next = M.goal ? this.rand(3, 7) : this.rand(12, 30); } if (s.meow > 0.4) { M.goal = 1; M.next = max(M.next, 2.5); } if ((M.t -= dt) < 0) { M.t = this.rand(0.9, 3.6); M.th = this.rand(-0.42, 0.42); M.te = this.rand(-0.10, 0.16); }
     M.up = damp(M.up, M.goal * (1 - run) * (1 - 0.6 * trot) * (1 - sit) * (1 - (s.hunt || 0)), 2.4, dt); M.h = damp(M.h, M.th, 1.5, dt); M.e = damp(M.e, M.te, 1.5, dt);
-    const fl = this.flick, tip = fl.t < 1 ? sin(fl.t * TAU) * (1 - fl.t) * fl.k : 0, f = v1.set(0, 0, 1).applyQuaternion(B[2].quaternion), hipYaw = climb > 0.5 ? -B[2].quaternion.y * 1.4 : Math.atan2(f.x, max(f.z, 0.2)), hipPitch = Math.asin(clamp(f.y, -1, 1)) * (1 - climb) * (1 - sit);
+    const fl = this.flick, tip = fl.t < 1 ? sin(fl.t * TAU) * (1 - fl.t) * fl.k : 0, f = v1.set(0, 0, 1).applyQuaternion(B[2].quaternion), hipYaw = climb > 0.5 ? -B[2].quaternion.y * 1.4 : Math.atan2(f.x, max(f.z, 0.2)), hipPitch = Math.asin(clamp(f.y, -1, 1)) * (1 - climb) * (1 - body);
     const wA = air, wR = (run + 0.35 * trot) * (1 - air), wW = max(0, 1 - run - 0.35 * trot) * (1 - air) * (1 - idle), wS = idle * (1 - air), leave = 1 - sit, sway = leave * (1 - 0.8 * run) * (1 - 0.6 * air);
     for (let i = 0; i < TAIL_N; i++) {
       const k = i / (TAIL_N - 1); let e = TAIL_STAND[i] * wS + TAIL_WALK[i] * wW + TAIL_RUN[i] * wR + TAIL_AIR[i] * wA; e = mix(e, TAIL_UP[i], M.up * (1 - climb) * (1 - air)); e = mix(e, TAIL_CLIMB[i], climb); e = mix(e, TAIL_SIT[i], sit) * D2R;
@@ -776,7 +780,7 @@ export class Cat {
     }
     this.tailFresh = false; const n = Math.ceil(dt * 120 - 1e-6), hs = dt / max(n, 1), speed = this.tailVel.length();
     for (let c = 0; c < n; c++) for (let i = 0; i < TAIL_N; i++) {
-      const a = T[i], k = i / (TAIL_N - 1), wn = mix(23, 10.5, sqrt(k)) * (1 + 0.4 * sit), z = mix(0.80, 0.42, k) + 0.5 * sit; v1.copy(a.D); if (i) { q2.setFromUnitVectors(T[i - 1].D, T[i - 1].d); q3.identity().slerp(q2, 0.72); v1.applyQuaternion(q3); }
+      const a = T[i], k = i / (TAIL_N - 1), wn = mix(23, 10.5, sqrt(k)) * (1 + 0.4 * sit + 1.1 * off), z = mix(0.80, 0.42, k) + 0.5 * sit; v1.copy(a.D); if (i) { q2.setFromUnitVectors(T[i - 1].D, T[i - 1].d); q3.identity().slerp(q2, 0.72); v1.applyQuaternion(q3); }
       v4.crossVectors(a.d, v1); const far = a.d.dot(v1); if (far < 0) v4.addScaledVector(v5.copy(v4).normalize(), -far); v4.multiplyScalar(wn * wn);
       v5.copy(this.tailAcc).multiplyScalar(-1.7 * k).addScaledVector(this.tailVel, -speed * 1.1 * k).applyAxisAngle(AY, 0); v6.crossVectors(a.d, v5); v4.add(v6).addScaledVector(a.w, -2 * z * wn); a.w.addScaledVector(v4, hs).clampLength(0, 26); a.d.addScaledVector(v4.crossVectors(a.w, a.d), hs).normalize();
     }
@@ -784,7 +788,7 @@ export class Cat {
     this.gi.copy(gq).invert(); q1.copy(B[2].quaternion); const P = v3, pd = v4.set(0, 0, 1).applyQuaternion(q1), r = clamp(pose.radius || 0.6, 0.2, 9);
     for (let i = 0; i < TAIL_N; i++) {
       const a = T[i], d = v5.copy(a.d).applyQuaternion(this.gi), b = B[id0 + i], N = v6.copy(P).addScaledVector(d, TAIL_L); let hit = false;
-      if (i > 0) { for (let g = 0; g < 4; g++) { const l = this.legs[g], I = l.id; if (g > 1) { hit = this.keepOff(N, B[I[1]].position, B[I[2]].position, 0.028) || hit; if (i > 2) hit = this.keepOff(N, B[I[0]].position, B[I[1]].position, 0.052) || hit; } if (g > 1 || sit > 0.3) hit = this.keepOff(N, B[I[2]].position, B[I[3]].position, 0.026) || hit; } if (i > 2) { const c = B[2].position; hit = this.keepOff(N, c, c, 0.070) || hit; } }
+      if (i > 0) { for (let g = 0; g < 4; g++) { const l = this.legs[g], I = l.id; if (g > 1) { hit = this.keepOff(N, B[I[1]].position, B[I[2]].position, 0.028) || hit; if (i > 2) hit = this.keepOff(N, B[I[0]].position, B[I[1]].position, 0.052) || hit; } if (g > 1 || body > 0.3) hit = this.keepOff(N, B[I[2]].position, B[I[3]].position, 0.026) || hit; } if (i > 2) { const c = B[2].position; hit = this.keepOff(N, c, c, 0.070) || hit; } }
       if (climb < 0.3) { const y = 0.012 - N.z * tan; if (N.y < y && air < 0.5) { N.y = y; hit = true; } } else { const z = sqrt(max(r * r - N.x * N.x, 0)) - r + 0.016; if (N.z < z) { N.z = z; hit = true; } const y = this.groundY - W.elements[13] + 0.012; if (N.y < y) { N.y = y; hit = true; } }
       if (hit) { d.subVectors(N, P).normalize(); if (climb < 0.3 && air < 0.5) { const y = 0.012 - P.z * tan; if (P.y + d.y * TAIL_L < y) { d.y = clamp((y - P.y) / TAIL_L, -1, 1); const q = sqrt(max(1 - d.y * d.y, 0)) / (hypot(d.x, d.z) || 1); d.x *= q; d.z *= q; } } a.d.copy(d).applyQuaternion(gq); a.w.multiplyScalar(0.8); }
       q2.setFromUnitVectors(pd, d); q1.premultiply(q2); pd.copy(d); b.position.copy(P); b.quaternion.copy(q1); P.addScaledVector(d, TAIL_L);

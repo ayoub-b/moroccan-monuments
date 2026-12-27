@@ -8,6 +8,7 @@ from shapely.ops import unary_union, linemerge
 from shapely.strtree import STRtree
 from shapely import affinity
 W, S, I, B = (raw(k) for k in ('water', 'segment', 'infra', 'building')); rng = np.random.default_rng(35); out = {}
+from shy import shy; S = shy(S, B)
 D = lambda q: int(round(q * 10)); near_ = lambda P, r: min(np.hypot(p[0], p[1]) for p in P) < r
 def pack(P):                                                              # [x0, z0, dx, dz, ...]
     a = np.round(np.array([(p[0], -p[1]) for p in P]) * 10).astype(int); a[1:] = np.diff(a, axis=0); return a.ravel().tolist()

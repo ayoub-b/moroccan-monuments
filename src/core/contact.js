@@ -3,8 +3,9 @@ import * as THREE from 'three';
 // The ground looks its shadow up a little above itself (light.shadow.normalBias) and a little towards the light (light.shadow.bias, a share of the light camera's 1500 m: -.00012 is 18 cm).
 // Both cut the first centimetres off every shadow. Moving the caster by the same two amounts puts them back. Nothing shadows itself for it: every part of the caster is looked up with the same shift towards the light and at least as far out along its own normal.
 export const BIAS = [.022, .06, .35], DEPTH = [.00012, .00012, .0003];   // normalBias and -bias of the cascades in world.js; userData.nb and .zb of the shadow camera override them
-export function grounded(o) {
-  const own = o.onBeforeShadow; o.onBeforeShadow = function (r, ob, cam, sc, ...a) { own.call(this, r, ob, cam, sc, ...a); const u = sc.userData; if (u.k === undefined && u.nb === undefined) return; const b = u.nb ?? BIAS[u.k], z = (u.zb ?? DEPTH[u.k]) * (sc.far - sc.near), e = this.modelViewMatrix.elements, v = sc.matrixWorldInverse.elements; e[12] += v[4] * b; e[13] += v[5] * b; e[14] += v[6] * b + z; };
+// slack: metres of the shift given up, for blades that lie one on another a few millimetres apart and would otherwise all count as shaded by the next (feathers)
+export function grounded(o, slack = 0) {
+  const own = o.onBeforeShadow; o.onBeforeShadow = function (r, ob, cam, sc, ...a) { own.call(this, r, ob, cam, sc, ...a); const u = sc.userData; if (u.k === undefined && u.nb === undefined) return; const b = u.nb ?? BIAS[u.k], z = (u.zb ?? DEPTH[u.k]) * (sc.far - sc.near), e = this.modelViewMatrix.elements, v = sc.matrixWorldInverse.elements; e[12] += v[4] * b; e[13] += v[5] * b; e[14] += v[6] * b + z - slack; };
   return o;
 }
 const VS = `attribute float aK; varying vec2 vQ; varying float vK; void main(){ vQ = position.xz; vK = aK; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.); gl_Position.z -= .0002 * gl_Position.w; }`;

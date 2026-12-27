@@ -29,6 +29,10 @@
 | The tombs in the mausoleum | Wikipedia, "Mausoleum of Mohammed V" |
 | Bab Oudaia, about 1195, for Yaqub al-Mansur | Wikipedia, "Kasbah des Oudayas" (French) |
 | Chellah: necropolis finished in 1339, ruins of Sala, storks | Wikipedia, "Chellah" (French) |
+| The mosque built with the mausoleum, on the qibla side of the old one | Wikipedia, "Mausoleum of Mohammed V", for the complex built together; the position is read from the map and Caillé's plan |
+| The four faces carved differently | Photographs of the four faces (see [sources/photos](sources/photos/PHOTOS.md)) |
+| The holes in the west wall held the formwork timbers | How rammed-earth walls of this kind are built; the rows can be seen in the photographs. Not a finding about this wall in particular |
+| The river about two kilometres from the ocean | Read off the map: 1.5 km from the tower to the Kasbah, and the open sea just beyond it |
 | Mohammed VI Tower, 250 m | Wikipedia, "Mohammed VI Tower" |
 | Royal Theatre by Zaha Hadid, open to the public since April 2026 | Wikipedia, "Royal Theatre of Rabat"; Médias24, 23 April 2026 |
 
@@ -38,7 +42,7 @@
 - The quay and the riverside road: levels are set by rule, because the 30 m terrain model smears them into one slope.
 - The fountain court: its outline is mapped; the pool, bowls, paving and wall panel are read from photographs. The medallions carry writing in reality and are left blank here.
 - Buildings with no mapped height get an estimated one.
-- Bab Oudaia: size and direction come from the map, the carving from photographs. It is simplified, and the front is taken to face south-east.
+- Bab Oudaia: size and direction come from the map, the carving from photographs. It is simplified. The photographs settle which side is the carved front that faces the town.
 - West wall: the holes left by the building frames, the worn top and the colours follow photographs in kind, not hole by hole.
 - Pillars: positions are mapped. Heights, drum joints and colours vary by rule within what photographs show.
 - Trees and hedges: positions near the tower are mapped or follow the tree-height data; the kinds are read from photographs.

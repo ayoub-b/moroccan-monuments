@@ -45,7 +45,7 @@ from shapely.affinity import rotate
 def leaf(L, w): t = np.linspace(0, 1, 5); return Polygon([(L * a, w * math.sin(math.pi * a ** .75)) for a in t] + [(L * a, -w * math.sin(math.pi * a ** .75)) for a in t[-2:0:-1]])
 def cell_net(s=1):                                       # the sunk cell of the travertine fronts: pointed head, two square steps, flanks hollowed by the bands of the neighbours, square foot
     r = [(0, .42)] + bez((0, .42), (.095, .32), (.115, .16), 4) + [(.20, .16), (.205, .078), (.312, .066)] + bez((.312, .066), (.178, -.01), (.152, -.17), 4) + [(.072, -.17), (.072, -.262), (0, -.312)]; return scale(mirror(r), s, s, origin=(0, 0))
-def bands(F, x0, x1, y0, y1, keep, pw=.81, ph=.48, d=.092):
+def bands(F, x0, x1, y0, y1, keep, pw=.81, ph=.48, d=.145):
     """broad flat bands, each an arch over its cell, lying over the feet of the row above: the crossings carry a fine cut where one passes over the other"""
     fr = box(x0, y0, x1, y1); cx = (x0 + x1) / 2; C = cell_net(); arc = translate(scale(C.intersection(box(-1, .10, 1, 1)), 1, 1), 0, 0).buffer(.153, 6).union(box(-.268, -.3, .268, .1)); line = arc.exterior.buffer(.0085); rows = []; y = y1 - .55; j = 0
     while y > y0 - .5: n = int((x1 - x0) / pw) + 2; rows.append([(cx + (i + (.5 if j % 2 else 0)) * pw, y) for i in range(-n, n + 1) if x0 - pw < cx + (i + (.5 if j % 2 else 0)) * pw < x1 + pw]); y -= ph; j += 1
@@ -93,7 +93,7 @@ def hall(w, H, top, panels, frieze=True, back=None, border=True):
     for x0, x1, A, cols, ends, p in panels:
         pan(F, x0, x1, A, top, cols, ends, border)
         if p: plaque(F, (x0 + x1) / 2, top + .35)
-    o = finish(F, w, H, thru=.6, tol=.002, pick=(.02, .092, TH), ls=(.03, .05, .02), back=back); o['imps'] = F.imps; return o
+    o = finish(F, w, H, thru=.6, tol=.002, pick=(.02, .145, TH), ls=(.03, .05, .02), back=back); o['imps'] = F.imps; return o
 small, big = lambda c, w=1.05, a=.92: arcade(c, w, a, YW + 1.0, 5.52, 5, .112), lambda c: arcade(c, 1.78, 1.65, YW + 1.0, 6.45, 8, .115)   # widths and centres from two photographs
 out = {}; OUT = sys.argv[1] if len(sys.argv) > 1 else 'public/data/royal.json'
 three = lambda: (-5.6, 5.6, [small(-4.02), big(0), small(4.02)], [(-5.36, .16), (-2.375, .445), (2.375, .445), (5.36, .16)], (-5.5, 5.5), True)

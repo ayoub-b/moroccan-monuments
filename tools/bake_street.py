@@ -6,6 +6,7 @@ from shapely.geometry import LineString, Polygon, Point, box
 from shapely.ops import unary_union, nearest_points, linemerge
 from shapely.strtree import STRtree
 S, I, B, U = (raw(k) for k in ('segment', 'infra', 'building', 'land_use')); rng = np.random.default_rng(12)
+from shy import shy; S = shy(S, B)
 WD = dict(trunk=15, primary=12, secondary=11, tertiary=9, residential=7, living_street=6, service=5, unclassified=7)
 AREA = box(-345, -295, 330, 345)
 # not here: the river road and its ramps (quay.js builds them), the bridge and its approach, the walled precinct
@@ -18,7 +19,9 @@ lines = [(c, g) for c, l in lines for g in getattr(l if l.intersection(DECK).len
 road = unary_union([l.buffer(WD[c] / 2, cap_style=1, resolution=6) for c, l in lines]).buffer(1.2).buffer(-2.4).buffer(1.2)
 build = unary_union([Polygon(o['ring']).buffer(0) for o in B if 'ring' in o and Polygon(o['ring']).intersects(AREA)])
 walls = unary_union([LineString(o['line']) for o in I if o.get('class') in ('wall', 'fence', 'city_wall') and 'line' in o])
-road = road.difference(build.buffer(.4)); road = unary_union([p for p in getattr(road, 'geoms', [road]) if p.area > 60])
+# a street gives way to two metres and more of pavement before the houses, as long as six and a half metres are left to drive on
+core = unary_union([l.buffer(min(WD[c], 6.4) / 2, cap_style=1, resolution=6) for c, l in lines]); homes = unary_union([p for p in getattr(build, 'geoms', [build]) if p.area > 60])
+road = unary_union([road.difference(homes.buffer(2.4, join_style=2)), core.intersection(road)]).buffer(.8).buffer(-1.6).buffer(.8).difference(build.buffer(.4)); road = unary_union([p for p in getattr(road, 'geoms', [road]) if p.area > 60])
 cross = []
 # mapped crossings, and one more straight out of each gate of the esplanade that stands open
 gates = [Point(l.interpolate(l.project(Point(x, v)))) for x, v in ((-123, -76.6), (-123, -45.1), (93, -74.8)) for l in [min((l for c, l in lines if c != 'service'), key=lambda l: l.distance(Point(x, v)))]]
@@ -65,6 +68,12 @@ for p in getattr(foot, 'geoms', [foot]):
         for l in getattr(L, 'geoms', [L]):
             if l.geom_type != 'LineString' or l.length < 1.5: continue
             C = sorted({l.project(Point(c)) for c in l.coords} | set(np.arange(0, l.length, 2.)) | {0., l.length}); out['edge'].append(steps(np.array([[cm(q.x), cm(-q.y)] for q in (l.interpolate(s) for i, s in enumerate(C) if i == 0 or s - C[i - 1] > .3)]))); ed += l.length
+# two metres of tiles along every house, and dry earth in what is left over between the houses of the town: courts, corners, a mapped lawn that houses close in on
+rings = lambda G, tol, small: [[steps(np.array([[cm(x), cm(-y)] for x, y in r.simplify(tol).coords])) for r in (p.exterior, *p.interiors)] for p in getattr(G, 'geoms', [G]) if p.geom_type == 'Polygon' and p.area > small]
+house = homes.difference(Polygon([(-71, 8), (76.5, 8), (76.5, -224), (-71, -224)])); town = unary_union([box(-345, -295, -117, 345), box(-117, -295, 62, -226)]).difference(OUT)
+out['front'] = rings(house.buffer(2.3, join_style=2).difference(unary_union([build.buffer(-.3), road.buffer(.2)])).intersection(town), .05, 1)
+kept = [p for p in getattr(lawn, 'geoms', [lawn]) if p.boundary.intersection(build.buffer(.8)).length < .3 * p.boundary.length]
+out['plot'] = rings(town.difference(unary_union([build.buffer(-.3), road.buffer(.5), *[p.buffer(.4) for p in kept]])).buffer(-.4).buffer(.4), .15, 6)
 for c, l in lines:
     if c not in ('trunk', 'primary', 'secondary', 'tertiary'): continue
     for g in getattr(l.intersection(LAND), 'geoms', [l.intersection(LAND)]):
@@ -74,4 +83,4 @@ for c, l in lines:
             if any(np.hypot(m.x - x, m.y - y) < 6 for x, y, *_ in cross) or sum(l2.distance(m) < 3.4 for c2, l2 in lines if l2 is not l and l2.project(m) > 1 and l2.project(m) < l2.length - 1) > 0: continue
             out['dash'].append([cm(a.x), cm(-a.y), cm(b.x - a.x), cm(a.y - b.y)])
 D = json.load(open('public/data/quay.json')); D['street'] = out; s = json.dumps(D, separators=(',', ':')); open('public/data/quay.json', 'w').write(s)
-print('paths', len(out['path']), 'edging', round(ed), 'm; kerb', round(total), 'm in', len(kerbs), 'crossings', len(cross), 'dashes', len(out['dash']), 'roads', len(out['road']), 'street bytes', len(json.dumps(out, separators=(',', ':'))), 'file', len(s))
+print('fronts', len(out['front']), 'plots', len(out['plot']), 'paths', len(out['path']), 'edging', round(ed), 'm; kerb', round(total), 'm in', len(kerbs), 'crossings', len(cross), 'dashes', len(out['dash']), 'roads', len(out['road']), 'street bytes', len(json.dumps(out, separators=(',', ':'))), 'file', len(s))

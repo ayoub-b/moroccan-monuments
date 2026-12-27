@@ -49,7 +49,7 @@ def horseshoe_window(w, y0, y1): hw = w / 2; r = hw * 1.12; return U([box(-hw * 
 class Face:
     def __init__(s): s.cut = []; s.cols = []; s.add = []
     def dig(s, d, g): s.cut.append((d, g)); return g
-    def col(s, x, y0, y1, r, m='stone', cap=.42): s.cols.append([round(x, 3), y0, y1, r, m, cap])
+    def col(s, x, y0, y1, r, m='stone', cap=.42, z=None): s.cols.append([round(x, 3), y0, y1, r, m, cap] + ([] if z is None else [round(z, 3)]))   # z: how deep the axis stands in the wall
 def scales(cell, s, at, pw, ph, w):
     """the cut that splits every rib into two strands: each cell wears a band, and lower rows overlap the upper ones like scales"""
     band = cell(s).buffer(.215 * pw / 1.673, join_style=2, mitre_limit=1.6).simplify(.004); line = band.boundary.buffer(w); rows = {}; out = []; hid = []
@@ -74,13 +74,23 @@ def lattice(F, cell, x0, x1, y0, y1, pw, ph, s, top, mid, deep, keep=None, offs=
     if keep is not None: w = w.difference(keep)
     gr = scales(cell, s, at, pw, ph, .024 if s > .8 else .013).intersection(frame).difference(w.buffer(.012)); gr = gr if keep is None else gr.difference(keep)
     F.dig(top + (.11 if s > .8 else .05), gr); F.dig(mid, w); F.dig(deep, c)
+def crest(cell, seed, low):
+    """the broken upper edge: what is left of the row of net heads that stood above the last whole one; low = weathered almost level, as on the south"""
+    r = np.random.default_rng(seed); t = np.linspace(-5.32, 5.32, 27); base = [(q, TOP + (.02 if low else .05) + .09 * (r.random() - .5)) for q in t]; out = [Polygon([(-5.32, 43.3), (5.32, 43.3)] + base[::-1])]
+    for i in range(-3, 3):
+        x = (i + .5) * 1.673 + .10 * (r.random() - .5); h = ([.10, .20, .07, .24, .16, .13] if low else [.50, .40, .56, .14, .46, .52])[(i + 3 + seed) % 6]; w = .60 + .10 * r.random(); a = np.linspace(-1, 1, 13); k = 2.6; out.append(Polygon([(x - w, 43.6), (x + w, 43.6)] + [(x + q * w, TOP - .12 + (h + .12) * (1 - abs(q) ** k) ** (1 / 1.7) + .035 * (r.random() - .5)) for q in a[::-1]]))
+        for _ in range(2): q = 1.5 * w * (r.random() - .5); out[-1] = out[-1].difference(translate(rotate(box(-.09, -.05, .09, .05), 90 * r.random(), origin=(0, 0)), x + q, TOP + (h - .02) * (1 - (abs(q) / w) ** k)))   # knocked-off corners
+    k = U(out).intersection(box(-5.32, 43.3, 5.32, 45)).buffer(-.02).buffer(.02).simplify(.006); return max(getattr(k, 'geoms', [k]), key=lambda g: g.area)
 def crown(F, cell, k, r, window, top=1.0, plain=None):
     x = 5.02; F.dig(.10, box(-5.32, S2, 5.32, TOP + 1)); F.dig(.05, box(-5.5, S2 + 3.4, 5.5, TOP + 1)); pitch = 2 * x / 3
     opens = [translate(lobed(pitch / 2 - .36, 30.35, 32.42, k, r, 29.9), c, 0) for c in (-pitch, 0, pitch)]; A = U(opens)
-    room = U([A, box(-x, S2, x, 30.3).difference(U([translate(console(), c, 29.27) for c in (-x, -pitch / 2, pitch / 2, x)]))])
+    room = U([A, box(-x - .15, S2, x + .15, 29.26), box(-x, S2, x, 30.3).difference(U([translate(console(), c, 29.27) for c in (-x, -pitch / 2, pitch / 2, x)]))])
     F.dig(.24, U([o.buffer(.13, join_style=1) for o in opens]).difference(box(-9, 0, 9, 30.2))); F.dig(.21, U([o.buffer(.265, join_style=1).difference(o.buffer(.215, join_style=1)) for o in opens]).difference(box(-9, 0, 9, 30.5))); F.dig(.55, room); F.dig(.16, U([translate(scrolls(), c, 29.27) for c in (-x, -pitch / 2, pitch / 2, x)]).difference(room)); F.dig(.82, U([translate(scoops(pitch / 2 - .36, 30.35, 32.42, k, r), c, 0) for c in (-pitch, 0, pitch)]).intersection(box(-x - .1, 30.2, x + .1, 40)))
     leaves = [translate(rotate(Point(0, 0).buffer(1, 8), a, origin=(0, 0)), 0, 0) for a in (0,)]
-    lattice(F, cell, -x - .12, x + .12, 33.13 - 4 * .756, TOP - .35, 1.673, .756, 1.06 if cell is cell_step else .96, .10, .17, .56, keep=U([A.buffer(.275, join_style=1), box(-9, 0, 9, 30.55)] + ([plain] if plain else [])))
+    ring = A.buffer(.28, join_style=1); wing = [(-.02, 31.42), (.16, 31.42), (.34, 31.80), (.54, 32.15), (.80, 32.62), (.75, 32.88), (.57, 32.88), (.46, 32.76), (.30, 32.62), (.21, 32.46), (-.02, 32.46)]; W = lambda c, e: Polygon([(c + e * a, b) for a, b in wing])   # niches over the capitals, each with a colonnette from which the net springs
+    N = U([W(c, e) for c, e in ((-x - .06, 1), (-pitch / 2, 1), (-pitch / 2, -1), (pitch / 2, 1), (pitch / 2, -1), (x + .06, -1))]).difference(ring); N = U([g for g in getattr(N, 'geoms', [N]) if g.area > .02]); F.dig(.17, N.buffer(.05, join_style=2).difference(ring)); F.dig(.55, N)
+    for c in (-x + .05, -pitch / 2, pitch / 2, x - .05): F.col(c, 31.36, 32.48, .10, 'stone', .36)
+    lattice(F, cell, -x - .12, x + .12, 33.13 - 4 * .756, TOP - .08, 1.673, .756, 1.06 if cell is cell_step else .96, .10, .17, .56, keep=U([A.buffer(.275, join_style=1), box(-9, 0, 9, 30.55)] + [box(c - .42, 30, c + .42, 32.98) for c in (-x, -pitch / 2, pitch / 2, x)] + ([plain] if plain else [])))
     for c in (-x, -pitch / 2, pitch / 2, x): F.col(c, S2 + .02, 29.27, .125, 'marble', .42)
     if window: F.dig(1.6, translate(horseshoe_window(*((1.0, 27.15, 30.25) if window is True else window)), 0, 0))
 def net(F, hw, y0, ys, yt, n, h, rise, k, r, t, base):
@@ -90,27 +100,29 @@ def net(F, hw, y0, ys, yt, n, h, rise, k, r, t, base):
     outs = [U([translate(O, x, j * h) for x in R]) for j, R in enumerate(rows)]; first = U([lobed(P / 2 - t, ys, ys + rise, k, r, ys - .05), box(-P / 2 + t * .9, y0, P / 2 - t * .9, ys + .02)]); V = [translate(first, x, 0) for x in rows[0]]
     for j in range(1, len(rows)): V.append(U([translate(I, x, j * h) for x in rows[j]]).difference(U(outs[max(0, j - 2):j])))
     V.append(box(-hw, ys + h, hw, yt).difference(U(outs[-3:] + [box(-9, 0, 9, ys + (len(rows) - 1) * h)])))
-    v = U(V).intersection(fr); v = U([g for g in getattr(v, 'geoms', [v]) if g.area > .012]); F.dig(base + .03, box(-hw - .07, y0, hw + .07, yt + .07)); F.dig(base + .09, v.buffer(.035, join_style=1).intersection(fr)); F.dig(base + .28, v)
+    v = U(V).intersection(fr); v = U([g for g in getattr(v, 'geoms', [v]) if g.area > .012]); F.dig(base + .03, box(-hw - .07, y0, hw + .07, yt + .07)); F.dig(base + .09, v.buffer(.035, join_style=1).intersection(fr)); F.dig(base + .15, v); F.dig(base + .46, U([translate(scoops(P / 2 - t, ys, ys + rise, k, r, None, False, 1.0, .95), x, j * h) for j, R in enumerate(rows) for x in R]).intersection(v))
     F.dig(base + .055, U([o.boundary.buffer(.010) for o in outs]).intersection(fr).difference(v.buffer(.05)))
 def small_panel(F, hw, y0, ys, yt, n, base, h, rise, k, r, t=.105):
     """the net over n arches on engaged columns, inside a bigger arch"""
     net(F, hw, y0, ys + .28, yt, n, h, rise, k, r, t, base)
-    for i in range(n + 1): F.col(-hw + 2 * hw / n * i, y0, ys, .085, 'stone', .34)
-def spade(ang, tip, c=(0, 19.0), r0=2.7, w=.80, k=4, r=.15):
+    for i in range(n + 1): F.col(-hw + 2 * hw / n * i, y0, ys, .085, 'stone', .34, -base + .02)
+def spade(ang, tip, c=(0, 19.0), r0=2.7, w=.80, k=4, r=.15, pits=False):
     """one sunken, scalloped spade of the lambrequin that rings the arch, pointing outwards"""
-    e = [(w - (w - .06) * (i + .35) / k - .03 * math.sin(math.pi * i / k), r0 + .52 + (tip - r0 - .66) * (i + .35) / k) for i in range(k)]
-    g = U([Polygon([(-w * .8, r0), (w * .8, r0), (w * .84, r0 + .55), (.05, tip - .12), (-.05, tip - .12), (-w * .84, r0 + .55)]), Point(0, tip - .12).buffer(r, 8)] + [Point(s * x, y).buffer(r, 8) for x, y in e for s in (-1, 1)])
+    e = [(w - (w - .20) * (i + .35) / k + .05 * math.sin(math.pi * i / k), r0 + .52 + (tip - r0 - .66) * (i + .35) / k) for i in range(k)]
+    if pits:                                              # the crescents hollowed out of its lobes
+        g = U([Point(s * x, y).buffer(r * .97, 8).difference(Point(s * (x - r * .86), y - r * .60).buffer(r * 1.02, 8)) for x, y in e for s in (-1, 1)] + [Point(0, tip - .12).buffer(r * .97, 8).difference(Point(0, tip - .12 - r * 1.05).buffer(r * 1.02, 8))]); return translate(rotate(g, -ang, origin=(0, 0)), *c)
+    g = U([Polygon([(-w * 1.06, r0), (w * 1.06, r0), (w * 1.06, r0 + .50), (w * .84, r0 + .62), (.18, tip - .16), (-.18, tip - .16), (-w * .84, r0 + .62), (-w * 1.06, r0 + .50)]), Point(0, tip - .12).buffer(r, 8)] + [Point(s * x, y).buffer(r, 8) for x, y in e for s in (-1, 1)])
     return translate(rotate(g, -ang, origin=(0, 0)), *c)
 def mid_horseshoe(F, cell):
     F.dig(.14, box(-4.95, S1, 4.95, 24.05))
     inner = U([arch(2.47, 18.0, 20.97, 1.3), box(-2.14, 16.3, 2.14, 17.0), box(-2.47, S1, 2.47, 16.42)]); outer = U([arch(3.27, 18.0, 21.8, .9), box(-3.27, S1, 3.27, 17.2)])
-    sp = U([spade(a, t) for a, t in ((0, 4.1), (28, 4.12), (56, 4.2), (83, 4.42), (108, 4.72), (-28, 4.12), (-56, 4.2), (-83, 4.42), (-108, 4.72))])
+    fan = ((0, 4.1), (28, 4.12), (56, 4.2), (83, 4.42), (108, 4.72), (-28, 4.12), (-56, 4.2), (-83, 4.42), (-108, 4.72)); sp = U([spade(a, t) for a, t in fan] + [outer.buffer(.10).intersection(box(-9, 17.35, 9, 30))]).buffer(.035).buffer(-.035); pits = U([spade(a, t, pits=True) for a, t in fan]).difference(outer.buffer(.06))
     big = U([arch(4.76, 18.2, 23.4), box(-4.76, 16.6, 4.76, 18.3)]); line = lambda g, t=.02: g.buffer(t).difference(g.buffer(-t))
     tri = big.buffer(-.17).difference(U([sp.buffer(.15), outer.buffer(.2)])); tri = U([g for g in getattr(tri, 'geoms', [tri]) if g.area > .05])
     q = U([Point(dx, 23.72 + dy).buffer(.09, 8) for dx, dy in ((.1, 0), (-.1, 0), (0, .1), (0, -.1))])
-    F.dig(.20, U([line(big, .028), line(tri, .016), line(q, .016)]).intersection(box(-4.85, 16.75, 4.85, 23.95)).difference(U([sp, outer]))); F.dig(.30, sp.difference(outer)); F.dig(.24, outer)
+    F.dig(.20, U([line(big, .028), line(tri, .016), line(q, .016)]).intersection(box(-4.85, 16.75, 4.85, 23.95)).difference(U([sp, outer]))); F.dig(.44, sp.difference(outer)); F.dig(.84, pits); F.dig(.24, outer)
     vo = U([LineString([(0, 17.6), (7 * math.sin(a), 17.6 + 7 * math.cos(a))]).buffer(.016) for a in np.linspace(-1.75, 1.75, 35)]); F.dig(.265, vo.intersection(outer).intersection(box(-4, 16.9, 4, 23)))
-    F.dig(.52, inner); small_panel(F, 1.48, S1, 16.25, 19.65, 2, .52, .60, .92, 4, .135)
+    F.dig(.80, inner); small_panel(F, 1.48, S1, 16.25, 19.65, 2, .80, .60, .92, 4, .135)
     F.dig(1.4, box(-.11, 22.05, .11, 23.1)); F.dig(1.4, U([box(-.11, 18.6, .11, 19.3), Point(0, 19.3).buffer(.11)])); F.dig(1.4, box(-.12, 12.85, .12, 13.75))
 # east and west: heads of the great lobes and the smooth line outside the leaf band, read off a photograph flattened with the tower's own corners and ledges
 LP = [(4.0, 16.75), (4.02, 17.4), (3.97, 18.05), (3.85, 18.75), (3.66, 19.42), (3.36, 20.08), (2.96, 20.72), (2.46, 21.32), (1.9, 21.86), (1.25, 22.32), (.6, 22.72), (0, 23.1)]
@@ -147,9 +159,9 @@ def mid_lobed(F, cell, west):
         for i in range(-3, 4):
             c = (i + .5 * (j % 2)) * P; g = translate(scoops(P / 2 - .17, 17.05, 18.2, 3, r_, None, False, 1.0, 1.05), c, j * h).intersection(box(-9, 17.55 + j * h, 9, 30)); deep.append(g.difference(U([translate(I.buffer(.13), (k + .5 * ((j - 1) % 2)) * P, (j - 1) * h) for k in range(-3, 4)])))
     F.dig(.62, U([translate(I, (i + .5 * (j % 2)) * P, j * h).buffer(-.02).intersection(box(-9, 17.4 + j * h, 9, 30)).difference(U([translate(I.buffer(.15), (k + .5 * ((j - 1) % 2)) * P, (j - 1) * h) for k in range(-3, 4)])) for j in range(1, 6) for i in range(-3, 4)]).intersection(fr))
-    F.dig(1.0, U(V + deep).intersection(fr).difference(U([translate(console(.17, .52), x, 16.55) for x in (-hw, -P / 2, P / 2, hw)]))); F.dig(.66, U([translate(scale(scrolls(.30, 1.05), .57, .5, origin=(0, 0)), x, 16.55) for x in (-hw, -P / 2, P / 2, hw)]))
+    con = U([translate(console(.17, .52), x, 16.55) for x in (-hw, -P / 2, P / 2, hw)]); F.dig(.62, U(V).intersection(fr).difference(con)); F.dig(1.0, U(deep).intersection(fr).difference(con)); F.dig(.66, U([translate(scale(scrolls(.30, 1.05), .57, .5, origin=(0, 0)), x, 16.55) for x in (-hw, -P / 2, P / 2, hw)]))
     F.dig(1.0, U([box(c - .44, yt - .30, c + .44, yt - .03) for c in (-P, 0, P)] if west else [box(c - .5, yt - .22, c + .5, yt - .03) for c in (-P, 0, P)]).buffer(0).difference(U([translate(I.buffer(.13), (k + .5 * (4 % 2)) * P, 4 * h) for k in range(-3, 4)])))
-    for x in (-hw, -P / 2, P / 2, hw): F.col(x, S1, 16.57, .095, 'stone', .40)
+    for x in (-hw, -P / 2, P / 2, hw): F.col(x, S1, 16.57, .095, 'stone', .40, -.52)
     F.dig(1.4, box(-.12, 12.6, .12, 13.75))
     if west: F.dig(1.5, translate(horseshoe_window(.56, 20.95, 22.8), .05, 0)); F.dig(1.6, translate(horseshoe_window(.60, 14.1, 16.9), .05, 0)); F.dig(1.4, box(3.81, 22.62, 3.99, 23.72))
 def low_panel(F, cell, x, y0, y1):
@@ -186,17 +198,17 @@ def pack(o):
 def build(name):
     F = Face(); step, leaf = cell_step, cell_leaf
     if name == 'south': crown(F, step, 4, .215, True); mid_horseshoe(F, step); door(F, 0, .78, 3.05); F.dig(1.4, translate(scale(Point(0, 0).buffer(1, 8), .16, .62), -3.35, 33.95))
-    if name == 'east': crown(F, leaf, 5, .19, False); mid_lobed(F, leaf, False); low_panel(F, leaf, 5.35, 8.5, 12.9); F.dig(1.5, box(1.0, 36.2, 1.5, 38.6)); F.dig(1.5, translate(horseshoe_window(.6, 30.3, 32.0), 0, 0)); F.dig(1.4, box(4.6, 4.6, 4.85, 5.8))
+    if name == 'east': crown(F, leaf, 5, .19, False, 1.0, box(-.30, 34.86, .95, 36.74)); mid_lobed(F, leaf, False); low_panel(F, leaf, 5.35, 8.5, 12.9); F.dig(1.5, box(-.05, 35.0, .45, 36.6)); F.dig(1.5, translate(horseshoe_window(.6, 30.3, 32.0), 0, 0)); F.dig(1.4, box(4.6, 4.6, 4.85, 5.8))
     if name == 'west': crown(F, leaf, 5, .19, (.56, 27.1, 28.95), 1.0, box(-.83, 38.0, .85, 39.9)); mid_lobed(F, leaf, True); low_panel(F, leaf, -5.35, 8.5, 12.9); F.dig(1.5, box(-.40, 38.2, .42, 39.8)); F.dig(1.5, box(.67, 34.3, .83, 35.0)); F.dig(1.4, box(-.14, 4.6, .14, 6.0))
     if name == 'north': crown(F, step, 4, .215, (.56, 27.1, 28.85)); mid_north(F); low_north(F); F.dig(1.5, box(-.13, 31.0, .13, 32.6)); F.dig(1.5, translate(horseshoe_window(.66, 37.0, 38.9), 0, 0))
-    D = sorted({round(d, 2) for d, _ in F.cut}); full = box(-HW, -.5, HW, TOP); regs = []
+    D = sorted({round(d, 2) for d, _ in F.cut}); k = crest(step if name in ('south', 'north') else leaf, 'south east north west'.index(name) + 3, name == 'south'); full = U([box(-HW, -.5, HW, TOP).difference(box(-5.32, 43.3, 5.32, 50)), k]); regs = []
     for d in D: regs.append(set_precision(U([g for e, g in F.cut if e >= d - 1e-6]).intersection(full).buffer(0).simplify(.004), .001))
     P = lambda r: [round(c, 3) for p in list(r.coords)[:-1] for c in p]; polys = lambda g: [[P(p.exterior)] + [P(h) for h in p.interiors] for p in getattr(g, 'geoms', [g]) if p.geom_type == 'Polygon' and p.area > 1e-4]
     caps = [polys(a.difference(b).buffer(0)) for a, b in zip([full] + regs, regs + [Polygon()])]
-    pick = [d for d in D if d in (.1, .14, .24, .52, .55, .61, .62, .78, .8, .84, 1.0, 1.4)]; big = lambda g: U([Polygon(p.exterior, [h for h in p.interiors if Polygon(h).area > .02]) for p in getattr(g, 'geoms', [g]) if p.geom_type == 'Polygon' and p.area > .02]); far = [set_precision(big(regs[D.index(d)].buffer(-.012).buffer(.012)).simplify(.022).buffer(0), .001) for d in pick]
+    pick = [d for d in D if d in (.1, .14, .24, .44, .52, .55, .61, .62, .78, .8, .84, 1.0, 1.26, 1.4)]; big = lambda g: U([Polygon(p.exterior, [h for h in p.interiors if Polygon(h).area > .02]) for p in getattr(g, 'geoms', [g]) if p.geom_type == 'Polygon' and p.area > .02]); far = [set_precision(big(regs[D.index(d)].buffer(-.012).buffer(.012)).simplify(.022).buffer(0), .001) for d in pick]
     for i in range(1, len(far)): far[i] = set_precision(far[i].intersection(far[i - 1]).buffer(0), .001)
     lo = dict(depths=[0] + pick, caps=[polys(a.difference(b).buffer(0)) for a, b in zip([full] + far, far + [Polygon()])], rims=[polys(r) for r in far])
-    return dict(depths=[0] + D, caps=caps, rims=[polys(r) for r in regs], cols=F.cols), lo, F, regs, D
+    return dict(depths=[0] + D, caps=caps, rims=[polys(r) for r in regs], cols=F.cols, crest=P(k.exterior)), lo, F, regs, D
 if __name__ == '__main__':
     out = {}; prev = {}
     for n in ('south', 'east', 'north', 'west'): out[n], out[n + '_lo'], *prev[n] = build(n)

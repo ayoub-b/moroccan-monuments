@@ -50,8 +50,14 @@ export class Mesher {
       const A = this.v(x0, y0, z0, ...n0, k ? x0 + z0 * 0 : x0, k ? y0 : y0, ao0), B = this.v(x1, y1, z0, ...n1, x1, y1, ao0), C = this.v(x1, y1, z1, ...n1, x1 + (k ? z1 - z0 : 0), y1 + (k ? 0 : z1 - z0), ao1), D = this.v(x0, y0, z1, ...n0, x0 + (k ? z1 - z0 : 0), y0 + (k ? 0 : z1 - z0), ao1); u += b[2];
       if (dir > 0) this.i.push(A, B, C, A, C, D); else this.i.push(A, C, B, A, D, C); }
   }
+  // the lists are handed over once and then let go: kept, they are most of what a phone runs out of. Whatever still adds to them afterwards fails loudly.
   geometry() {
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(this.t, 2)); g.setAttribute('aSurf', new THREE.Float32BufferAttribute(this.a, 2));
-    g.setIndex(this.p.length / 3 > 65535 ? new THREE.Uint32BufferAttribute(this.i, 1) : new THREE.Uint16BufferAttribute(this.i, 1)); g.computeBoundingSphere(); return g;
+    if (this.g) return this.g; const g = this.g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(this.t, 2)); g.setAttribute('aSurf', new THREE.Float32BufferAttribute(this.a, 2));
+    g.setIndex(this.p.length / 3 > 65535 ? new THREE.Uint32BufferAttribute(this.i, 1) : new THREE.Uint16BufferAttribute(this.i, 1)); g.computeBoundingSphere(); this.p = this.n = this.t = this.a = this.i = DONE; return g;
   }
+}
+const DONE = Object.freeze([]);
+// Once a shape is on the graphics chip its copy here is of no use, unless something moves its points. Shapes first drawn later let go of theirs then.
+export function release(root) {
+  const drop = function () { this.array = new this.array.constructor(0); }; root.traverse((o) => { const g = o.geometry; if (!g || g.userData.keep) return; if (!g.boundingSphere) g.computeBoundingSphere(); if (!g.boundingBox) g.computeBoundingBox(); for (const a of [g.index, ...Object.values(g.attributes)]) if (a && a.isBufferAttribute && !a.isInstancedBufferAttribute && a.usage === THREE.StaticDrawUsage) a.onUpload(drop); });
 }
