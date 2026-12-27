@@ -1,25 +1,29 @@
 # Intégrer sans toucher à la branche de production
 
-Le kit V2 contient la branche complète. Depuis la première itération exacte `c5a25db`, le seul fichier `v1-vers-v2.patch` suffit. Vérifier avec `git apply --check ../v1-vers-v2.patch` puis appliquer avec `git apply --index ../v1-vers-v2.patch` sur une branche dédiée. Choisir une seule méthode.
+## Depuis GitHub
 
-La base de référence est `61a2f2d15636d70b43f67782b89a1a9322d24679`, incluant les trois nouveaux quartiers. Le dépôt de travail contient déjà la branche. Dans un autre clone qui possède cette base, extraire le kit et exécuter depuis la racine du dépôt, en adaptant le chemin du fichier.
+La [branche audio V2](https://github.com/ayoub-b/moroccan-monuments/tree/feat/living-audio) inclut les 85 MP3, le moteur, les interactions et les tests. La base de référence est `61a2f2d15636d70b43f67782b89a1a9322d24679`, incluant les trois nouveaux quartiers. Vérifier que `origin` désigne `ayoub-b/moroccan-monuments`.
+
+Depuis la branche de scènes à jour, avec les travaux locaux enregistrés, préparer une revue isolée.
 
 ```sh
-git bundle verify ../living-audio.bundle
-git fetch ../living-audio.bundle refs/heads/feat/living-audio:refs/heads/review/living-audio
-git switch review/living-audio
+git fetch origin refs/heads/feat/living-audio:refs/remotes/origin/feat/living-audio
+git switch -c review/scenes-audio
+git diff --stat HEAD...origin/feat/living-audio
+git merge --no-ff --no-commit origin/feat/living-audio
+```
+
+Si le kit a déjà été importé, vérifier les différences réelles avec `git diff HEAD origin/feat/living-audio` avant la fusion. Résoudre les éventuels conflits sur la branche de revue, puis contrôler le résultat.
+
+```sh
+git diff --cached --check
 npm ci
 npm run build
+node tools/audio/check.test.mjs
 npm run dev
 ```
 
-Si le dépôt de destination utilise uniquement des patchs, créer une branche à partir de la base et y appliquer une seule fois la différence binaire. Les deux méthodes fournissent le même arbre.
-
-```sh
-git switch -c review/audio-patch 61a2f2d
-git apply --check ../living-audio.patch
-git apply --index ../living-audio.patch
-```
+Les essais navigateur et les dépendances de test figurent dans [la recette](AUDIO_TESTING.md). La fusion reste en attente de commit sur la branche de revue. Garder `main` et le déploiement en dehors de cette étape.
 
 Pour rapprocher une version plus récente, travailler sur une branche dédiée et examiner le différentiel des fichiers partagés. Garder les modèles et les listes de points les plus récents. Conserver les lignes de connexion ci-dessous.
 
