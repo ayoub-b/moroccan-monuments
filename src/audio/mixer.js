@@ -20,10 +20,12 @@ export class Mixer {
     this.active = new Set();
     this.slots = new Map();
     this.buses = {};
+    this.ambience = this.x.createGain();
+    this.ambience.connect(sound.m);
     for (const k of groups) {
       const bus = this.buses[k] = this.x.createGain();
       bus.gain.value = sound.levels[k];
-      bus.connect(sound.m);
+      bus.connect(k==='world' || k==='people' ? this.ambience : sound.m);
     }
     this.stats = { played: 0, dropped: 0, high: 0 };
     if (world?.q?.has('audioDebug')) {
@@ -34,6 +36,13 @@ export class Mixer {
   }
   level(group, value) {
     this.buses[group].gain.setTargetAtTime(value, this.x.currentTime, .05);
+  }
+  focus(duration) {
+    // Leave room for a nearby call without moving any of the four user faders.
+    const g = this.ambience.gain, t = this.x.currentTime;
+    g.cancelScheduledValues(t);
+    g.setTargetAtTime(.72,t,.032);
+    g.setTargetAtTime(1,t+Math.min(1.6,duration),.32);
   }
   stop(v) {
     if (v.stopped) return;
@@ -49,14 +58,14 @@ export class Mixer {
   play(kind, gain, pan = 0, opts = {}) {
     if (this.sound.off || this.sound.dark || gain < .001) return;
     const { group = 'animals', priority = 2, cutoff = 18000, slot, rate = between(.94,1.05) } = opts;
+    let lowest;
     if (this.active.size >= this.limit) {
-      let lowest;
       for (const v of this.active) if (!v.stopped && v.priority < priority && (!lowest || v.priority < lowest.priority)) lowest = v;
       if (!lowest || this.active.size >= this.limit + 3) { this.stats.dropped++; return; }
-      this.stop(lowest);
     }
     const take = this.library.take(kind);
     if (!take) return;
+    if (lowest) this.stop(lowest);
     const x = this.x, t = x.currentTime;
     const source = x.createBufferSource(), tone = x.createBiquadFilter(), side = x.createStereoPanner();
     const level = x.createGain(), edge = x.createGain();
@@ -81,6 +90,7 @@ export class Mixer {
       for (const node of [source,tone,edge,level,side]) node.disconnect();
     };
     source.start(t,offset,length);
+    if (priority >= 3 && this.sound.levels[group] > 0) this.focus(duration);
     this.active.add(v);
     this.stats.played++;
     this.stats.high = Math.max(this.stats.high,this.active.size);
@@ -98,7 +108,7 @@ export class Mixer {
       v.tone.frequency.setTargetAtTime(cutoff,t,.14);
       v.source.playbackRate.setTargetAtTime(rate * slot.pitch,t,.25);
     }
-    if (slot.next > t) return;
+    if (slot.next > t && this.sounding(key)) return;
     slot.pitch = between(.97,1.03);
     const v = this.play(kind,gain,pan,{ slot, group, cutoff, priority: 1, rate: rate*slot.pitch,
       length: between(4.5,8.5), fade: kind === 'roll' ? .4 : .85 });

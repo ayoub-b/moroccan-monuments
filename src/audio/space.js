@@ -27,8 +27,9 @@ export function blocked(solid, ear, p, d) {
   return false;
 }
 
-export function environment(time, hour, night) {
-  const gust = .5 + .5 * Math.sin(time * .37) * Math.sin(time * .113 + 1);
+export function environment(time, hour, night, {x=0,z=0} = {}) {
+  // Same displacement field as the instanced plants, sampled near the listener.
+  const gust = Math.abs(Math.sin(time*.9+x*.07+z*.05)+.5*Math.sin(time*2.3+x*.3))/1.5;
   const afternoon = Math.exp(-(((hour - 15) / 4) ** 2));
   return { hour, night, gust, wind: (.65 + .35 * afternoon) * gust,
     traffic: (.55 + .45 * clamp((hour - 6) / 2)) * (1 - night * .69),
@@ -38,7 +39,18 @@ export function environment(time, hour, night) {
 // Districts also put their fountains in basins by reference.
 export function* sources(basins, ears = []) {
   yield* basins;
-  for (const p of ears) if (p.kind !== 'fountain' || !basins.includes(p)) yield p;
+  for (const p of ears) if (!basins.includes(p)) yield p;
+}
+
+// The district file currently calls both shores "sea". Honour explicit metadata first.
+export function family(p) {
+  if (p.kind === 'sea' && (p.shore === 'river' || (!p.shore && p.name?.startsWith('river bank')))) return 'water';
+  return p.kind ?? 'fountain';
+}
+export function reach(k,d,r) {
+  // The Atlantic falls away inland. The garden has its own channel and fountain.
+  const edge = k === 'sea' ? clamp(3-d/r) : 1;
+  return attenuation(d,r) * edge;
 }
 
 export function zone(player, eye, bridge) {
