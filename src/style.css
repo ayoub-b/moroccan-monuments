@@ -32,3 +32,8 @@ body.led #keys, body.led #hours, body.led #pad, body.led #ghost { opacity: 0; vi
 html { font-size: 100%; } html[data-text=big] { font-size: 122%; } body { font-size: .9375rem; } #pad { direction: ltr; } #pad .go { background: var(--tile); }
 /* the title's buttons are gone with the title: .ready #go makes them visible again inside a hidden parent, and an unseen button still takes a touch */
 body:not([data-mode=intro]) :is(#intro, #intro *) { visibility: hidden; pointer-events: none; } #top, #pad { pointer-events: none; } :is(#top, #pad) :is(button, #lang) { pointer-events: auto; }
+
+/* on the way to a place far off */
+#veil { position: fixed; inset: 0; z-index: 6; display: grid; place-items: center; background: #16211d; color: #f3ead8; opacity: 0; visibility: hidden; transition: opacity .35s, visibility 0s .35s; }
+#veil.on { opacity: 1; visibility: visible; transition: opacity .35s; }
+#veil p { font-size: 1.25rem; padding: 2rem; text-align: center; }

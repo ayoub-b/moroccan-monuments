@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { rand } from './geo.js';
 // One place that turns a MeshStandardMaterial into one of ours: world-space procedural surface, baked ao, cascaded shadows, aerial haze.
-export const U = { uNoise: { value: null }, uSky: { value: null }, uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uHaze: { value: 1 / 11000 }, uHazeH: { value: 1 / 900 }, uTime: { value: 0 }, uNight: { value: 0 }, uSkyGain: { value: 1 }, uBird: { value: new THREE.Vector4(0, -999, 0, 0) }, uLamps: { value: null }, uSlope: { value: null }, uBounce: { value: new THREE.Vector3() }, uLamp: { value: 0 } };
+export const U = { uNoise: { value: null }, uSky: { value: null }, uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uHaze: { value: 1 / 11000 }, uHazeH: { value: 1 / 900 }, uTime: { value: 0 }, uNight: { value: 0 }, uSkyGain: { value: 1 }, uBird: { value: new THREE.Vector4(0, -999, 0, 0) }, uLamps: { value: null }, uLampAt: { value: new THREE.Vector3(-128, -18, 256) }, uLampY: { value: new THREE.Vector2(0, 0) }, uCut: { value: null }, uCutAt: { value: new THREE.Vector4(0, 0, 0, 0) }, uSlope: { value: null }, uBounce: { value: new THREE.Vector3() }, uLamp: { value: 0 } };
 let csm = null; export const setCSM = (c) => { csm = c; };
 export function makeNoise(n = 256) {                    // tiling: r soft clouds, g fine grain, b pits, a streaky blotches
   const r = rand(11), lat = (f) => { const g = Float32Array.from({ length: f * f }, r); return (x, y) => { x *= f; y *= f; const i = Math.floor(x), j = Math.floor(y), s = (t) => t * t * (3 - 2 * t), u = s(x - i), v = s(y - j), h = (a, b) => g[((j + b) % f) * f + (i + a) % f]; return (h(0, 0) * (1 - u) + h(1, 0) * u) * (1 - v) + (h(0, 1) * (1 - u) + h(1, 1) * u) * v; }; };
@@ -15,11 +15,11 @@ export function makeNoise(n = 256) {                    // tiling: r soft clouds
   const q = new THREE.DataTexture(sl, n, n); Object.assign(q, { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, magFilter: THREE.LinearFilter, minFilter: THREE.LinearMipmapLinearFilter, generateMipmaps: true, anisotropy: 8, needsUpdate: true }); U.uSlope.value = q;
 }
 const LIB = /* glsl */`
-uniform sampler2D uNoise, uLamps, uSlope; uniform vec3 uBounce; uniform float uTime, uNight, uLamp;
+uniform sampler2D uNoise, uLamps, uSlope; uniform vec3 uLampAt; uniform vec2 uLampY; uniform vec3 uBounce; uniform float uTime, uNight, uLamp;
 varying vec3 vWP; varying vec3 vWN; varying vec2 vM; varying vec2 vSurf;
 // night: floodlights in the ground round a building (centre xz, half size xz), and the street lamps as a baked map
 vec3 wash(vec3 p, vec3 n, vec4 b, float y0, float gap, float I){ vec2 q = p.xz - b.xy, a = abs(q) - b.zw; float o = max(a.x, a.y); if (o > gap || o < -3. || p.y < y0) return vec3(0.); bool ex = a.x > a.y; vec3 L = ex ? vec3(sign(q.x) * (gap - a.x), y0 - p.y, 0.) : vec3(0., y0 - p.y, sign(q.y) * (gap - a.y)); float d = length(L), al = ex ? q.y : q.x, w = ex ? b.w : b.z, k = .78 + .22 * cos(al / w * 9.42) * exp(-(p.y - y0) * .09); return vec3(1., .70, .40) * I * k * max(dot(n, L / d) * .9 + .1, 0.) / (d + 4.); }
-vec3 lampsAt(vec3 p, vec3 n){ vec4 l = texture2D(uLamps, vec2((p.x + 128.) / 256., (p.z + 18.) / 256.)); vec3 L = normalize(vec3(l.r * 2. - 1., .55 * (1. - smoothstep(2.6, 4.5, p.y)) + .02, l.g * 2. - 1.)); return vec3(1., .66, .36) * l.b * l.b * .62 * (.22 + .78 * max(dot(n, L), 0.)) * (1. - smoothstep(4., 11., p.y)); }
+vec3 lampsAt(vec3 p, vec3 n){ vec4 l = texture2D(uLamps, (p.xz - uLampAt.xy) / uLampAt.z); p.y -= uLampY.x + uLampY.y * l.a; vec3 L = normalize(vec3(l.r * 2. - 1., .55 * (1. - smoothstep(2.6, 4.5, p.y)) + .02, l.g * 2. - 1.)); return vec3(1., .66, .36) * l.b * l.b * .62 * (.22 + .78 * max(dot(n, L), 0.)) * (1. - smoothstep(4., 11., p.y)); }
 vec3 spill(vec3 p, vec3 n, vec4 b, float I){ vec2 a = max(abs(p.xz - b.xy) - b.zw, 0.); float d = length(a); return vec3(1., .70, .40) * I * max(n.y, 0.) * exp(-d * .16) * step(abs(p.y), 6.); }
 vec3 nightLight(vec3 p, vec3 n){ return lampsAt(p, n) + spill(p, n, vec4(0., 0., 8., 8.), .13) + wash(p, n, vec4(0., 0., 8., 8.), .02, 11., 7.2) + wash(p, n, vec4(47.3, 200.9, 8.3, 12.4), 3.42, 6., 3.4) * vec3(.95, 1.12, 1.35) + wash(p, n, vec4(-44.9, 202.2, 7.5, 13.), 3.42, 6., 2.6) * vec3(.95, 1.12, 1.35); }
 float h11(float p){ p = fract(p * .1031); p *= p + 33.33; p *= p + p; return fract(p); }
@@ -38,7 +38,7 @@ vec3 blocks(vec2 p, float ch, float len, float vary){
 `;
 /* surf: GLSL statements that may change  alb (linear), rgh, hgt (metres, for bump), metal, occ, glow */
 export function mat(opts, surf = '', lib = '', uniforms = {}) {
-  const m = new THREE.MeshStandardMaterial({ roughness: .9, metalness: 0, ...opts }), key = surf + lib;
+  const m = new THREE.MeshStandardMaterial({ roughness: .9, metalness: 0, ...opts }), key = surf + lib; m.userData = { ...m.userData, from: [opts, surf, lib, uniforms] };
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, U, uniforms);
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec2 aSurf; varying vec3 vWP; varying vec3 vWN; varying vec2 vM; varying vec2 vSurf;\n${m.userData.vlib || ''}`)
@@ -53,6 +53,10 @@ export function mat(opts, surf = '', lib = '', uniforms = {}) {
   };
   m.customProgramCacheKey = () => key + (m.userData.leaf ? 'leaf' : '') + (m.userData.vlib || '') + (m.userData.vpre || '') + (m.userData.vpost || ''); return m;
 }
+// Where a place far from the tower brings its own ground and walls (districts.js), what V1 had there is cut out along a mask: a twin of each material that touches it, used only while the place is open, so that nothing is lost elsewhere.
+const CUT = 'if (uCutAt.z > 0.) { vec2 qc = (vWP.xz - uCutAt.xy) * uCutAt.zw; if (qc.x > 0. && qc.y > 0. && qc.x < 1. && qc.y < 1. && texture2D(uCut, qc).r > .55) discard; } ', CUTS = 'uniform sampler2D uCut; uniform vec4 uCutAt; ';
+export function cutOf(m) { const f = m.userData.from; if (!f) return null; if (m.userData.twin) return m.userData.twin; const { lit, twin, from, ...own } = m.userData, t = mat({ ...f[0], userData: own }, CUT + f[1], CUTS + f[2], f[3]); t.side = m.side; return (m.userData.twin = light(t)); }
+let deep = null; export const cutShadow = () => { if (deep) return deep; deep = new THREE.MeshDepthMaterial({ side: THREE.DoubleSide }); deep.onBeforeCompile = (s) => { s.uniforms.uCut = U.uCut; s.uniforms.uCutAt = U.uCutAt; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;').replace('#include <project_vertex>', '#include <project_vertex>\n{ vec4 w = vec4(transformed, 1.);\n#ifdef USE_INSTANCING\n w = instanceMatrix * w;\n#endif\n vWP = (modelMatrix * w).xyz; }'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; ' + CUTS).replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n ' + CUT); }; deep.customProgramCacheKey = () => 'cut-depth'; return deep; };
 // distance haze takes its colour from the sky just above the horizon in the same direction
 export const HAZE = /* glsl */`
 #ifndef HAZE_
@@ -74,7 +78,8 @@ const away = (b, c) => c < 2 && Math.hypot(Math.max(b[0] - EYE.x, 0, EYE.x - b[2
 export function castIn(o, k, min = 0, foot = null) { let c = 0, n = 0; o.onBeforeShadow = (r, ob, cam, sc) => { n = 0; const c_ = sc.userData.k ?? 0; if (c_ > k || c_ < min || (foot && away(foot, c_))) { n = 1; c = o.isInstancedMesh ? o.count : o.geometry.drawRange.count; if (o.isInstancedMesh) o.count = 0; else o.geometry.drawRange.count = 0; } }; o.onAfterShadow = () => { if (n) { if (o.isInstancedMesh) o.count = c; else o.geometry.drawRange.count = c; } }; return o; }
 export function proxy(x0, y0, z0, x1, y1, z1, foot = null) { const o = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })); o.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); o.castShadow = true; if (!foot) return castIn(o, 9, 2); let n = 0; o.onBeforeShadow = (r, ob, cam, sc) => { const c = sc.userData.k ?? 0; n = c < 2 && !away(foot, c); if (n) o.geometry.drawRange.count = 0; }; o.onAfterShadow = () => { if (n) o.geometry.drawRange.count = Infinity; }; return o; }
 // street lamps baked to a 1 m map: r, g mean direction, b root of irradiance
-export function bakeLamps(L) {
-  const n = 256, d = new Uint8Array(n * n * 4); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { let x = 0, z = 0, e = 0; for (const p of L) { const dx = p.x - (i + .5 - 128), dz = p.z - (j + .5 - 18), q = dx * dx + dz * dz; if (q > 1800) continue; const w = 26 * 3.4 / Math.pow(q + 11.5, 1.5) * (1 - q / 1800), l = Math.sqrt(q) + .4; e += w; x += dx / l * w; z += dz / l * w; } const k = (j * n + i) * 4; d[k] = e ? (x / e * .5 + .5) * 255 : 127; d[k + 1] = e ? (z / e * .5 + .5) * 255 : 127; d[k + 2] = Math.min(1, Math.sqrt(e / 2.2)) * 255; }
+export function bakeLamps(L, at = null) {   // at: { x0, z0, size, H } for a place away from the tower, with the height of its ground in the fourth channel
+  const X0 = at ? at.x0 : -128, Z0 = at ? at.z0 : -18, sz = at ? at.size / 256 : 1; let lo = 0, up = 0; if (at) { lo = 1e9; up = -1e9; for (let j = 0; j <= 32; j++) for (let i = 0; i <= 32; i++) { const y = at.H(X0 + at.size * i / 32, Z0 + at.size * j / 32); lo = Math.min(lo, y); up = Math.max(up, y); } lo -= 1; up += 1; } U.uLampAt.value.set(X0, Z0, 256 * sz); U.uLampY.value.set(lo, up - lo);
+  const n = 256, d = new Uint8Array(n * n * 4); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { let x = 0, z = 0, e = 0; for (const p of L) { const dx = p.x - (X0 + (i + .5) * sz), dz = p.z - (Z0 + (j + .5) * sz), q = dx * dx + dz * dz; if (q > 1800) continue; const w = 26 * 3.4 / Math.pow(q + 11.5, 1.5) * (1 - q / 1800), l = Math.sqrt(q) + .4; e += w; x += dx / l * w; z += dz / l * w; } const k = (j * n + i) * 4; d[k] = e ? (x / e * .5 + .5) * 255 : 127; d[k + 1] = e ? (z / e * .5 + .5) * 255 : 127; d[k + 2] = Math.min(1, Math.sqrt(e / 2.2)) * 255; if (at) d[k + 3] = (at.H(X0 + (i + .5) * sz, Z0 + (j + .5) * sz) - lo) / (up - lo) * 255; }
   const t = new THREE.DataTexture(d, n, n); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; U.uLamps.value = t; for (let i = 0; i < n; i++) for (const k of [i, (n - 1) * n + i, i * n, i * n + n - 1]) d[k * 4 + 2] = 0;
 }

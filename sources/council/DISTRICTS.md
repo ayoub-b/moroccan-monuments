@@ -8,9 +8,11 @@ Goal: each stands at the level of the Hassan esplanade and the hall of the mauso
 ```js
 export const place = { id, area: [[x, z], ...],   // ring of the ground it takes over (site frame), counter-clockwise seen from above
   open: 420, shut: 620,                            // metres from the ring at which it is built and dropped
-  far: ['chellah'] };                              // meshes of landmarks.js that it replaces while it is there
+  far: ['chellah'] };                              // names of meshes of landmarks.js to hide whole while it is there; optional
 export async function build({ low, H, wait }) { ... return g; }
 ```
+- Whatever stands inside `area` today (ground, houses, walls, gates, lamps, cars, people, trees, stones, their solids and shadows) is cut out along its ring while the place is open. `far` only saves drawing what would be cut away completely, or removes a thing outside the ring (`sunna`, the minaret of the As-Sunna mosque).
+- Trees and hedges: `grove(list, H, { hedges, seed })` from `plants.js`: `list = [[kind, x, z, height, turn?], ...]` (kinds: `KINDS`), `hedges = [[x0, z0, x1, z1, width, height], ...]`; three levels of detail, shadows, wind; `tick(dt, cam)` and `trunks` to hand on. Shapes and leaves are shared with the esplanade.
 - `H(x, z)`: height of the present ground, before you change it. `await wait()` lets a frame pass: call it so that no single step takes more than about 12 ms on this machine (a generator run in slices, as in tomb.js). Data come from `json('<id>.json')` in `core/data.js`, written by `tools/bake_<id>.py` into `public/data`; under 1.5 MB before compression.
 - `g`: a THREE.Group in site coordinates, with
   - `g.floor(x, z, h0)`: ground height inside `area`. It must meet `H` at the edge of the area (blend over the last 6 m or more). You draw this ground yourself, the old one is cut out along `area`.
