@@ -30,3 +30,5 @@ body::before { content: ""; position: fixed; inset: -24px; z-index: -1; backgrou
 @media (max-width: 640px) { dialog { padding: 0 20px 20px; } dialog h2 { font-size: 1.75rem; } #tour { grid-template-columns: 1fr; gap: 3px; } #tour button { padding: 6px 10px; } }
 body.led #keys, body.led #hours, body.led #pad, body.led #ghost { opacity: 0; visibility: hidden; } body.led #land { bottom: max(26px, env(safe-area-inset-bottom)); }
 html { font-size: 100%; } html[data-text=big] { font-size: 122%; } body { font-size: .9375rem; } #pad { direction: ltr; } #pad .go { background: var(--tile); }
+/* the title's buttons are gone with the title: .ready #go makes them visible again inside a hidden parent, and an unseen button still takes a touch */
+body:not([data-mode=intro]) :is(#intro, #intro *) { visibility: hidden; pointer-events: none; } #top, #pad { pointer-events: none; } :is(#top, #pad) :is(button, #lang) { pointer-events: auto; }
