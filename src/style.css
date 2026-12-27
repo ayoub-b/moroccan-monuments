@@ -24,6 +24,7 @@ body:not([data-mode=intro]) #intro { opacity: 0; visibility: hidden; }
 .shot canvas { opacity: 1; transition: none; } .shot:not(.ui) > :not(canvas) { display: none !important; } .shot * { transition: none !important; }
 @media (max-width: 640px) { body[data-mode=intro] #hours { display: none; } }   /* the title needs the room; the hours come with the animal */
 @media (max-width: 640px) { #find b { display: none; } body:not([data-mode=intro]) #lang { display: none; } #top { gap: 6px; } #swap { padding: 8px 12px; font-size: .875rem; } }
+@media (max-width: 1000px) { #home { top: calc(max(14px, env(safe-area-inset-top)) + 56px); max-width: 90vw; white-space: nowrap; } } @media (max-width: 400px) { #home { top: calc(max(14px, env(safe-area-inset-top)) + 72px); } }
 @media (hover: none) and (pointer: coarse) and (min-height: 521px) { #hours { top: 128px; transform: none; gap: 0; } } @media (max-width: 640px) { #slip b + b { font-size: 1rem; } }
 /* while the stones arrive: a small still of the esplanade, out of focus */
 body::before { content: ""; position: fixed; inset: -24px; z-index: -1; background: #16211d url(/still.webp) center / cover; filter: blur(14px) brightness(.62); } body.ready::before { animation: off 0s 2s forwards; } @keyframes off { to { visibility: hidden; } } .shot::before { display: none; }

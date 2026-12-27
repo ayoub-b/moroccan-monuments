@@ -16,7 +16,7 @@ export class Districts {
     if (this.here?.s.id === id) return Promise.resolve(this.here); if (this.busy) return this.busy.id === id ? this.busy.p : this.busy.p.catch(() => 0).then(() => this.open(id, now)); if (this.here) this.shut(); const job = { id }; this.busy = job; job.p = this.make(SITES.find((s) => s.id === id), now).finally(() => { this.busy = null; }); return job.p;
   }
   async make(s, now) {
-    const w = this.w, low = w.low || w.slow, H0 = w.land.heightAt, wait = now ? () => 0 : () => new Promise((r) => requestAnimationFrame(r)), M = await CODE[`./${s.id}.js`](), { area, far = [] } = M.place, g = await M.build({ low, H: (x, z) => H0(x, z), wait });
+    const w = this.w, low = w.low || w.slow, H0 = w.land.heightAt, wait = now ? () => 0 : () => new Promise((r) => w.dark ? setTimeout(r) : requestAnimationFrame(r)), M = await CODE[`./${s.id}.js`](), { area, far = [] } = M.place, g = await M.build({ low, H: (x, z) => H0(x, z), wait });
     // the ground it takes over, as a picture: 1 inside
     let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const [x, z] of area) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); } x0 -= 2; z0 -= 2; x1 += 2; z1 += 2; const n = 512, cx = new OffscreenCanvas(n, n).getContext('2d', { willReadFrequently: true }), sx = n / (x1 - x0), sz = n / (z1 - z0); cx.fillStyle = '#fff'; cx.beginPath(); for (const [x, z] of area) cx.lineTo((x - x0) * sx, (z - z0) * sz); cx.fill(); const px = cx.getImageData(0, 0, n, n).data, d = new Uint8Array(n * n); for (let i = 0; i < d.length; i++) d[i] = px[i * 4 + 3];
     const cut = new THREE.DataTexture(d, n, n, THREE.RedFormat); cut.unpackAlignment = 1; cut.magFilter = cut.minFilter = THREE.LinearFilter; cut.needsUpdate = true;
