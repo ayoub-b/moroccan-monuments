@@ -1,6 +1,6 @@
 Reference photographs of Chellah, the Kasbah of the Udayas and Bab Rouah: a list only, the pictures are not in this repository.
 All 1,158 are on Wikimedia Commons. The page of a picture is https://commons.wikimedia.org/wiki/File:<name>
-They were looked at while building; none of them is used in the scene. Under each "# author, licence (how many)" come the file names.
+Collected as references for building; none of the pictures themselves is part of the scene. Under each "# author, licence (how many)" come the file names.
 
 == chellah, 545 photos ==
 # Ideophagous, CC BY-SA 4.0 (196)
