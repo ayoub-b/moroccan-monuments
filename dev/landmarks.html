@@ -2,6 +2,7 @@
 <style>html,body{margin:0;height:100%;overflow:hidden;background:#9bc}canvas{display:block;width:100vw;height:100vh}</style><canvas></canvas>
 <!-- ?cam=x,y,z&to=x,y,z&fov=&time=morning|golden|dusk|night&t=seconds&nocity&nolm&nopost&map=x0,x1,z0,z1&bench -->
 <script type="module">
+import { bytes } from '../src/core/data.js';
 import * as THREE from 'three';
 import { CSM } from 'three/addons/csm/CSM.js';
 import { U, makeNoise, setCSM, light, bakeLamps } from '/src/core/shade.js';
@@ -11,7 +12,7 @@ const r = new THREE.WebGLRenderer({ canvas: document.querySelector('canvas'), pr
 const scene = new THREE.Scene(); let cam = new THREE.PerspectiveCamera(num('fov', 55), W / H, .3, 16000); makeNoise(); cam.position.copy(v3('cam', '0,46,0')); cam.lookAt(v3('to', '440,-20,-220')); cam.updateMatrixWorld();
 const csm = new CSM({ camera: cam, parent: scene, cascades: 3, mode: 'custom', maxFar: 900, shadowMapSize: 2048, lightDirection: new THREE.Vector3(-1, -1, -1).normalize(), lightIntensity: 1, lightNear: 1, lightFar: 1500, lightMargin: 420, customSplitsCallback: (n, near, far, out) => { out.push(26 / far, 150 / far, 1); } }); csm.fade = true; setCSM(csm); csm.lights.forEach((l, i) => { l.shadow.normalBias = [.012, .045, .3][i]; l.shadow.bias = [-.00012, -.00012, -.0003][i]; l.shadow.camera.userData.k = i; });
 const sky = new Sky(r); scene.add(sky.dome); bakeLamps([]);
-const [near, far, cb, special, D] = await Promise.all([bin('near.bin'), bin('far.bin'), bin('city.bin'), json('special.json'), json('landmarks.json')]);
+const [near, far, cb, special, D] = await Promise.all([bytes('near.json'), bytes('far.json'), bytes('city.json'), json('special.json'), json('landmarks.json')]);
 const land = ground(near, far, special); scene.add(land); if (!q.has('nocity')) scene.add(city(q.has('raw') ? cb : trimCity(cb, D), special, land));
 { const t = new THREE.Mesh(new THREE.BoxGeometry(16, 44, 16), new THREE.MeshStandardMaterial({ color: 0xc09a6a })); t.position.y = 22; if (!q.has('notower')) scene.add(t); }
 const t0 = performance.now(), L = landmarks(D, land), build = Math.round(performance.now() - t0); if (!q.has('nolm')) scene.add(L); if (q.has('nocast')) L.traverse((o) => { o.castShadow = false; });

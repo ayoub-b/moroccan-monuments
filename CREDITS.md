@@ -4,6 +4,7 @@
 |---|---|---|
 | Pillars, walls, paths, buildings, roads, water | © OpenStreetMap contributors, partly through Overture Maps Foundation | ODbL 1.0; the derived files in `public/data/` stay under ODbL |
 | Bridges, city walls, gates, minarets, moorings, tram line | Overture Maps Foundation 2026-12-16 / © OpenStreetMap contributors | ODbL 1.0 |
+| Visitors and royal guards | Modelled for this project; uniforms simplified from photographs that were looked at, not reproduced | this project |
 | Street lamps | Placed by rule along the mapped roads, not surveyed | this project |
 | Building outlines and heights | Overture Maps Foundation | ODbL 1.0 |
 | Terrain | Copernicus DEM GLO-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA | Copernicus free and open licence |
