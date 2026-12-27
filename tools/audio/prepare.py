@@ -17,6 +17,15 @@ def cut(name, take, *windows):
     family = index.setdefault(name, [])
     for start, end in windows:
         y = mono[round(start*rate):round(end*rate)].copy()
+        if name not in ("purr","voices","whisper","jet","river","surf","road","roll","leaves","tea"):
+            frame = rate//100
+            energy = np.mean(y[:len(y)//frame*frame].reshape(-1,frame)**2,axis=1)
+            active = np.where(energy > energy.max()*.016)[0]
+            first = max(0,(active[0]-3)*frame)
+            end = min(end,start+(active[-1]+9)*frame/rate)
+            y = y[first:round((end-start)*rate)]
+            start = round(start+first/rate,3)
+            end = round(end,3)
         t = np.arange(len(y))/rate
         y *= np.clip(np.minimum(t/.006,(t[-1]-t)/min(.18,end*.05,len(y)/rate*.18)),0,1)
         # Match the most active 100 ms, preserving headroom on sharp transients.

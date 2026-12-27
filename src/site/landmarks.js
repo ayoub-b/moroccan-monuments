@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { ferry, service } from './crossings.js';
 import { Mesher, rand, hash, noise3 } from '../core/geo.js';
 import { mat, castIn } from '../core/shade.js';
 import { rgb } from './stone.js'; import { CEMETERY } from './land.js';
@@ -151,12 +152,49 @@ export function landmarks(D, land) {
   const cross = D.cross.map((q, i) => { const [a, b] = ringOf(q); return { a, b, l: Math.hypot(b[0] - a[0], b[1] - a[1]), p: i * 41 }; }), TP = []; { let s = 0; for (let i = 0; i < D.tram.length; i += 3) { const p = [D.tram[i] / 10, D.tram[i + 2] / 10, D.tram[i + 1] / 10, 0]; if (TP.length) s += Math.hypot(p[0] - TP[TP.length - 1][0], p[2] - TP[TP.length - 1][2]); p[3] = s; TP.push(p); } }
   const TL = TP[TP.length - 1][3], t = new M4(), A = [0, 0, 0], B = [0, 0, 0], X = new V3(), Y = new V3(), Z = new V3(); let time = 20, ti = 1;
   const along = (s, o) => { s = Math.min(TL - .01, Math.max(.01, s)); while (TP[ti][3] < s) ti++; while (ti > 1 && TP[ti - 1][3] > s) ti--; const a = TP[ti - 1], b = TP[ti], k = (s - a[3]) / (b[3] - a[3]); for (let i = 0; i < 3; i++) o[i] = a[i] + (b[i] - a[i]) * k; };
-  const TRIP = (TL - 66) / 9.5 + 8, STOP = 24, ease = (u) => { const k = .06; return u < k ? u * u / (2 * k * (1 - k)) : u > 1 - k ? 1 - (1 - u) ** 2 / (2 * k * (1 - k)) : (u - k / 2) / (1 - k); };
-  const heard = Array.from({ length: 5 }, () => [0, 0, 0]); land.places = Object.assign(land.places || {}, { tram: heard });
+  const ferries = cross.slice(0,2).map((_,index)=>({index})), motion = {};
+  const oars = inst(oarMesh(),[],0,()=>1,4,'working oars');
+  const rowers = inst(crewMesh(true),[],0,()=>1,2,'rowers');
+  const ferryTurn = new M4(), pivot = new M4(), tilt = new M4();
+  const drops = [null,null];
+  // Paint the wake with the same rings that follow a paw in water.
+  const ripple = (x,y,z,r) => land.places.ripple?.(x,y,z,r);
+  const heard = Array.from({ length: 5 }, () => [0, 0, 0]); land.places = Object.assign(land.places || {}, { tram: heard, motion, ferries, bridge: decks.filter(d=>d.n).flatMap(d=>d.P.map(p=>[p.x,p.y,p.z])) });
   g.tick = (dt, cam) => {
-    if (cam) g.palms?.(cam); time += dt; const cyc = (time / (TRIP + STOP)) % 2, u = Math.min(1, (cyc % 1) * (TRIP + STOP) / TRIP), f = ease(u), s0 = 1 + (TL - 67) * (cyc < 1 ? f : 1 - f);
+    if (cam) g.palms?.(cam);
+    time += dt;
+    Object.assign(motion,service(time,TL-67,9.5,24));
+    const s0 = 1 + (TL-67)*motion.progress;
     for (let i = 0; i < 10; i++) { const a = s0 + i * 6.5 + (i > 4 ? .8 : 0); along(a, A); along(a + 6.4, B); X.set(B[0] - A[0], B[1] - A[1], B[2] - A[2]).normalize(); Z.crossVectors(X, Y.set(0, 1, 0)).normalize(); Y.crossVectors(Z, X); t.makeBasis(X, Y, Z).setPosition((A[0] + B[0]) / 2, (A[1] + B[1]) / 2 + .05, (A[2] + B[2]) / 2); const j = i % 5, u = i > 4 ? 1 : 0; if (j === 0) t.multiply(FLIP); if (j === 0 || j === 4) cabs.setMatrixAt(u * 2 + (j ? 1 : 0), t); else tram.setMatrixAt(u * 3 + j - 1, t); }
-    for (let i = 0; i < 2; i++) { const c = cross[i], T = c.l / .85 + 14, w = ((time + c.p) / T) % 2, k = Math.min(1, (w % 1) * T / (T - 14)), e = ease(k), q = w < 1 ? e : 1 - e, dir = w < 1 ? 1 : -1, x = lerp(c.a[0], c.b[0], q), z = lerp(c.a[1], c.b[1], q), h = Math.atan2(-(c.b[1] - c.a[1]) * dir, (c.b[0] - c.a[0]) * dir); t.makeRotationY(h).setPosition(x, SEA + .06, z); row.setMatrixAt(D.boats.length + i, t); crew.setMatrixAt(i, t); }
+    for (const boat of ferries) {
+      const i = boat.index, last = boat.stroke;
+      Object.assign(boat,ferry(cross[i],time,i));
+      const {x,y,z,yaw,cycle,effort,sweep,dip} = boat;
+      t.makeRotationY(yaw).setPosition(x,y,z);
+      row.setMatrixAt(D.boats.length+i,t);
+      crew.setMatrixAt(i,t);
+      ferryTurn.copy(t).multiply(pivot.makeTranslation(-.2,.33,0))
+        .multiply(tilt.makeRotationZ(-.26*Math.cos(cycle)*effort));
+      rowers.setMatrixAt(i,ferryTurn);
+      const near = cam && cam.position.distanceToSquared(X.set(x,y,z)) < 120**2;
+      for (let j=0;j<2;j++) {
+        const sign = j ? 1 : -1;
+        ferryTurn.copy(t).multiply(pivot.makeTranslation(0,.54,sign*.77))
+          .multiply(tilt.makeRotationY(sign*(Math.PI/2+sweep)))
+          .multiply(tilt.makeRotationZ(dip));
+        oars.setMatrixAt(i*2+j,ferryTurn);
+        if (near && boat.moving && last !== boat.stroke) {
+          X.set(-1.95,0,0).applyMatrix4(ferryTurn);
+          ripple(X.x,SEA,X.z,.62);
+        }
+      }
+      if (near && boat.moving && time >= (drops[i] || 0)) {
+        drops[i]=time+.82;
+        X.set(-2.31,0,0).applyMatrix4(t);
+        ripple(X.x,SEA,X.z,1.22);
+      }
+    }
+    oars.instanceMatrix.needsUpdate = rowers.instanceMatrix.needsUpdate = true;
     for (let i = 0; i < 5; i++) along(s0 + 4 + i * 14.5, heard[i]);   // where the tram is, for the ear
     tram.instanceMatrix.needsUpdate = cabs.instanceMatrix.needsUpdate = row.instanceMatrix.needsUpdate = crew.instanceMatrix.needsUpdate = true;
   }; g.tick(0);
@@ -429,7 +467,31 @@ function hull(M, S, c, trim, inside, floor) {
 }
 function rowboat() { const M = new Mesher(); hull(M, [[-2.5, .52, -.10, .52], [-1.3, .80, -.20, .46], [.3, .86, -.22, .47], [1.6, .62, -.18, .58], [2.75, .02, .10, .80]], HULL, TRIM, PLANK, .02); code(M, PLANK); for (const x of [-1.5, .4]) M.box(x - .14, .30, -.66, x + .14, .35, .66, 'bew'); code(M, CLOTH); M.at(new M4().makeRotationY(.12).setPosition(-.2, .44, .3)); M.box(-1.9, -.03, -.03, 1.6, .03, .03, 'bew'); M.at(new M4().makeRotationY(-.10).setPosition(-.2, .44, -.3)); M.box(-1.9, -.03, -.03, 1.6, .03, .03, 'bew'); M.at(null); return M; }
 function yacht() { const M = new Mesher(); hull(M, [[-4.6, 1.15, -.1, 1.0], [-2.2, 1.55, -.3, .98], [1, 1.45, -.3, 1.08], [3.4, .75, -.2, 1.2], [5.1, .03, .3, 1.32]], GRP, COVER, -1); code(M, GRP); const S = [[-4.6, 1.15, 1], [-2.2, 1.55, .98], [1, 1.45, 1.08], [3.4, .75, 1.2], [5.1, .03, 1.32]]; for (let i = 0; i < 4; i++) { const [a, b, y] = S[i], [c, d, z] = S[i + 1]; M.quad([a, y, b], [c, z, d], [c, z, -d], [a, y, -b]); } M.box(-1.7, 1, -.85, 2.0, 1.55, .85, 'b'); code(M, GLASS); M.box(-1.2, 1.18, -.87, 1.7, 1.42, .87, 'tbew'); code(M, PLANK); M.box(-4.0, .99, -.7, -1.9, 1.05, .7, 'b'); code(M, MAST); M.box(.75, 1.4, -.07, .89, 13.2, .07, 'b'); M.box(.8, 8.6, -.8, .84, 8.66, .8, ''); code(M, COVER); M.box(-3.6, 2.35, -.13, .8, 2.68, .13, ''); code(M, MAST); for (const [a, b] of [[[5.0, 1.3, 0], [.85, 12.8, 0]], [[-4.5, 1.0, 0], [.8, 13, 0]]]) { M.quad([a[0], a[1], .02], [b[0], b[1], .02], [b[0] + .05, b[1], .02], [a[0] + .05, a[1], .02]); M.quad([b[0], b[1], -.02], [a[0], a[1], -.02], [a[0] + .05, a[1], -.02], [b[0] + .05, b[1], -.02]); } return M; }
-function crewMesh() { const M = new Mesher(), man = (x, z, c, s = 1) => { code(M, c); M.at(new M4().makeTranslation(x, .33, z)); M.lathe([[.18, 0], [.22, .28 * s], [.17, .55 * s], [.05, .62 * s]], 6); code(M, SKIN); M.at(new M4().makeTranslation(x, .33 + .74 * s, z)); M.lathe([[.01, -.13], [.10, 0], [.01, .13]], 6); }; man(-.2, 0, CLOTH, 1.1); man(-1.5, .3, HULL2); man(-1.5, -.3, TRIM); man(1.1, .1, TROOF); M.at(null); code(M, PLANK); for (const s of [-1, 1]) { M.at(new M4().makeRotationY(s * 1.35).setPosition(0, .55, s * .8)); M.box(-1.8, -.03, -.03, .5, .03, .03, ''); } M.at(null); return M; }
+function crewMesh(rower = false) { const M = new Mesher(), man = (x, z, c, s = 1) => { code(M, c); M.at(new M4().makeTranslation(x, .33, z)); M.lathe([[.18, 0], [.22, .28 * s], [.17, .55 * s], [.05, .62 * s]], 6); code(M, SKIN); M.at(new M4().makeTranslation(x, .33 + .74 * s, z)); M.lathe([[.01, -.13], [.10, 0], [.01, .13]], 6); };
+  if (rower) {
+    man(0,0,CLOTH,1.1); M.at(null);
+    // The torso is pivoted at the seat by the instance transform.
+    for (let i=1;i<M.p.length;i+=3) M.p[i]-=.33;
+    M.at(null);
+    for (const s of [-1,1]) {
+      code(M,CLOTH); M.at(new M4().makeRotationZ(-.54).setPosition(0,.51,s*.19));
+      M.box(-.07,-.055,-.055,.43,.055,.055);
+      code(M,SKIN); M.box(.41,-.04,-.04,.57,.04,.04);
+    }
+  } else {
+    man(-1.5,.3,HULL2); man(-1.5,-.3,TRIM); man(1.1,.1,TROOF);
+  }
+  M.at(null); return M;
+}
+function oarMesh() {
+  const M = new Mesher();
+  code(M,PLANK);
+  M.box(-1.72,-.029,-.029,.54,.029,.029);
+  M.box(-2.24,-.092,-.024,-1.62,.092,.024);
+  code(M,TRIM);
+  M.box(-2.19,-.095,-.027,-2.10,.095,.027);
+  return M;
+}
 // one 6.4 m section of a tram: white body over a dark floor, a band of dark glass, a thin red line. With nose, the forward end narrows and rakes back round the windscreen
 function tramMesh(nose = 0) {
   const M = new Mesher(), ROW = [[.16, 1.16, TDARK], [.36, 1.20, TRED], [.52, 1.32, TRED], [1.18, 1.335, TACC], [1.25, 1.335, TGLASS], [2.46, 1.29, TRED], [2.86, 1.20, TRED], [3.12, .92, TROOF], [3.20, 0, -1]], ts = nose ? [0, .18, .4, .62, .82, .95, 1] : [], tip = (y) => (y < .95 ? 3.42 - (.95 - y) ** 2 * .35 : 3.42 - 1.25 * ((y - .95) / 2.25) ** 1.25), X0 = 1.25;
@@ -437,5 +499,18 @@ function tramMesh(nose = 0) {
   for (const s of [1, -1]) for (let r = 0; r + 1 < ROW.length; r++) for (let i = 0; i + 1 < n; i++) { const c = ROW[r][2], g = nose && i > 2 && r === 5; code(M, g ? TGLASS : c); const a = pt(r, i), b = pt(r, i + 1), e = pt(r + 1, i + 1), f = pt(r + 1, i), m = (p) => [p[0], p[1], p[2] * s]; if (a[0] === b[0]) continue; s > 0 ? M.quad(a, b, e, f) : M.quad(m(b), m(a), m(f), m(e)); }
   if (nose) for (let r = 0; r + 1 < ROW.length; r++) { const a = pt(r, n - 1), b = pt(r + 1, n - 1); code(M, r === 5 ? TGLASS : ROW[r][2] === TROOF ? TRED : ROW[r][2]); M.quad([a[0], a[1], a[2]], [a[0], a[1], -a[2]], [b[0], b[1], -b[2]], [b[0], b[1], b[2]]); }
   code(M, TDARK); M.quad([3.15, .16, -1.1], [3.15, .16, 1.1], [3.15, 3.0, .9], [3.15, 3.0, -.9]); M.quad([-3.15, .16, 1.1], [-3.15, .16, -1.1], [-3.15, 3.0, -.9], [-3.15, 3.0, .9]); if (nose) M.i.length -= 12, M.quad([-3.15, .16, 1.1], [-3.15, .16, -1.1], [-3.15, 3.0, -.9], [-3.15, 3.0, .9]);
-  code(M, TRED); for (const x of nose ? [-2.6, -.55, .95] : [-2.75, -.95, .95, 2.75]) M.box(x - .07, 1.25, -1.345, x + .07, 2.46, 1.345, 'tbew'); code(M, TDARK); for (const x of nose ? [-1.55] : [0]) M.box(x - .02, .42, -1.345, x + .02, 1.2, 1.345, 'tbew'); code(M, TROOF); M.box(-2.3, 3.12, -.82, nose ? 1.0 : 2.3, 3.44, .82, 'b'); if (nose) { code(M, LAMP); for (const s of [-1, 1]) M.box(3.30, .74, s > 0 ? .34 : -.60, 3.44, .86, s > 0 ? .60 : -.34, 'w'); } return M;
+  code(M, TRED); for (const x of nose ? [-2.6, -.55, .95] : [-2.75, -.95, .95, 2.75]) M.box(x - .07, 1.25, -1.345, x + .07, 2.46, 1.345, 'tbew'); code(M, TDARK); for (const x of nose ? [-1.55] : [0]) M.box(x - .02, .42, -1.345, x + .02, 1.2, 1.345, 'tbew'); code(M, TROOF); M.box(-2.3, 3.12, -.82, nose ? 1.0 : 2.3, 3.44, .82, 'b'); if (nose) { code(M, LAMP); for (const s of [-1, 1]) M.box(3.30, .74, s > 0 ? .34 : -.60, 3.44, .86, s > 0 ? .60 : -.34, 'w'); }
+  // Rubber vestibules, door rails and a thin illuminated destination panel.
+  code(M,TDARK); M.box(-3.24,.31,-1.14,-3.14,2.95,1.14);
+  for (const s of [-1,1]) {
+    const door = nose ? -1.55 : 0;
+    code(M,TDARK);
+    for (const edge of [-.54,.54]) M.box(door+edge-.018,.45,s*1.342-.016,door+edge+.018,2.39,s*1.342+.016);
+    code(M,TACC); M.box(door-.57,.38,s*1.333-.032,door+.57,.43,s*1.333+.032);
+    for (const axle of [-1.97,1.97]) {
+      code(M,TDARK); M.box(axle-.34,.034,s*1.02-.10,axle+.34,.33,s*1.02+.10);
+    }
+  }
+  if (nose) { code(M,LAMP); M.box(2.54,2.64,-.51,2.73,2.76,.51); }
+  return M;
 }

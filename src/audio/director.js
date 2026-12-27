@@ -44,7 +44,7 @@ export class Director {
     this.phase = .10;
     const env = environment(this.time,w?.hourNow ?? 8,night);
     s.environment = env;
-    const room = zone(P,ear,s.places?.tram);
+    const room = zone(P,ear,s.places?.bridge);
     const indoors = room === 'hall';
     const guests = w?.guests !== false;
     if (!guests) for (const v of m.active) if (v.group === 'people') m.stop(v);

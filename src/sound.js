@@ -45,7 +45,7 @@ export class Sound {
   town(dt, c, indoors, night) {
     const p = this.places, t = this.x.currentTime; if (!p) return; const near = (l) => { let d = 1e9; for (const q of (typeof l === 'function' ? l() : l) || []) d = Math.min(d, Math.hypot(q[0] - c.x, q[1] - c.y, q[2] - c.z)); return d; };
     if (!indoors && (this.look = (this.look || 0) - dt) < 0) { this.look = .2; const a = near(p.cars), b = near(p.tram); this.tyre.G.gain.setTargetAtTime(.16 / (1 + (a / 7) ** 2), t, .3); this.rail.G.gain.setTargetAtTime(.17 * clamp((p.motion?.speed ?? 9.5)/9.5) / (1 + (b / 12) ** 2), t, .4); }
-    if (indoors || !p.cafe || this.world?.guests === false || this.mix.slots.has('voices')) return; const q = { x: p.cafe[0], y: p.cafe[1] + 1, z: p.cafe[2] }, { d, pan } = this.from(q), g = (night > .5 ? .6 : 1) / (1 + (d / 7) ** 2); if (g < .02) return;
+    if (indoors || !p.cafe || this.world?.guests === false || this.mix.sounding('voices')) return; const q = { x: p.cafe[0], y: p.cafe[1] + 1, z: p.cafe[2] }, { d, pan } = this.from(q), g = (night > .5 ? .6 : 1) / (1 + (d / 7) ** 2); if (g < .02) return;
     this.talk ||= Array.from({ length: 4 }, (_, i) => ({ t: Math.random() * 2, f: [104, 128, 176, 205][i], n: 0, s: (i - 1.5) * .22 }));
     for (const v of this.talk) { if ((v.t -= dt) > 0) continue; if (v.n <= 0) { v.n = 3 + (Math.random() * 9 | 0); v.t = .6 + Math.random() * 2.6; v.m = .9 + .25 * Math.random(); continue; } v.n--; const l = .07 + .10 * Math.random(); v.t = l + .03 + .05 * Math.random(); const x = this.x, a = t + .01, o = x.createOscillator(), F = x.createBiquadFilter(), H = x.createBiquadFilter(), G = x.createGain(), w = this.side(Math.max(-1, Math.min(1, pan + v.s)), 1, 'people'); o.type = 'sawtooth'; const f = v.f * v.m * (.9 + .22 * Math.random()); o.frequency.setValueAtTime(f, a); o.frequency.linearRampToValueAtTime(f * (.88 + .16 * Math.random()), a + l); F.type = 'bandpass'; F.frequency.value = 360 + 520 * Math.random(); F.Q.value = 2.4; H.type = 'lowpass'; H.frequency.value = 1300; G.gain.setValueAtTime(0, a); G.gain.linearRampToValueAtTime(.085 * g, a + l * .3); G.gain.linearRampToValueAtTime(0, a + l); o.connect(F).connect(H).connect(G).connect(w); o.start(a); o.stop(a + l + .02); }
     if ((this.cup = (this.cup ?? 1) - dt) < 0) { this.cup = 1.4 + Math.random() * 6; const x = this.x, w = this.side(pan + (Math.random() - .5) * .3, 2, 'people'), f = 2700 + 1500 * Math.random(); for (const [k, m] of [[1, .05], [2.41, .022]]) { const o = x.createOscillator(), G = x.createGain(); o.frequency.value = f * k; G.gain.setValueAtTime(0, t); G.gain.linearRampToValueAtTime(m * g, t + .003); G.gain.exponentialRampToValueAtTime(.00005, t + .16); o.connect(G).connect(w); o.start(t); o.stop(t + .2); } }
@@ -151,9 +151,9 @@ export class Sound {
     s(this.city.G.gain,.16*this.environment.traffic*Math.max(.25,1-Math.max(0,y)/260));
     let g = 0;
     for (const b of this.basins) g = Math.max(g,b.g/(1+(this.from(b).d/Math.max(.1,b.r))**2));
-    s(this.fount.G.gain,g*(this.mix.slots.has('fountain') ? .28 : 1));
+    s(this.fount.G.gain,g*(this.mix.sounding('fountain') ? .28 : 1));
     s(this.sea.G.gain,Math.min(.20,40/(40+Math.max(0,700+c.z*.7+c.x*.5))));
-    const room = zone(P,c,this.places?.tram), indoors = room === 'hall';
+    const room = zone(P,c,this.places?.bridge), indoors = room === 'hall';
     const [wet,delay] = {open:[.028,.018],hall:[.55,.034],court:[.2,.059],pavilion:[.12,.021],bridge:[.28,.092]}[room];
     if (room !== this.lastRoom) {
       this.lastRoom = room;

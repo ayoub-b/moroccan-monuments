@@ -104,6 +104,11 @@ export class Mixer {
       length: between(4.5,8.5), fade: kind === 'roll' ? .4 : .85 });
     slot.next = v ? v.end - v.fade : t + .22;
   }
+  sounding(key) {
+    const slot = this.slots.get(key);
+    if (slot) for (const v of this.active) if (v.slot === slot && !v.stopped) return true;
+    return false;
+  }
   sweep() {
     for (const [k,s] of this.slots) {
       if (!s.used) {

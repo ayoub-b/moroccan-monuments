@@ -41,10 +41,10 @@ export function* sources(basins, ears = []) {
   for (const p of ears) if (p.kind !== 'fountain' || !basins.includes(p)) yield p;
 }
 
-export function zone(player, eye, train) {
+export function zone(player, eye, bridge) {
   if (player.hall?.(eye)) return 'hall';
   if (eye.x > -34 && eye.x < 38.6 && eye.z > 22.2 && eye.z < 47.6 && eye.y < 0) return 'court';
   if (Math.abs(eye.x + 44.9) < 12 && Math.abs(eye.z - 202) < 12 && eye.y < 11) return 'pavilion';
-  if (eye.y < -15 && train?.some(([x,y,z]) => y > eye.y + 2 && Math.hypot(x-eye.x,z-eye.z) < 9)) return 'bridge';
+  if (eye.y < -15 && bridge?.some(([x,y,z]) => y > eye.y + 2 && Math.hypot(x-eye.x,z-eye.z) < 9)) return 'bridge';
   return 'open';
 }
