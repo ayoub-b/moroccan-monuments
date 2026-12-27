@@ -33,7 +33,7 @@ op = gaussian_filter(grey_opening(gaussian_filter(dem, .5), 7), 1.6)
 wf = mask(wat, 10000, 1000, 4)
 far = op - BASE; sea = -BASE
 far = np.where(wf > .5, sea - 2.5, np.maximum(far, sea + 1.2)); np.save('data/raw/wf.npy', wf)
-(far * 10).round().astype('<i2').tofile('public/data/far.bin')
+(far * 10).round().astype('<i2').tofile('data/raw/far.bin')
 n, half = 512, 512
 s = (np.arange(n) + .5) * 2 - half; uu, vv = np.meshgrid(s, -s)
 h = map_coordinates(op, [(10000 - vv) / 20 - .5, (uu + 10000) / 20 - .5], order=1) - BASE
@@ -46,7 +46,7 @@ h = blend(h, -118, 78, 8.5, 60, -6 - np.clip((vv - 40) / 22, 0, 1) * .6, 2.2)
 h = blend(h, -73, 77.5, -224, 7, 0, 3.0); 
 bank = distance_transform_edt(m < .5) * 2
 h = np.where(m > .5, sea - 2.5, np.maximum(h, sea + 1.4)); h = np.where((m <= .5) & (bank < 5), np.minimum(h, sea + 1.4 + bank * .3), h)
-(h * 100).clip(-32000, 32000).round().astype('<i2').tofile('public/data/near.bin'); np.save('data/raw/near.npy', h)
+(h * 100).clip(-32000, 32000).round().astype('<i2').tofile('data/raw/near.bin'); np.save('data/raw/near.npy', h)
 # ---- pictures
 def noise(n, sc, amp):
     a = gaussian_filter(rng.standard_normal((n, n)).astype('f4'), sc, mode='wrap'); return a / a.std() * amp

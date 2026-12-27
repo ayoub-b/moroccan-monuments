@@ -385,9 +385,9 @@ export class Stork {
     T[S.fold] = st * (1 - max(T[S.flap], T[S.brake]));                 // a standing stork may still open its wings
     for (let i = 0; i < T.length; i++) {                                // critically damped, no overshoot
       if (this.fresh) { v[i] = T[i]; this.vel[i] = 0; continue; }
-      const o = 2 / EASE[i], e = exp(-o * dt), c = v[i] - T[i], q = (this.vel[i] + o * c) * dt; this.vel[i] = (this.vel[i] - o * q) * e; v[i] = T[i] + (c + q) * e;
+      const o = 2 / (i === S.fold && T[i] < v[i] ? .18 : EASE[i]), e = exp(-o * dt), c = v[i] - T[i], q = (this.vel[i] + o * c) * dt; this.vel[i] = (this.vel[i] - o * q) * e; v[i] = T[i] + (c + q) * e;
     }
-    this.fresh = false; this.time += dt; this.beat += dt * TAU * (1.75 + .3 * v[S.flap]); this.stride += dt * (.45 + .35 * v[S.walk]) * smooth(0, .06, v[S.walk]); this.rattle += dt * TAU * 9.5;
+    this.boost = (this.boost || 0) + ((pose.up ? 1 : 0) - (this.boost || 0)) * (1 - exp(-3 * dt)); this.fresh = false; this.time += dt; this.beat += dt * TAU * (2.45 + .35 * v[S.flap] + (pose?.up ? .45 : 0)); this.stride += dt * (.45 + .35 * v[S.walk]) * smooth(0, .06, v[S.walk]); this.rattle += dt * TAU * 9.5;
     const t = this.time, fly = 1 - v[S.stand], A = v[S.flap], up = max(0, cos(this.beat));
     this.pitchA = D * (STANCE * v[S.stand] + fly * (20 * v[S.brake] + 4 * v[S.pitch] + A * 1.5 * cos(this.beat)) - 8 * v[S.clat] + v[S.stand] * .5 * sin(t * 1.3));
     this.lift = fly * A * -.022 * sin(this.beat - .35) + v[S.stand] * v[S.walk] * .007 * cos(this.stride * TAU * 2);
@@ -459,7 +459,7 @@ export class Stork {
     const sb = sin(B), lag = sin(B - .55), up = smooth(-.1, 1, cos(B - .15)), down = smooth(-.1, 1, -cos(B - .25)), fix = sin(t * .83 + w * 2.1) * .6 + sin(t * 1.9 + w) * .4;
     const flex = clamp(A * .40 * up + max(0, -pi) * .22 * (1 - A) + max(0, bk) * .06 * (1 - A), 0, .5) * fly, p = max(smooth(0, .92, F), flex), wrap = smooth(.42, .98, F);
     // elevation of humerus, forearm and hand; twist, nose up positive
-    const e1 = D * (fly * (3.5 + 1.0 * fix - 3 * bk + A * (7 + 38 * sb) + br * (30 + 6 * sin(t * 3.1))) + 10 * sin(F * PI)), e2 = e1 + D * fly * (-4 + A * (3 * down - 16 * up + 5 * lag) + br * 4), e3 = e2 + D * fly * (-1 + 1.2 * fix + A * (9 * down - 27 * up) - br * 10);
+    const e1 = D * (fly * (3.5 + 1.0 * fix - 3 * bk + A * (7 + (26 + 12 * (this.boost || 0)) * sb) + br * (30 + 6 * sin(t * 3.1))) + 10 * sin(F * PI)), e2 = e1 + D * fly * (-4 + A * (3 * down - 16 * up + 5 * lag) + br * 4), e3 = e2 + D * fly * (-1 + 1.2 * fix + A * (9 * down - 27 * up) - br * 10);
     const tw1 = D * fly * (3 + 2 * pi + A * (-5 * down + 9 * up) + 30 * br - 2 * bk), tw2 = D * fly * (1 + 1.2 * fix + 3 * pi - 6 * bk + A * (-13 * down + 14 * up) + 22 * br);
     // linkage in the plane
     const a1 = D * (lerp(OPEN[0], FOLD[0], p) + br * 3), a2 = D * lerp(OPEN[1], FOLD[1], p), a3 = D * lerp(OPEN[2], FOLD[2], p), L = this.link;

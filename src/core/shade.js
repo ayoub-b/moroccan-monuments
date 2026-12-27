@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { rand } from './geo.js';
 // One place that turns a MeshStandardMaterial into one of ours: world-space procedural surface, baked ao, cascaded shadows, aerial haze.
-export const U = { uNoise: { value: null }, uSky: { value: null }, uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uHaze: { value: 1 / 9000 }, uHazeH: { value: 1 / 900 }, uTime: { value: 0 }, uNight: { value: 0 }, uSkyGain: { value: 1 }, uBird: { value: new THREE.Vector4(0, -999, 0, 0) }, uLamps: { value: null } };
+export const U = { uNoise: { value: null }, uSky: { value: null }, uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uHaze: { value: 1 / 7000 }, uHazeH: { value: 1 / 900 }, uTime: { value: 0 }, uNight: { value: 0 }, uSkyGain: { value: 1 }, uBird: { value: new THREE.Vector4(0, -999, 0, 0) }, uLamps: { value: null }, uLamp: { value: 0 } };
 let csm = null; export const setCSM = (c) => { csm = c; };
 export function makeNoise(n = 256) {                    // tiling: r soft clouds, g fine grain, b pits, a streaky blotches
   const r = rand(11), lat = (f) => { const g = Float32Array.from({ length: f * f }, r); return (x, y) => { x *= f; y *= f; const i = Math.floor(x), j = Math.floor(y), s = (t) => t * t * (3 - 2 * t), u = s(x - i), v = s(y - j), h = (a, b) => g[((j + b) % f) * f + (i + a) % f]; return (h(0, 0) * (1 - u) + h(1, 0) * u) * (1 - v) + (h(0, 1) * (1 - u) + h(1, 1) * u) * v; }; };
@@ -12,12 +12,13 @@ export function makeNoise(n = 256) {                    // tiling: r soft clouds
   const t = new THREE.DataTexture(d, n, n); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; U.uNoise.value = t;
 }
 const LIB = /* glsl */`
-uniform sampler2D uNoise, uLamps; uniform float uTime, uNight;
+uniform sampler2D uNoise, uLamps; uniform float uTime, uNight, uLamp;
 varying vec3 vWP; varying vec3 vWN; varying vec2 vM; varying vec2 vSurf;
 // night: floodlights in the ground round a building (centre xz, half size xz), and the street lamps as a baked map
-vec3 wash(vec3 p, vec3 n, vec4 b, float y0, float gap, float I){ vec2 q = p.xz - b.xy, a = abs(q) - b.zw; float o = max(a.x, a.y); if (o > gap || o < -3. || p.y < y0) return vec3(0.); bool ex = a.x > a.y; vec3 L = ex ? vec3(sign(q.x) * (gap - a.x), y0 - p.y, 0.) : vec3(0., y0 - p.y, sign(q.y) * (gap - a.y)); float d = length(L), al = ex ? q.y : q.x, w = ex ? b.w : b.z, k = .78 + .22 * cos(al / w * 9.42) * exp(-(p.y - y0) * .09); return vec3(1., .70, .40) * I * k * max(dot(n, L / d) * .9 + .1, 0.) / (d + 8.); }
+vec3 wash(vec3 p, vec3 n, vec4 b, float y0, float gap, float I){ vec2 q = p.xz - b.xy, a = abs(q) - b.zw; float o = max(a.x, a.y); if (o > gap || o < -3. || p.y < y0) return vec3(0.); bool ex = a.x > a.y; vec3 L = ex ? vec3(sign(q.x) * (gap - a.x), y0 - p.y, 0.) : vec3(0., y0 - p.y, sign(q.y) * (gap - a.y)); float d = length(L), al = ex ? q.y : q.x, w = ex ? b.w : b.z, k = .78 + .22 * cos(al / w * 9.42) * exp(-(p.y - y0) * .09); return vec3(1., .70, .40) * I * k * max(dot(n, L / d) * .9 + .1, 0.) / (d + 4.); }
 vec3 lampsAt(vec3 p, vec3 n){ vec4 l = texture2D(uLamps, vec2((p.x + 128.) / 256., (p.z + 18.) / 256.)); vec3 L = normalize(vec3(l.r * 2. - 1., .55 * (1. - smoothstep(2.6, 4.5, p.y)) + .02, l.g * 2. - 1.)); return vec3(1., .66, .36) * l.b * l.b * .62 * (.22 + .78 * max(dot(n, L), 0.)) * (1. - smoothstep(4., 11., p.y)); }
-vec3 nightLight(vec3 p, vec3 n){ return lampsAt(p, n) + wash(p, n, vec4(0., 0., 8., 8.), .02, 13., 9.) + wash(p, n, vec4(47.3, 200.9, 8.3, 12.4), 3.42, 6., 3.4) * vec3(.95, 1.12, 1.35) + wash(p, n, vec4(-44.9, 202.2, 7.5, 13.), 3.42, 6., 2.6) * vec3(.95, 1.12, 1.35); }
+vec3 spill(vec3 p, vec3 n, vec4 b, float I){ vec2 a = max(abs(p.xz - b.xy) - b.zw, 0.); float d = length(a); return vec3(1., .70, .40) * I * max(n.y, 0.) * exp(-d * .16) * step(abs(p.y), 6.); }
+vec3 nightLight(vec3 p, vec3 n){ return lampsAt(p, n) + spill(p, n, vec4(0., 0., 8., 8.), .13) + wash(p, n, vec4(0., 0., 8., 8.), .02, 11., 7.2) + wash(p, n, vec4(47.3, 200.9, 8.3, 12.4), 3.42, 6., 3.4) * vec3(.95, 1.12, 1.35) + wash(p, n, vec4(-44.9, 202.2, 7.5, 13.), 3.42, 6., 2.6) * vec3(.95, 1.12, 1.35); }
 float h11(float p){ p = fract(p * .1031); p *= p + 33.33; p *= p + p; return fract(p); }
 float h21(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 vec4 nz(vec2 p){ return texture2D(uNoise, p); }
@@ -38,9 +39,9 @@ export function mat(opts, surf = '', lib = '', uniforms = {}) {
       .replace('#include <begin_vertex>', `#include <begin_vertex>\n${m.userData.vpre || ''}`)
       .replace('#include <fog_vertex>', `#include <fog_vertex>\n vec4 wp_ = vec4(transformed, 1.); vec3 wn_ = objectNormal;\n#ifdef USE_INSTANCING\n wp_ = instanceMatrix * wp_; wn_ = mat3(instanceMatrix) * wn_;\n#endif\n vWP = (modelMatrix * wp_).xyz; vWN = normalize(mat3(modelMatrix) * wn_); vM = uv; vSurf = aSurf;\n${m.userData.vpost || ''}`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + LIB + HAZE + lib)
-      .replace('#include <color_fragment>', `#include <color_fragment>\n vec3 alb = diffuseColor.rgb; float rgh = roughness, hgt = 0., metal = metalness, occ = vSurf.x; vec3 glow = vec3(0.); float dist = length(vWP - cameraPosition), px = max(length(dFdx(vWP)), length(dFdy(vWP)));\n{ ${surf} }\n if (uNight > .01) glow += uNight * max(alb, 0.) * occ * nightLight(vWP, normalize(vWN));\n diffuseColor.rgb = max(alb, 0.);`)
+      .replace('#include <color_fragment>', `#include <color_fragment>\n vec3 alb = diffuseColor.rgb; float rgh = roughness, hgt = 0., metal = metalness, occ = vSurf.x; vec3 glow = vec3(0.); float dist = length(vWP - cameraPosition), px = max(length(dFdx(vWP)), length(dFdy(vWP)));\n{ ${surf} }\n if (uLamp > .01) glow += uLamp * max(alb, 0.) * occ * nightLight(vWP, normalize(vWN));\n diffuseColor.rgb = max(alb, 0.);`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(rgh, .04, 1.);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = metal;')
-      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n{ vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition); vec2 dh = vec2(dFdx(hgt), dFdy(hgt)); vec3 r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1); vec3 g = sign(det) * (dh.x * r1 + dh.y * r2); float k = clamp(1.4 - px * 14., 0., 1.); normal = normalize(abs(det) * normal - g * k * faceDirection); }`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n{ vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition); vec2 dh = vec2(dFdx(hgt), dFdy(hgt)); vec3 r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1); vec3 g = sign(det) * (dh.x * r1 + dh.y * r2); float k = clamp(1.4 - px * 14., 0., 1.); g *= min(1., .62 * abs(det) / max(length(g), 1e-9)); normal = normalize(abs(det) * normal - g * k * faceDirection); }`)
       .replace('#include <aomap_fragment>', '#include <aomap_fragment>\n reflectedLight.indirectDiffuse *= occ * mix(vec3(1.), sqrt(max(diffuseColor.rgb, 0.)) + .45, .5 * (1. - occ)); reflectedLight.indirectSpecular *= occ * occ;')
       .replace('#include <opaque_fragment>', 'outgoingLight += glow;\n#include <opaque_fragment>').replace('#include <fog_fragment>', 'gl_FragColor.rgb = haze(gl_FragColor.rgb, vWP);');
   };

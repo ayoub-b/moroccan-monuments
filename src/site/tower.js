@@ -14,7 +14,7 @@ export function engaged(M, x, z, y0, y1, r, ch, seg = 14) {
 }
 export function carve(M, f, HWx = HW, back = true) {      // nested cuts -> front faces at each depth and the sides between them
   const D = f.depths, ao = (d, base) => Math.max(.22, 1 - Math.min(.78, (d - base) * 1.5));
-  f.caps.forEach((ps, k) => { const d = D[k]; for (const p of ps) { let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; const r = p[0]; for (let i = 0; i < r.length; i += 2) { x0 = Math.min(x0, r[i]); x1 = Math.max(x1, r[i]); y0 = Math.min(y0, r[i + 1]); y1 = Math.max(y1, r[i + 1]); } const small = Math.max(x1 - x0, y1 - y0) < 1.5; M.poly(p, -d, d > 1.2 ? .12 : small && d > .13 ? ao(d, 0) : d > .3 ? .86 : 1); } });
+  f.caps.forEach((ps, k) => { const d = D[k]; for (const p of ps) { let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; const r = p[0]; for (let i = 0; i < r.length; i += 2) { x0 = Math.min(x0, r[i]); x1 = Math.max(x1, r[i]); y0 = Math.min(y0, r[i + 1]); y1 = Math.max(y1, r[i + 1]); } const small = Math.max(x1 - x0, y1 - y0) < 1.5; const sd = M.seed; if (d > .05 && d < 1.2 && (small || (y1 > 36 && d < .2 && y0 > 28))) M.seed = 9; M.poly(p, -d, d > 1.2 ? .12 : small && d > .13 ? ao(d, 0) : d > .3 ? .86 : 1); M.seed = sd; } });
   f.rims.forEach((ps, k) => { const a = D[k], b = D[k + 1]; for (const p of ps) for (let i = 0; i < p.length; i++) { const r = p[i]; let per = 0; for (let j = 0; j < r.length; j += 2) { const n = (j + 2) % r.length; per += Math.hypot(r[n] - r[j], r[n + 1] - r[j + 1]); } const t = per < 9 ? 1 : .5; M.rim(r, -a, -b, i === 0, 1 - a * t * .9, 1 - Math.min(.7, b * t * 1.3)); } });
 }
 export function tower(F) {
@@ -36,7 +36,7 @@ export function tower(F) {
   // doors
   WD.box(-.72, .02, 6.95, .72, 3.0, 7.02); for (let i = 0; i < 5; i++) for (let j = 0; j < 9; j++) ZN.box(-.56 + i * .28 - .02, .3 + j * .27, 7.02, -.56 + i * .28 + .02, .34 + j * .27, 7.045);
   // stump of the mosque's north wall, bonded into the west face, and its scar on the east face
-  const stub = (sx, L, H, seed) => { const r = rand(seed); for (let k = 0; k < 9; k++) { const t = k / 9, x0 = HW - .1, x1 = HW + L * (1 - t * .93) + r() * .15, y0 = H * t, y1 = H * (k + 1) / 9 + r() * .12; for (const [z0, z1] of [[-2.6, -1.35], [-1.35, 0]]) { const q = r() * .3, a = sx > 0 ? x0 : -(x1 - q), b = sx > 0 ? x1 - q : -x0; S.box(a, y0 - (k ? .1 : 1.), -z1 + r() * .08, b, y1 + r() * .1, -z0 - r() * .08, 'b'); } } }; S.seed = 3; stub(-1, 3.4, 8.2, 21); stub(1, .55, 3.4, 8);
+  const stub = (sx, L, H, seed) => { const r = rand(seed); for (let k = 0; k < 14; k++) { const y0 = H * k / 14, y1 = H * (k + 1) / 14 + .02, f = k / 14, len = L * (f < .62 ? 1 : f < .74 ? .82 : f < .88 ? .52 : .3); let z = -2.6; while (z < -.02) { const z1 = Math.min(0, z + .5 + r() * .5), x1 = HW + len - r() * .16, X0 = HW - .1; S.box(sx > 0 ? X0 : -x1, y0 - (k ? .02 : 1), -z1 + r() * .03, sx > 0 ? x1 : -X0, y1 + (r() < .2 ? .06 : 0), -z - r() * .03, 'b'); z = z1; } } }; S.seed = 3; stub(-1, 3.1, 7.2, 21); stub(1, .55, 3.4, 8);
   const st = ashlar(); g.add(proxy(-8, -6, -8, 8, TOP, 8)); for (const [M, mt] of [...faces.map((f) => [f, st]), [S, st], [MB, marble()], [ZN, metal([.62, .62, .58], .55, .35)], [DK, dark()], [WD, wood()]]) { if (!M.i.length) continue; const q = new THREE.Mesh(M.geometry(), mt); q.castShadow = q.receiveShadow = true; g.add(castIn(q, 1)); }
   return g;
 }

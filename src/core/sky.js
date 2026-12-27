@@ -38,12 +38,12 @@ export class Sky {
     this.dome.frustumCulled = false; this.dome.renderOrder = 10; this.pm = new THREE.PMREMGenerator(renderer); this.envScene = new THREE.Scene(); this.envDome = new THREE.Mesh(this.dome.geometry, this.dome.material.clone()); const eu = this.envDome.material.uniforms; for (const k in this.dome.material.uniforms) eu[k] = this.dome.material.uniforms[k]; eu.envOnly = { value: 1 }; this.envDome.material.vertexShader = 'varying vec3 d; void main(){ d = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position * 50., 1.); }'; this.envScene.add(this.envDome);
   }
   set(hour, scene) {
-    this.hour = hour; sunAt(hour, this.sun); const y = this.sun.y, night = THREE.MathUtils.smoothstep(-y, .02, .16); U.uNight.value = night; this.bake.uniforms.night.value = night; this.bake.uniforms.bm.value = THREE.MathUtils.lerp(17e-6, 8e-6, THREE.MathUtils.smoothstep(y, .05, .6));
+    this.hour = hour; sunAt(hour, this.sun); const y = this.sun.y, night = THREE.MathUtils.smoothstep(-y, .02, .16); U.uNight.value = night; U.uSkyGain.value = .84 + .16 * night; this.lamp = THREE.MathUtils.smoothstep(-y, -.012, .045); this.bake.uniforms.night.value = night; this.bake.uniforms.bm.value = THREE.MathUtils.lerp(17e-6, 8e-6, THREE.MathUtils.smoothstep(y, .05, .6));
     // colour of the direct sun: extinction along its path
-    const m = 1 / (Math.max(y, 0) + .15 * Math.pow(93.885 - Math.acos(Math.max(-.02, y)) * 57.3, -1.253)), up = THREE.MathUtils.smoothstep(y, -.03, .05); this.light.setRGB(Math.exp(-.052 * m), Math.exp(-.098 * m), Math.exp(-.185 * m)).multiplyScalar(6.6 * up);
+    const m = 1 / (Math.max(y, 0) + .15 * Math.pow(93.885 - Math.acos(Math.max(-.02, y)) * 57.3, -1.253)), up = THREE.MathUtils.smoothstep(y, -.03, .05); this.light.setRGB(Math.exp(-.052 * m), Math.exp(-.098 * m), Math.exp(-.185 * m)).multiplyScalar(9.5 * up);
     U.uSunDir.value.copy(this.sun); this.dir = this.sun.clone(); this.power = this.light.clone();
-    if (night > .02 && y < -.02) { this.dir.copy(this.dome.material.uniforms.moon.value); this.power.setRGB(.10, .125, .19).multiplyScalar(night); }
+    if (night > .02 && y < -.02) { this.dir.copy(this.dome.material.uniforms.moon.value); this.power.setRGB(.055, .072, .115).multiplyScalar(night); }
     const r = this.r, old = r.getRenderTarget(), tm = r.toneMapping; r.toneMapping = THREE.NoToneMapping; r.setRenderTarget(this.rt); r.render(this.qs, this.qc); r.setRenderTarget(old);
-    this.env?.dispose(); this.env = this.pm.fromScene(this.envScene, 0, .1, 100); scene.environment = this.env.texture; scene.environmentIntensity = .62 - .16 * THREE.MathUtils.smoothstep(y, .25, .7) + .2 * night; r.toneMapping = tm;
+    this.env?.dispose(); this.env = this.pm.fromScene(this.envScene, 0, .1, 100); scene.environment = this.env.texture; scene.environmentIntensity = .72 + .5 * this.lamp * (1 - night) - .16 * THREE.MathUtils.smoothstep(y, .25, .7) + .2 * night; r.toneMapping = tm;
   }
 }

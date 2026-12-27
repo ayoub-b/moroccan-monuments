@@ -3,3 +3,4 @@ dist/
 data/raw/
 shots/
 *.log
+__pycache__

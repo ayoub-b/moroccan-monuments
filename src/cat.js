@@ -602,12 +602,12 @@ export class Cat {
     s.speed = damp(s.speed, pose.speed || 0, 9, dt); s.turn = damp(s.turn, pose.turn || 0, 6, dt); s.meow = damp(s.meow, pose.meow || 0, 16, dt); s.slope = damp(s.slope, pose.slope || 0, 8, dt);
     const airWas = s.air; s.air = damp(s.air, pose.air || 0, pose.air > s.air ? 14 : 18, dt); s.vy = damp(s.vy, pose.air ? pose.vy || 0 : 0, 10, dt);
     s.sitT = clamp(s.sitT + clamp((pose.sit || 0) - s.sitT, -dt / 0.75, dt / 0.75)); s.sit = sstep(0, 1, s.sitT);
-    const v = s.speed, moving = sstep(0.03, 0.25, v), trot = sstep(0.95, 1.4, v), run = sstep(2.2, 3.0, v), walk = moving * (1 - trot), air = s.air, sit = s.sit * (1 - moving), idle = (1 - moving) * (1 - air);
+    const v = s.speed, moving = sstep(0.03, 0.25, v), trot = sstep(1.0, 1.15, v), run = sstep(2.2, 3.0, v), walk = moving * (1 - trot), air = s.air, sit = s.sit * (1 - moving), idle = (1 - moving) * (1 - air);
     // Landing: a spring takes the weight.
     if (airWas > 0.5 && s.air <= 0.5) s.squashV -= 0.55; s.squashV += (-240 * s.squash - 20 * s.squashV) * dt; s.squash += s.squashV * dt;
 
     // ── gait clock, driven by distance ──
-    const stride = mix(mix(0.21 + 0.22 * v, 0.35 + 0.15 * v, trot), 0.52 + 0.155 * v, run), duty = mix(mix(0.66, 0.43, trot), 0.25, run), reach = stride * duty * 0.5;
+    const stride = mix(mix(0.27 + 0.30 * v, 0.35 + 0.15 * v, trot), 0.52 + 0.155 * v, run), duty = mix(mix(0.66, 0.43, trot), 0.25, run), reach = stride * duty * 0.5;
     if (moving < 0.02) this.still = true; else if (this.still) { this.still = false; this.phase = 0; }
     this.phase += dist / stride; const ph = this.phase * TAU;
     const lift = mix(mix(0.026, 0.040, trot), 0.065, run), tan = Math.tan(s.slope); let busy = false; for (const l of legs) if (l.u >= 0) busy = true;

@@ -2,12 +2,12 @@
 export class Sound {
   constructor() { this.on = false; this.gain = 1; }
   start() {
-    if (this.x) { this.x.resume(); this.on = true; return; } const x = this.x = new AudioContext(), M = this.m = x.createGain(); M.gain.value = 0; M.gain.linearRampToValueAtTime(.8, x.currentTime + 2.5); const cp = x.createDynamicsCompressor(); M.connect(cp).connect(x.destination); this.on = true;
+    if (this.x) { this.x.resume(); this.on = true; return; } const x = this.x = new AudioContext(), M = this.m = x.createGain(); M.gain.value = 0; if (!this.off) M.gain.setTargetAtTime(.8, x.currentTime, .9); document.addEventListener('visibilitychange', () => (document.hidden ? x.suspend() : x.resume())); const cp = x.createDynamicsCompressor(); M.connect(cp).connect(x.destination); this.on = true;
     const n = x.createBuffer(2, x.sampleRate * 4, x.sampleRate); for (let c = 0; c < 2; c++) { const d = n.getChannelData(c); let b = 0; for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; b = .985 * b + .15 * w; d[i] = b * .55 + w * .12; } } this.noise = n;
     const layer = (type, f, q, g) => { const s = x.createBufferSource(); s.buffer = n; s.loop = true; s.loopStart = Math.random(); const F = x.createBiquadFilter(); F.type = type; F.frequency.value = f; F.Q.value = q; const G = x.createGain(); G.gain.value = g; s.connect(F).connect(G).connect(M); s.start(); return { F, G }; };
     this.wind = layer('bandpass', 380, .5, .0); this.rush = layer('highpass', 2200, .3, 0); this.city = layer('lowpass', 210, .4, .10); this.fount = layer('bandpass', 1900, .6, 0); this.sea = layer('lowpass', 480, .3, 0); this.next = 2;
   }
-  mute(v) { if (this.m) this.m.gain.setTargetAtTime(v ? 0 : .8, this.x.currentTime, .15); this.off = v; }
+  mute(v) { if (this.m) this.m.gain.cancelScheduledValues(0), this.m.gain.setTargetAtTime(v ? 0 : .8, this.x.currentTime, .15); this.off = v; }
   env(a, p, g, d) { const t = this.x.currentTime; a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(g, t + p); a.gain.exponentialRampToValueAtTime(.0008, t + p + d); }
   burst(f, q, g, p, d, type = 'bandpass', f2) { if (!this.x) return; const x = this.x, s = x.createBufferSource(); s.buffer = this.noise; const F = x.createBiquadFilter(), G = x.createGain(); F.type = type; F.frequency.value = f; if (f2) F.frequency.exponentialRampToValueAtTime(f2, x.currentTime + p + d); F.Q.value = q; this.env(G, p, g, d); s.connect(F).connect(G).connect(this.m); s.start(0, Math.random() * 3, p + d + .1); }
   whoosh() { this.burst(260, .7, .9, .09, .32, 'bandpass', 120); } thump() { this.burst(150, .8, .7, .01, .16, 'lowpass'); } pat() { this.burst(520, .8, .16, .005, .06, 'lowpass'); }
