@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { Mesher, fbm, rand } from '../core/geo.js';
 import { castIn, proxy } from '../core/shade.js';
 import { ashlar, marble, metal, dark, wood, pise } from './stone.js';
-const HW = 8, TOP = 43.9, LEDGES = [14.05, 26.85];
+const FOOT = [-12, -9, 9, 9], HW = 8, TOP = 43.9, LEDGES = [14.05, 26.85];
 const cap = (M, x, y, z, r, h, s = 1) => {               // column with base, tapering shaft and a leafy capital
   M.at(new THREE.Matrix4().makeTranslation(x, y, z));
 };
@@ -37,6 +37,6 @@ export function tower(F) {
   WD.box(-.72, .02, 6.95, .72, 3.0, 7.02); for (let i = 0; i < 5; i++) for (let j = 0; j < 9; j++) ZN.box(-.56 + i * .28 - .02, .3 + j * .27, 7.02, -.56 + i * .28 + .02, .34 + j * .27, 7.045);
   // stump of the mosque's north wall, bonded into the west face, and its scar on the east face
   const stub = (sx, L, H, seed) => { const r = rand(seed); for (let k = 0; k < 14; k++) { const y0 = H * k / 14, y1 = H * (k + 1) / 14 + .02, f = k / 14, len = L * (f < .62 ? 1 : f < .74 ? .82 : f < .88 ? .52 : .3); let z = -2.6; while (z < -.02) { const z1 = Math.min(0, z + .5 + r() * .5), x1 = HW + len - r() * .16, X0 = HW - .1; S.box(sx > 0 ? X0 : -x1, y0 - (k ? .02 : 1), -z1 + r() * .03, sx > 0 ? x1 : -X0, y1 + (r() < .2 ? .06 : 0), -z - r() * .03, 'b'); z = z1; } } }; S.seed = 3; stub(-1, 3.1, 7.2, 21); stub(1, .55, 3.4, 8);
-  const st = ashlar(); g.add(proxy(-8, -6, -8, 8, TOP, 8)); for (const [M, mt] of [...faces.map((f) => [f, st]), [S, st], [MB, marble()], [ZN, metal([.62, .62, .58], .55, .35)], [DK, dark()], [WD, wood()]]) { if (!M.i.length) continue; const q = new THREE.Mesh(M.geometry(), mt); q.castShadow = q.receiveShadow = true; g.add(castIn(q, 1)); }
+  const st = ashlar(); g.add(proxy(-8, -6, -8, 8, TOP, 8, FOOT)); for (const [M, mt] of [...faces.map((f) => [f, st]), [S, st], [MB, marble()], [ZN, metal([.62, .62, .58], .55, .35)], [DK, dark()], [WD, wood()]]) { if (!M.i.length) continue; const q = new THREE.Mesh(M.geometry(), mt); q.castShadow = q.receiveShadow = true; g.add(castIn(q, 1, 0, FOOT)); }
   return g;
 }
