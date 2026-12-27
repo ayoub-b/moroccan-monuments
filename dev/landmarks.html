@@ -1,0 +1,28 @@
+<!doctype html><base href="/"><meta charset="utf-8"><title>Landmarks test page</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#9bc}canvas{display:block;width:100vw;height:100vh}</style><canvas></canvas>
+<!-- ?cam=x,y,z&to=x,y,z&fov=&time=morning|golden|dusk|night&t=seconds&nocity&nolm&nopost&map=x0,x1,z0,z1&bench -->
+<script type="module">
+import * as THREE from 'three';
+import { CSM } from 'three/addons/csm/CSM.js';
+import { U, makeNoise, setCSM, light, bakeLamps } from '/src/core/shade.js';
+import { Sky } from '/src/core/sky.js'; import { Post } from '/src/core/post.js'; import { ground, city } from '/src/site/land.js'; import { landmarks, trimCity } from '/src/site/landmarks.js';
+const q = new URLSearchParams(location.search), num = (k, d) => (q.has(k) ? +q.get(k) : d), v3 = (k, d) => new THREE.Vector3(...(q.get(k) || d).split(',').map(Number)), json = (f) => fetch(`/data/${f}`).then((r) => r.json()), bin = (f) => fetch(`/data/${f}`).then((r) => r.arrayBuffer());
+const r = new THREE.WebGLRenderer({ canvas: document.querySelector('canvas'), preserveDrawingBuffer: true }); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.info.autoReset = false; const W = innerWidth, H = innerHeight; r.setSize(W, H, false);
+const scene = new THREE.Scene(); let cam = new THREE.PerspectiveCamera(num('fov', 55), W / H, .3, 16000); makeNoise(); cam.position.copy(v3('cam', '0,46,0')); cam.lookAt(v3('to', '440,-20,-220')); cam.updateMatrixWorld();
+const csm = new CSM({ camera: cam, parent: scene, cascades: 3, mode: 'custom', maxFar: 900, shadowMapSize: 2048, lightDirection: new THREE.Vector3(-1, -1, -1).normalize(), lightIntensity: 1, lightNear: 1, lightFar: 1500, lightMargin: 420, customSplitsCallback: (n, near, far, out) => { out.push(26 / far, 150 / far, 1); } }); csm.fade = true; setCSM(csm); csm.lights.forEach((l, i) => { l.shadow.normalBias = [.012, .045, .3][i]; l.shadow.bias = [-.00012, -.00012, -.0003][i]; l.shadow.camera.userData.k = i; });
+const sky = new Sky(r); scene.add(sky.dome); bakeLamps([]);
+const [near, far, cb, special, D] = await Promise.all([bin('near.bin'), bin('far.bin'), bin('city.bin'), json('special.json'), json('landmarks.json')]);
+const land = ground(near, far, special); scene.add(land); if (!q.has('nocity')) scene.add(city(q.has('raw') ? cb : trimCity(cb, D), special, land));
+{ const t = new THREE.Mesh(new THREE.BoxGeometry(16, 44, 16), new THREE.MeshStandardMaterial({ color: 0xc09a6a })); t.position.y = 22; if (!q.has('notower')) scene.add(t); }
+const t0 = performance.now(), L = landmarks(D, land), build = Math.round(performance.now() - t0); if (!q.has('nolm')) scene.add(L); if (q.has('nocast')) L.traverse((o) => { o.castShadow = false; });
+for (let t = num('t', 0); t > 0; t -= .1) { L.tick(.1, cam); U.uTime.value += .1; }
+scene.traverse((o) => { if (o.material) for (const m of [].concat(o.material)) if (m.isMeshStandardMaterial) light(m); });
+const HR = { dawn: 6.12, morning: 7.6, noon: 11.2, golden: 16.9, dusk: 17.8, night: 21.5 }; sky.set(HR[q.get('time')] ?? 9.3, scene); csm.lightDirection.copy(sky.dir).negate(); for (const l of csm.lights) { l.color.copy(sky.power); l.intensity = 1; } const y = sky.sun.y, S = THREE.MathUtils.smoothstep, X = THREE.MathUtils.lerp(.50, 1.05, S(.35 - y, 0, .35)) * THREE.MathUtils.lerp(1, 5.2, S(-y, -.07, .12)) * 2 ** num('ev', 0);
+csm.updateFrustums(); await land.ready; const post = new Post(r, { samples: 4, ao: !q.has('noao') }); post.size(W, H);
+if (q.has('map')) { const [a, b, c, d] = q.get('map').split(',').map(Number); cam = new THREE.OrthographicCamera(a, b, -c, -d, 1, 2000); cam.position.set(0, 900, 0); cam.up.set(0, 0, -1); cam.lookAt(0, 0, 0); cam.updateMatrixWorld(); U.uHaze.value = 0; }
+const frame = () => { cam.updateMatrixWorld(); if (!q.has('map')) csm.update(); r.info.reset(); if (q.has('map')) { r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = X; r.render(scene, cam); } else post.render(scene, cam, X); }; frame(); frame();
+const per = {}; let tris = 0, calls = 0; L.traverse((o) => { if (!o.isMesh) return; const n = o.geometry.index.count / 3 * (o.isInstancedMesh ? o.count : 1); per[o.name] = [Math.round(n), o.castShadow ? 'S' : '-']; tris += n; calls++; });
+let bad = 0; L.traverse((o) => { if (o.isMesh) for (const v of o.geometry.attributes.position.array) if (!(Math.abs(v) < 5000)) bad++; });
+let tick = 0; { const a = performance.now(); for (let i = 0; i < 4000; i++) L.tick(1 / 60, cam); tick = (performance.now() - a) / 4000; }
+window.__info = { build, tris, calls, tickMs: +tick.toFixed(4), solids: L.solids.length, perches: L.perches.length, bad, per, all: q.has('all') ? r.info.render : undefined }; window.L = L; window.__ready = true;
+</script>
