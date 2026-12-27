@@ -89,6 +89,10 @@ export class Sound {
       this.lastLap = this.x.currentTime + .32;
       this.mix.play('lap',.21);
     } this.burst(1500 + 500 * Math.random(), 3.2, .020, .003, .030, 'bandpass', 800); this.burst(620 + 160 * Math.random(), 4, .012, .002, .028, 'bandpass', 330, undefined, .035); }
+  deck() {
+    this.mix?.play('wood',.31,0,{rate:between(.82,1)});
+    this.burst(210,1.2,.26,.004,.12,'lowpass');
+  }
   paw(leg,v) {
     const p = this.world?.player?.c.p;
     const kind = p && (this.world.player.ferry || this.world.land.places?.wood?.(p)) ? 'wood'

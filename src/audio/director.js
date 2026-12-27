@@ -34,10 +34,10 @@ export class Director {
       if (this.time > .2 && !P.hush?.(ear)) m.play('feather',.14,jitter(),{rate:P.mode === 'cat' ? .85 : 1.17});
     }
     const here = w?.places?.here;
-    if (here !== this.here) {
+    if (here?.ears !== this.ears) {
       this.scoped.clear();
       for (const v of m.active) if (v.district) m.stop(v);
-      this.here = here;
+      this.ears = here?.ears;
       this.phase = 0;
     }
     if ((this.phase -= dt) > 0) return;

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { docks, landing, ridingPoint } from './passengers.js';
 import { ferry, service } from './crossings.js';
 import { Mesher, rand, hash, noise3 } from '../core/geo.js';
 import { mat, castIn } from '../core/shade.js';
@@ -140,6 +141,14 @@ export function landmarks(D, land) {
   for (const q of D.piers) { const r = ccw(ringOf(q)); code(C, OLD); prism(C, r, -36, -29.6, { base: -32 }); solid(r, -36, -29.6); perch(...mid(r).flatMap((v, i) => (i ? [-29.6, v] : [v])), 'old bridge pier'); }
   furniture(C, byName, perch);
   for (const [ring, ...q] of D.pontoons) { const r = ringOf(q); code(C2, PONTOON); if (ring) { const s = ccw(r); prism(C2, s, -32.4, -31.45, { base: -32.4 }); solid(s, -33, -31.45); } else for (let i = 0; i + 1 < r.length; i++) { const [ax, az] = r[i], [bx, bz] = r[i + 1], l = Math.hypot(bx - ax, bz - az), s = rectAt((ax + bx) / 2, (az + bz) / 2, l, 2.2, (bx - ax) / l, (bz - az) / l); prism(C2, s, -32.4, -31.5, { base: -32.4 }); solid(s, -33, -31.5); } }
+  const landings = D.cross.map((route,i) => ringOf(route).map((a,j) => {
+    const d = landing(a,docks[i][j]), h = d.length/2;
+    const ring = rectAt(d.x+d.dx*h,d.z+d.dz*h,d.length,1.56,d.dx,d.dz);
+    code(C2,PONTOON);
+    prism(C2,ring,-32.19,d.y,{base:-32.19});
+    solid(ring,-33,d.y);
+    return d;
+  }));
   gardens(garden, g, C, land); { const { p, i } = garden.E, n = p.length / 3, G = new THREE.BufferGeometry(), a = new Float32Array(n * 2); for (let k = 0; k < n; k++) a[k * 2] = 1; G.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); G.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n * 2), 2)); G.setAttribute('aSurf', new THREE.BufferAttribute(a, 2)); G.setIndex(i); G.computeVertexNormals(); const o = new THREE.Mesh(G, land.children.find((c) => c.geometry?.attributes.position.count > 20000).material); o.name = 'gate lawns'; o.receiveShadow = true; g.add(o); }
   graves(g, H, stone); { const H0 = land.heightAt, [cx, cz] = garden.P(-14, 10); land.heightAt = (x, z) => { const h = H0(x, z); return (x - cx) ** 2 + (z - cz) ** 2 > 4900 ? h : garden.level(x, z, h) ?? h; }; const G0 = land.green; land.green = (x, z) => { if ((x - cx) ** 2 + (z - cz) ** 2 < 4900 && garden.paved(x, z)) return 0; return G0(x, z); }; }
   add(C, civil, true, 'bridge'); add(C2, civil, false, 'crossings');
@@ -152,7 +161,13 @@ export function landmarks(D, land) {
   const cross = D.cross.map((q, i) => { const [a, b] = ringOf(q); return { a, b, l: Math.hypot(b[0] - a[0], b[1] - a[1]), p: i * 41 }; }), TP = []; { let s = 0; for (let i = 0; i < D.tram.length; i += 3) { const p = [D.tram[i] / 10, D.tram[i + 2] / 10, D.tram[i + 1] / 10, 0]; if (TP.length) s += Math.hypot(p[0] - TP[TP.length - 1][0], p[2] - TP[TP.length - 1][2]); p[3] = s; TP.push(p); } }
   const TL = TP[TP.length - 1][3], t = new M4(), A = [0, 0, 0], B = [0, 0, 0], X = new V3(), Y = new V3(), Z = new V3(); let time = 20, ti = 1;
   const along = (s, o) => { s = Math.min(TL - .01, Math.max(.01, s)); while (TP[ti][3] < s) ti++; while (ti > 1 && TP[ti - 1][3] > s) ti--; const a = TP[ti - 1], b = TP[ti], k = (s - a[3]) / (b[3] - a[3]); for (let i = 0; i < 3; i++) o[i] = a[i] + (b[i] - a[i]) * k; };
-  const ferries = cross.slice(0,2).map((_,index)=>({index})), motion = {};
+  const ferries = cross.slice(0,2).map((_,index)=>({index, landings:landings[index]})), motion = {};
+  for (const b of ferries) {
+    b.perch = [0,0,0,'ferry',b.index];
+    g.perches.push(b.perch);
+  }
+  const arms = inst(armMesh(),[],0,()=>1,4,'rowing arms');
+  const start = new V3(), body = new M4(), arm = new M4();
   const oars = inst(oarMesh(),[],0,()=>1,4,'working oars');
   const rowers = inst(crewMesh(true),[],0,()=>1,2,'rowers');
   const ferryTurn = new M4(), pivot = new M4(), tilt = new M4();
@@ -170,12 +185,14 @@ export function landmarks(D, land) {
       const i = boat.index, last = boat.stroke;
       Object.assign(boat,ferry(cross[i],time,i));
       const {x,y,z,yaw,cycle,effort,sweep,dip} = boat;
+      const perch = ridingPoint(boat,2.14);
+      boat.perch[0]=perch.x; boat.perch[1]=perch.y; boat.perch[2]=perch.z;
       t.makeRotationY(yaw).setPosition(x,y,z);
       row.setMatrixAt(D.boats.length+i,t);
       crew.setMatrixAt(i,t);
       ferryTurn.copy(t).multiply(pivot.makeTranslation(-.2,.33,0))
         .multiply(tilt.makeRotationZ(-.26*Math.cos(cycle)*effort));
-      rowers.setMatrixAt(i,ferryTurn);
+      rowers.setMatrixAt(i,ferryTurn); body.copy(ferryTurn);
       const near = cam && cam.position.distanceToSquared(X.set(x,y,z)) < 120**2;
       for (let j=0;j<2;j++) {
         const sign = j ? 1 : -1;
@@ -183,6 +200,11 @@ export function landmarks(D, land) {
           .multiply(tilt.makeRotationY(sign*(Math.PI/2+sweep)))
           .multiply(tilt.makeRotationZ(dip));
         oars.setMatrixAt(i*2+j,ferryTurn);
+        start.set(0,.51,sign*.19).applyMatrix4(body);
+        X.set(.48,0,0).applyMatrix4(ferryTurn).sub(start);
+        Z.crossVectors(X,Y.set(0,1,0)).normalize();
+        Y.crossVectors(Z,X).normalize();
+        arms.setMatrixAt(i*2+j,arm.makeBasis(X,Y,Z).setPosition(start));
         if (near && boat.moving && last !== boat.stroke) {
           X.set(-1.95,0,0).applyMatrix4(ferryTurn);
           ripple(X.x,SEA,X.z,.62);
@@ -194,7 +216,7 @@ export function landmarks(D, land) {
         ripple(X.x,SEA,X.z,1.22);
       }
     }
-    oars.instanceMatrix.needsUpdate = rowers.instanceMatrix.needsUpdate = true;
+    arms.instanceMatrix.needsUpdate = oars.instanceMatrix.needsUpdate = rowers.instanceMatrix.needsUpdate = true;
     for (let i = 0; i < 5; i++) along(s0 + 4 + i * 14.5, heard[i]);   // where the tram is, for the ear
     tram.instanceMatrix.needsUpdate = cabs.instanceMatrix.needsUpdate = row.instanceMatrix.needsUpdate = crew.instanceMatrix.needsUpdate = true;
   }; g.tick(0);
@@ -472,16 +494,16 @@ function crewMesh(rower = false) { const M = new Mesher(), man = (x, z, c, s = 1
     man(0,0,CLOTH,1.1); M.at(null);
     // The torso is pivoted at the seat by the instance transform.
     for (let i=1;i<M.p.length;i+=3) M.p[i]-=.33;
-    M.at(null);
-    for (const s of [-1,1]) {
-      code(M,CLOTH); M.at(new M4().makeRotationZ(-.54).setPosition(0,.51,s*.19));
-      M.box(-.07,-.055,-.055,.43,.055,.055);
-      code(M,SKIN); M.box(.41,-.04,-.04,.57,.04,.04);
-    }
   } else {
     man(-1.5,.3,HULL2); man(-1.5,-.3,TRIM); man(1.1,.1,TROOF);
   }
   M.at(null); return M;
+}
+function armMesh() {
+  const M = new Mesher();
+  code(M,CLOTH); M.box(0,-.055,-.055,.74,.055,.055);
+  code(M,SKIN); M.box(.74,-.043,-.043,1.06,.043,.043);
+  return M;
 }
 function oarMesh() {
   const M = new Mesher();

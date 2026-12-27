@@ -13,11 +13,11 @@ export function service(t, length, cruise, dwell) {
   const u = clamp(sinceStart/run);
   const speed = length/run/.94*clamp(Math.min(u,1-u)/.06);
   return { departure, sinceStart, direction, speed, progress: direction > 0 ? ease(u) : 1-ease(u),
-    turn: clamp((sinceStart-run-2)/(dwell-4)) };
+    remaining:run+dwell-sinceStart, turn: clamp((sinceStart-run-4)/(dwell-8)) };
 }
 export function ferry(route,time,index) {
   const {a,b,l,p} = route;
-  const {progress,turn,direction,speed} = service(time+p,l,.85,14);
+  const {progress,turn,direction,speed,remaining} = service(time+p,l,.85,14);
   const phase = (time+p)*.52;
   const stroke = Math.floor(phase);
   const cycle = (phase-stroke)*tau;
@@ -27,6 +27,6 @@ export function ferry(route,time,index) {
   const heading = Math.atan2(-(b[1]-a[1])*direction,(b[0]-a[0])*direction);
   const yaw = heading + Math.PI*turn*turn*(3-2*turn);
   return {index, x:a[0]+(b[0]-a[0])*k, y:-31.94, z:a[1]+(b[1]-a[1])*k,
-    yaw, stroke, moving:speed>.18, speed, effort, cycle,
+    yaw, stroke, remaining, turning:turn>0 && turn<1, moving:speed>.001, speed, effort, cycle,
     sweep:.52*Math.cos(cycle)*effort, dip:.07+(.22+.16*Math.sin(cycle))*effort};
 }
