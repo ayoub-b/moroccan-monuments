@@ -19,26 +19,32 @@ def arch_path(hw, y0, apex, horseshoe=0.0, n=40):
     H = apex - y0; c = (H * H - hw * hw) / (2 * hw); R = hw + c; a = np.linspace(-math.asin(min(.9, horseshoe / R)), math.atan2(H, c), n)
     return [(-c + R * math.cos(t), y0 + R * math.sin(t)) for t in a]
 def arch(hw, y0, apex, hs=0.0): r = arch_path(hw, y0, apex, hs); return mirror(r)
-def lobed(hw, y0, apex, k, r, foot, path=None):
+def lobed(hw, y0, apex, k, r, foot, path=None, alt=1.0):
     """polylobed opening: k lobes a side plus one at the crown; foot = bottom of the opening"""
     path = path or arch_path(hw, y0, apex); p = LineString(path); L = p.length; c = [p.interpolate((i + .5) * L / (k + .5)) for i in range(k)] + [Point(0, apex - r * .15)]
     body = mirror([(hw - r * .55, foot)] + [(x - r * .5 * x / hw, y - r * .35) for x, y in path])
-    return U([body] + [g.buffer(r, 10) for q in c for g in (q, Point(-q.x, q.y))])
-def scoops(hw, y0, apex, k, r, path=None, wedge=False):
+    return U([body] + [g.buffer(r * (alt if i % 2 else 1), 10) for i, q in enumerate(c) for g in (q, Point(-q.x, q.y))])
+def scoops(hw, y0, apex, k, r, path=None, wedge=False, alt=1.0):
     """the deep crescents hollowed out of each lobe, and the pointed slits between them"""
     path = path or arch_path(hw, y0, apex); p = LineString(path); L = p.length; out = []
     def frame(t):
         a, b = p.interpolate(max(0, t - .02)), p.interpolate(min(L, t + .02)); dx, dy = b.x - a.x, b.y - a.y; n = math.hypot(dx, dy); q = p.interpolate(t); return q.x, q.y, dy / n, -dx / n
     F = [frame((i + .5) * L / (k + .5)) for i in range(k)]
-    for x, y, nx, ny in F + [(0, apex - r * .15, 0, 1)]:
-        c = Point(x, y).buffer(r * .985, 12).difference(Point(x - nx * r * .62, y - ny * r * .62).buffer(r * 1.02, 12)); out += [c] if x == 0 else [c, scale(c, -1, 1, origin=(0, 0))]
+    for n, (x, y, nx, ny) in enumerate(F + [(0, apex - r * .15, 0, 1)]):
+        q = r * (alt if n % 2 and n < k else 1); c = Point(x, y).buffer(q * .985, 12).difference(Point(x - nx * q * .62, y - ny * q * .62).buffer(q * 1.02, 12)); out += [c] if x == 0 else [c, scale(c, -1, 1, origin=(0, 0))]
     for i in range(1, k + 1):
         x, y, nx, ny = frame(i * L / (k + .5)); a = math.degrees(math.atan2(ny, nx)); l, w = (r * 1.15, r * .30) if not wedge else (r * 1.0, r * .36)
         g = Polygon([(-l * .55, 0), (-l * .1, w * .8), (l * .35, w), (l * .75, 0), (l * .35, -w), (-l * .1, -w * .8)]); g = translate(rotate(g, a, origin=(0, 0)), x + nx * r * .28, y + ny * r * .28); out += [g, scale(g, -1, 1, origin=(0, 0))]
     return U(out)
-def console(w=.36, h=.95):  # serpentiform bracket over a capital: two scrolls on a tapering stem
-    stem = mirror([(w * .55, 0), (w * .5, .08)] + bez((w * .5, .08), (w * .32, h * .45), (w * .95, h * .8), 6) + [(w * .95, h)])
-    return U([stem, Point(w * 1.02, h * .8).buffer(.11, 8), Point(-w * 1.02, h * .8).buffer(.11, 8), Point(w * .62, .1).buffer(.09, 6), Point(-w * .62, .1).buffer(.09, 6)])
+def console(w=.30, h=1.05):
+    """bracket over a capital: a lyre of two S-shaped scrolls, curled out at the head and in at the foot"""
+    side = [(w * .86, 0), (w * .98, .10)] + bez((w * .98, .10), (w * 1.02, h * .34), (w * .66, h * .52), 6) + bez((w * .66, h * .52), (w * .50, h * .66), (w * .82, h * .74), 5) + [(w * .9, h)]
+    return U([mirror(side)] + [Point(x * w * 1.12, h * .80).buffer(.125, 10) for x in (-1, 1)])
+def scrolls(w=.30, h=1.05):
+    """the grooves that draw the scrolls on the bracket"""
+    def spiral(cx, cy, r, a0, turns, d): return [(cx + r * (1 - .72 * t) * math.cos(a0 + d * t * turns * 6.283), cy + r * (1 - .72 * t) * math.sin(a0 + d * t * turns * 6.283)) for t in np.linspace(0, 1, 22)]
+    L = LineString(spiral(w * 1.12, h * .80, .10, math.pi * 1.15, 1.35, -1)[::-1] + bez((w * 1.12 - .10, h * .76), (w * .28, h * .56), (w * .72, h * .30), 7) + bez((w * .72, h * .30), (w * .92, h * .16), (w * .62, .11), 5) + spiral(w * .50, .16, .085, -.5, 1.1, -1)[1:])
+    g = L.buffer(.017); return U([g, scale(g, -1, 1, origin=(0, 0)), box(-.012, .06, .012, h * .62)])
 def horseshoe_window(w, y0, y1): hw = w / 2; r = hw * 1.12; return U([box(-hw * .92, y0, hw * .92, y1 - r * 1.5), Point(0, y1 - r).buffer(r, 12)])
 class Face:
     def __init__(s): s.cut = []; s.cols = []; s.add = []
@@ -72,17 +78,24 @@ def crown(F, cell, k, r, window, top=1.0):
     x = 5.02; F.dig(.10, box(-5.32, S2, 5.32, TOP + 1)); F.dig(.05, box(-5.5, S2 + 3.4, 5.5, TOP + 1)); pitch = 2 * x / 3
     opens = [translate(lobed(pitch / 2 - .36, 30.35, 32.42, k, r, 29.9), c, 0) for c in (-pitch, 0, pitch)]; A = U(opens)
     room = U([A, box(-x, S2, x, 30.3).difference(U([translate(console(), c, 29.27) for c in (-x, -pitch / 2, pitch / 2, x)]))])
-    F.dig(.24, U([o.buffer(.13, join_style=1) for o in opens]).difference(box(-9, 0, 9, 30.2))); F.dig(.21, U([o.buffer(.265, join_style=1).difference(o.buffer(.215, join_style=1)) for o in opens]).difference(box(-9, 0, 9, 30.5))); F.dig(.55, room); F.dig(.82, U([translate(scoops(pitch / 2 - .36, 30.35, 32.42, k, r), c, 0) for c in (-pitch, 0, pitch)]).intersection(box(-x - .1, 30.2, x + .1, 40)))
+    F.dig(.24, U([o.buffer(.13, join_style=1) for o in opens]).difference(box(-9, 0, 9, 30.2))); F.dig(.21, U([o.buffer(.265, join_style=1).difference(o.buffer(.215, join_style=1)) for o in opens]).difference(box(-9, 0, 9, 30.5))); F.dig(.55, room); F.dig(.16, U([translate(scrolls(), c, 29.27) for c in (-x, -pitch / 2, pitch / 2, x)]).difference(room)); F.dig(.82, U([translate(scoops(pitch / 2 - .36, 30.35, 32.42, k, r), c, 0) for c in (-pitch, 0, pitch)]).intersection(box(-x - .1, 30.2, x + .1, 40)))
     leaves = [translate(rotate(Point(0, 0).buffer(1, 8), a, origin=(0, 0)), 0, 0) for a in (0,)]
     lattice(F, cell, -x - .12, x + .12, 33.13 - 4 * .756, TOP - .35, 1.673, .756, 1.06, .10, .17, .56, keep=U([A.buffer(.275, join_style=1), box(-9, 0, 9, 30.55)]))
     for c in (-x, -pitch / 2, pitch / 2, x): F.col(c, S2 + .02, 29.27, .125, 'marble', .42)
     if window: F.dig(1.6, translate(horseshoe_window(*((1.0, 27.15, 30.25) if window is True else window)), 0, 0))
-def small_panel(F, cell, hw, y0, ys, yt, n, pw, s, base):
-    """a little lattice over n arches on engaged columns, inside a bigger arch"""
-    P = 2 * hw / n; A = U([translate(lobed(P / 2 - .17, ys + .28, ys + .85, 3, .115, ys), -hw + P * (i + .5), 0) for i in range(n)])
-    F.dig(base + .02, box(-hw - .06, y0, hw + .06, yt + .06)); F.dig(base + .22, U([A, box(-hw, y0, hw, ys + .02)]))
-    lattice(F, cell, -hw, hw, ys + .80, yt, pw, pw * .47, s, base, base + .05, base + .26, keep=A.buffer(.12))
-    for i in range(n + 1): F.col(-hw + P * i, y0, ys, .085, 'stone', .34)
+def net(F, hw, y0, ys, yt, n, h, rise, k, r, t, base):
+    """interlaced arches: a row of lobed arches on columns, and on it further rows, each shifted by half a bay, so the ribs cross and climb as a net"""
+    P = 2 * hw / n; I = lobed(P / 2 - t, ys, ys + rise, k, r, ys - h * 1.6); O = I.buffer(t * 1.7, join_style=1); fr = box(-hw, y0, hw, yt); rows = []; j = 0
+    while ys + j * h + rise * .55 < yt: rows.append([-hw + P * (i + .5 * (1 + j % 2)) for i in range(-2, n + 2)]); j += 1
+    outs = [U([translate(O, x, j * h) for x in R]) for j, R in enumerate(rows)]; first = U([lobed(P / 2 - t, ys, ys + rise, k, r, ys - .05), box(-P / 2 + t * .9, y0, P / 2 - t * .9, ys + .02)]); V = [translate(first, x, 0) for x in rows[0]]
+    for j in range(1, len(rows)): V.append(U([translate(I, x, j * h) for x in rows[j]]).difference(U(outs[max(0, j - 2):j])))
+    V.append(box(-hw, ys + h, hw, yt).difference(U(outs[-3:] + [box(-9, 0, 9, ys + (len(rows) - 1) * h)])))
+    v = U(V).intersection(fr); v = U([g for g in getattr(v, 'geoms', [v]) if g.area > .012]); F.dig(base + .03, box(-hw - .07, y0, hw + .07, yt + .07)); F.dig(base + .09, v.buffer(.035, join_style=1).intersection(fr)); F.dig(base + .28, v)
+    F.dig(base + .055, U([o.boundary.buffer(.010) for o in outs]).intersection(fr).difference(v.buffer(.05)))
+def small_panel(F, hw, y0, ys, yt, n, base, h, rise, k, r, t=.105):
+    """the net over n arches on engaged columns, inside a bigger arch"""
+    net(F, hw, y0, ys + .28, yt, n, h, rise, k, r, t, base)
+    for i in range(n + 1): F.col(-hw + 2 * hw / n * i, y0, ys, .085, 'stone', .34)
 def spade(ang, tip, c=(0, 19.0), r0=2.7, w=.80, k=4, r=.15):
     """one sunken, scalloped spade of the lambrequin that rings the arch, pointing outwards"""
     e = [(w - (w - .06) * (i + .35) / k - .03 * math.sin(math.pi * i / k), r0 + .52 + (tip - r0 - .66) * (i + .35) / k) for i in range(k)]
@@ -97,15 +110,15 @@ def mid_horseshoe(F, cell):
     q = U([Point(dx, 23.72 + dy).buffer(.09, 8) for dx, dy in ((.1, 0), (-.1, 0), (0, .1), (0, -.1))])
     F.dig(.20, U([line(big, .028), line(tri, .016), line(q, .016)]).intersection(box(-4.85, 16.75, 4.85, 23.95)).difference(U([sp, outer]))); F.dig(.30, sp.difference(outer)); F.dig(.24, outer)
     vo = U([LineString([(0, 17.6), (7 * math.sin(a), 17.6 + 7 * math.cos(a))]).buffer(.016) for a in np.linspace(-1.75, 1.75, 35)]); F.dig(.265, vo.intersection(outer).intersection(box(-4, 16.9, 4, 23)))
-    F.dig(.52, inner); small_panel(F, cell, 1.48, S1, 16.45, 19.65, 2, .99, .58, .52)
+    F.dig(.52, inner); small_panel(F, 1.48, S1, 16.25, 19.65, 2, .52, .60, .92, 4, .135)
     F.dig(1.4, box(-.11, 22.05, .11, 23.1)); F.dig(1.4, U([box(-.11, 18.6, .11, 19.3), Point(0, 19.3).buffer(.11)])); F.dig(1.4, box(-.12, 12.85, .12, 13.75))
 def mid_lobed(F, cell, window):
     F.dig(.14, box(-4.95, S1, 4.95, 24.05))
-    o = lobed(3.35, 17.4, 22.3, 10, .29, 16.3); o = U([o, box(-3.35, S1, 3.35, 16.4)])
-    halo = lobed(3.75, 17.4, 22.85, 10, .36, 16.2); F.dig(.20, U([halo.buffer(.04).difference(halo), halo.buffer(.24).difference(halo.buffer(.21))]).intersection(box(-4.7, 16.6, 4.7, 23.9)))
-    F.dig(.26, o.buffer(.12, join_style=1).intersection(box(-5, 16.6, 5, 24))); F.dig(.52, o); F.dig(.74, scoops(3.35, 17.4, 22.3, 10, .29, None, True).intersection(box(-5, 16.7, 5, 24)))
+    o = lobed(3.35, 17.4, 22.3, 9, .33, 16.3); o = U([o, box(-3.35, S1, 3.35, 16.4)])
+    halo = lobed(3.75, 17.4, 22.85, 9, .40, 16.2); F.dig(.20, U([halo.buffer(.04).difference(halo), halo.buffer(.24).difference(halo.buffer(.21))]).intersection(box(-4.7, 16.6, 4.7, 23.9)))
+    F.dig(.26, o.buffer(.12, join_style=1).intersection(box(-5, 16.6, 5, 24))); F.dig(.52, o); F.dig(.74, scoops(3.35, 17.4, 22.3, 9, .33, None, True).intersection(box(-5, 16.7, 5, 24)))
     for x in (-3.45, 3.45): F.col(x, S1, 16.35, .13, 'stone', .42)
-    small_panel(F, cell, 1.95, S1, 16.55, 20.75, 3, 1.3, .70, .52)
+    small_panel(F, 1.95, S1, 16.55, 20.75, 3, .52, .66, .92, 3, .15)
     if window: F.dig(1.5, translate(horseshoe_window(.62, 21.1, 22.05), 0, 0))
     if window: F.dig(1.6, translate(horseshoe_window(.72, 14.3, 16.25), 0, 0))
     F.dig(1.4, box(-.12, 12.6, .12, 13.75)); F.dig(1.4, box(2.7, 22.4, 2.9, 23.3))
@@ -114,20 +127,21 @@ def low_panel(F, cell, x, y0, y1):
     G.dig(.34, U([A, box(-w + .02, y0, w - .02, y1 - 2.7)])); lattice(G, cell, -w, w, y1 - 1.75, y1, .74, .35, .43, .1, .17, .36, keep=A.buffer(.1))
     for d, g in G.cut: F.dig(d, translate(g, x, 0))
     for s in (-1, 1): F.col(x + s * (w - .05), y0, y1 - 2.95, .085, 'stone', .32)
+NP = [(4.35, 17.3), (4.3, 17.9)] + bez((4.3, 17.9), (3.75, 19.5), (1.6, 20.95), 8) + bez((1.6, 20.95), (.7, 21.5), (0, 22.25), 5)
 def mid_north(F):
     """pointed scalloped arch over three small arches, two windows below and one above; measured on a photograph from the river"""
-    F.dig(.14, box(-5.35, S1, 5.35, 23.6)); o = U([lobed(4.35, 17.3, 22.2, 13, .23, 16.4, [(4.35, 17.3), (4.3, 17.9)] + bez((4.3, 17.9), (3.75, 19.5), (1.6, 20.95), 8) + bez((1.6, 20.95), (.7, 21.5), (0, 22.25), 5)), box(-4.35, S1, 4.35, 16.5)]); F.dig(.20, U([o.buffer(.34, join_style=1).difference(o.buffer(.29, join_style=1))]).intersection(box(-5.3, 16.6, 5.3, 23.4)))
-    F.dig(.24, o.buffer(.13, join_style=1).intersection(box(-6, 16.6, 6, 24))); F.dig(.44, o); F.dig(.66, scoops(4.35, 17.3, 22.2, 13, .23, [(4.35, 17.3), (4.3, 17.9)] + bez((4.3, 17.9), (3.75, 19.5), (1.6, 20.95), 8) + bez((1.6, 20.95), (.7, 21.5), (0, 22.25), 5), True).intersection(box(-6, 16.8, 6, 24)))
+    F.dig(.14, box(-5.35, S1, 5.35, 23.6)); o = U([lobed(4.35, 17.3, 22.2, 8, .37, 16.4, NP, .76), box(-4.35, S1, 4.35, 16.5)]); F.dig(.20, U([o.buffer(.34, join_style=1).difference(o.buffer(.29, join_style=1))]).intersection(box(-5.3, 16.6, 5.3, 23.4)))
+    F.dig(.24, o.buffer(.13, join_style=1).intersection(box(-6, 16.6, 6, 24))); F.dig(.52, o); F.dig(.78, scoops(4.35, 17.3, 22.2, 8, .37, NP, True, .76).intersection(box(-6, 16.8, 6, 24)))
     for x in (-4.45, 4.45): F.col(x, S1, 16.45, .13, 'stone', .42)
-    F.dig(.50, box(-2.55, S1, 2.55, 19.05)); A = U([translate(lobed(.62, 17.05, 18.35, 5, .13, 16.6), c, 0) for c in (-1.62, 0, 1.62)]); F.dig(.56, U([translate(lobed(.62, 17.05, 18.35, 5, .13, 16.6), c, 0).buffer(.1, join_style=1) for c in (-1.62, 0, 1.62)]).difference(box(-9, 0, 9, 16.8))); F.dig(.74, U([A, box(-2.45, S1, 2.45, 16.7)]))
+    F.dig(.62, box(-2.62, S1, 2.62, 19.1)); A = U([translate(lobed(.62, 17.05, 18.35, 5, .13, 16.6), c, 0) for c in (-1.62, 0, 1.62)]); F.dig(.68, U([translate(lobed(.62, 17.05, 18.35, 5, .13, 16.6), c, 0).buffer(.1, join_style=1) for c in (-1.62, 0, 1.62)]).difference(box(-9, 0, 9, 16.8))); F.dig(.84, U([A, box(-2.45, S1, 2.45, 16.7)]))
     for x in (-2.45, -.81, .81, 2.45): F.col(x, S1, 16.62, .09, 'stone', .36)
     for x in (-1.6, 1.6): F.dig(1.6, translate(horseshoe_window(.56, 14.4, 16.6), x, 0))
     F.dig(1.6, translate(horseshoe_window(.6, 19.25, 21.1), 0, 0))
     for x in (-3.3, 3.3): F.dig(.18, translate(lobed(.3, 22.0, 22.75, 3, .08, 20.9), x, .2).buffer(.03).difference(translate(lobed(.3, 22.0, 22.75, 3, .08, 20.9), x, .2)))
 def low_north(F):
-    F.dig(.06, U([box(-4.9 + i * .28, 12.95, -4.76 + i * .28, 13.85) for i in range(36)]))
+    F.dig(.04, box(-5.95, 12.82, 5.95, 13.95)); F.dig(.15, U([U([box(-5.8 + i * .29, 13.02, -5.62 + i * .29, 13.78), Point(-5.71 + i * .29, 13.78).buffer(.09, 6)]) for i in range(41)]))
     for cx, win in ((-4.15, None), (0, (.62, 7.3, 10.0)), (4.1, None)):
-        F.dig(.10, box(cx - 1.68, 6.85, cx + 1.68, 12.6)); o = lobed(1.0, 10.1, 11.85, 6, .17, 9.2); g = U([o, box(-1.12, 6.95, 1.12, 9.35)]); F.dig(.17, translate(o.buffer(.3, join_style=1).difference(o.buffer(.255, join_style=1)).intersection(box(-3, 9.4, 3, 13)), cx, 0)); F.dig(.18, translate(o.buffer(.12, join_style=1).intersection(box(-3, 9.4, 3, 13)), cx, 0)); F.dig(.36, translate(g, cx, 0)); F.dig(.54, translate(scoops(1.0, 10.1, 11.85, 6, .17, None, True).intersection(box(-3, 9.5, 3, 13)), cx, 0))
+        F.dig(.13, box(cx - 1.68, 6.85, cx + 1.68, 12.6)); o = lobed(1.0, 10.1, 11.85, 5, .22, 9.2, None, .8); g = U([o, box(-1.12, 6.95, 1.12, 9.35)]); F.dig(.19, translate(o.buffer(.3, join_style=1).difference(o.buffer(.255, join_style=1)).intersection(box(-3, 9.4, 3, 13)), cx, 0)); F.dig(.22, translate(o.buffer(.12, join_style=1).intersection(box(-3, 9.4, 3, 13)), cx, 0)); F.dig(.40, translate(g, cx, 0)); F.dig(.60, translate(scoops(1.0, 10.1, 11.85, 5, .22, None, True, .8).intersection(box(-3, 9.5, 3, 13)), cx, 0))
         for s in (-1, 1): F.col(cx + s * 1.13, 6.95, 9.3, .10, 'marble', .36)
         if win: F.dig(1.6, translate(horseshoe_window(*win), cx, 0))
     F.dig(1.4, box(-4.12, 8.2, -3.88, 9.6)); F.dig(1.4, box(3.42, 4.5, 3.78, 5.75))
@@ -149,7 +163,7 @@ def build(name):
     for d in D: regs.append(set_precision(U([g for e, g in F.cut if e >= d - 1e-6]).intersection(full).buffer(0).simplify(.004), .001))
     P = lambda r: [round(c, 3) for p in list(r.coords)[:-1] for c in p]; polys = lambda g: [[P(p.exterior)] + [P(h) for h in p.interiors] for p in getattr(g, 'geoms', [g]) if p.geom_type == 'Polygon' and p.area > 1e-4]
     caps = [polys(a.difference(b).buffer(0)) for a, b in zip([full] + regs, regs + [Polygon()])]
-    pick = [d for d in D if d in (.1, .14, .24, .52, .55, .56, .78, 1.4)]; big = lambda g: U([Polygon(p.exterior, [h for h in p.interiors if Polygon(h).area > .02]) for p in getattr(g, 'geoms', [g]) if p.geom_type == 'Polygon' and p.area > .02]); far = [set_precision(big(regs[D.index(d)].buffer(-.012).buffer(.012)).simplify(.022).buffer(0), .001) for d in pick]
+    pick = [d for d in D if d in (.1, .14, .24, .52, .55, .61, .62, .78, .8, .84, 1.4)]; big = lambda g: U([Polygon(p.exterior, [h for h in p.interiors if Polygon(h).area > .02]) for p in getattr(g, 'geoms', [g]) if p.geom_type == 'Polygon' and p.area > .02]); far = [set_precision(big(regs[D.index(d)].buffer(-.012).buffer(.012)).simplify(.022).buffer(0), .001) for d in pick]
     for i in range(1, len(far)): far[i] = set_precision(far[i].intersection(far[i - 1]).buffer(0), .001)
     lo = dict(depths=[0] + pick, caps=[polys(a.difference(b).buffer(0)) for a, b in zip([full] + far, far + [Polygon()])], rims=[polys(r) for r in far])
     return dict(depths=[0] + D, caps=caps, rims=[polys(r) for r in regs], cols=F.cols), lo, F, regs, D

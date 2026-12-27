@@ -27,7 +27,8 @@ export function tower(F) {
     if (!lo) ZN.at(m); if (!lo) for (const y of LEDGES) for (const [a, b] of [[-HW - .06, -5.35], [-5.3, 5.3], [5.35, HW + .06]]) { ZN.box(a, y - .02, -.05, b, y + .05, .11); ZN.box(a, y - .07, .085, b, y - .02, .11); }
     if (!lo) for (const [a, b] of [[-HW - .08, -5.4], [5.4, HW + .08]]) { ZN.box(a, TOP - .01, -2.6, b, TOP + .05, .12); ZN.box(a, TOP - .09, .09, b, TOP - .01, .12); }
     // broken crest over the lattice, a few stones high
-    S.at(m); const r = rand(Math.round(turn[n] * 100) + 9); let x = -5.4; while (x < 5.35) { const w = Math.min(.42 + r() * .55, 5.4 - x), h = .06 + .34 * Math.max(0, .5 + fbm(x * .8, turn[n] * 9, 2, 3) * 1.4) * r() + .04; S.box(x, TOP - .02, -.62 - r() * .4, x + w, TOP + h, -.09 - r() * .05, 'b'); x += w; }
+    S.at(m); const r = rand(Math.round(turn[n] * 100) + 9); S.box(-5.35, TOP - .02, -.62, 5.35, TOP + .05, -.14, 'b');
+    for (let i = -6; i <= 6; i++) { if (r() < .14) continue; const c = i * .836 + (r() - .5) * .06, w = .24 + r() * .13, h = .10 + .46 * r() * r() + .10 * (i & 1), q = [], zf = -.10 - r() * .05, zb = -.45 - r() * .25, slant = (r() - .5) * .18; q.push(c - w * 1.35, TOP, c + w * 1.35, TOP, c + w * 1.2, TOP + h * .42); for (let k = 0; k <= 5; k++) { const t = k / 5 * Math.PI; q.push(c + Math.cos(t) * w * .86, TOP + h * .5 + Math.sin(t) * h * .5 + Math.cos(t) * slant * h); } q.push(c - w * 1.2, TOP + h * .42); S.poly([q], zf, 1); S.rim(q, zf, zb, true, 1, .9); }
   }
   // roof: ramp round a central core, open to the sky; low parapet, mast
   S = new Mesher(); S.seed = 5; S.box(-7.9, 42.2, -7.9, 7.9, 42.7, 7.9, 'bsnew'); for (const [a, b, c, d] of [[-7.99, 5.1, 7.99, 7.9], [-7.99, -7.9, 7.99, -5.1], [-7.99, -5.1, -5.3, 5.1], [5.3, -5.1, 7.99, 5.1]]) S.box(a, 42.6, b, c, TOP, d, 'b');

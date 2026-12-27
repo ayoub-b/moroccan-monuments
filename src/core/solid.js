@@ -1,4 +1,4 @@
-import { COURT } from '../site/esplanade.js';
+import { COURT, wet, floorAt, stands } from '../site/court.js';
 // What can be stood on and what stops you. Flat tops are {x0,x1,z0,z1,y} or circles {x,z,r,y}; everything is solid from its top down to y0.
 const TY = 3.4;
 export class Solid {
@@ -13,6 +13,7 @@ export class Solid {
     for (const x of [-69.2, 75.4]) for (const z of x < 0 ? [140.8, 109, 76.6, 45.1] : [74.8, 105.6, 140.8]) { R(x - .15, x + .15, z - 1.8, z + 1.8, 2.2, -1, { wall: true }); for (const s of [-1, 1]) R(x - .6, x + .6, z + s * 2.35 - .6, z + s * 2.35 + .6, 2.92, -1); }
     const rail = (x0, x1, z0, z1, y) => R(x0 - .13, x1 + .13, z0 - .13, z1 + .13, y + .9, y - .5, { rail: true }); rail(-69.5, -8.3, -7.8, -7.8, 0); rail(8.3, 75, -7.8, -7.8, 0); rail(C.x0, C.x1, C.z0, C.z0, 0); rail(C.x0, C.x1, C.zb, C.zb, 0); rail(C.x0, C.x0, C.z0, C.zb, 0); rail(C.x1, C.x1, C.z0, C.zb, 0);
     R(C.x0 - 1, C.x1 + 1, C.z0 - 1, C.z0, 0, -10); R(C.x0 - 1, C.x1 + 1, C.zb, C.zb + 1, 0, -10); R(C.x0 - 1, C.x0, C.z0, C.zb, 0, -10); R(C.x1, C.x1 + 1, C.z0, C.zb, 0, -10); for (const b of C.stairs || []) R(...b);   // walls of the sunken court; COURT.stairs: [x0, x1, z0, z1, top, bottom], should a stair be built
+    for (const o of stands) this.put({ ...o });
     // terraces, stairs, buildings
     for (const [cx, x0, x1] of [[47.2, 29.4, 63.2], [-44.8, -61, -26.2]]) { R(x0, x1, 181.5, 220.3, TY); R(cx - 9.1, cx + 9.1, 174, 181.5, TY); for (let i = 0; i < 20; i++) { const s = 11.4 / 20; R(cx - 8, cx + 8, 174 - s * (i + 1), 174 - s * i, TY * (1 - (i + 1) / 21), -1); } for (const s of [cx - 9.1, cx + 8]) { R(s, s + 1.1, 162.4, 168, 2.2); R(s, s + 1.1, 168, 174, 3.6); R(s - .1, s + 1.2, 161.6, 162.8, 1.95); this.perches.push([s + .55, 3.75, 162.2, 'urn']); } rail(cx - 9.1, cx - 9.1, 174.2, 181.8, TY); rail(cx + 9.1, cx + 9.1, 174.2, 181.8, TY); rail(x0 + .3, cx - 9.1, 181.8, 181.8, TY); rail(cx + 9.1, x1 - .3, 181.8, 181.8, TY); rail(x0 + .3, x0 + .3, 181.8, 220, TY); rail(x1 - .3, x1 - .3, 181.8, 220, TY); rail(x0 + .3, x1 - .3, 220, 220, TY); }
     const X = 47.3, Z = 200.9; R(X - 4.9, X + 4.9, Z - 9.6, Z + 9.6, 13); R(X - 8.3, X + 8.3, Z - 12.4, Z + 12.4, TY + 11.3, TY + 7.6, { roof: true }); R(X - 6.3, X + 6.3, Z - 6.3, Z + 6.3, TY + 14, TY + 11); R(X - 5.35, X + 5.35, Z - 5.35, Z + 5.35, TY + 16.6, TY + 13.5); for (let i = 0; i < 6; i++) { const q = 4.75 * (1 - i / 6); R(X - q, X + q, Z - q, Z + q, 19.2 + 7 * (i + .5) / 6, 18); }
@@ -26,9 +27,9 @@ export class Solid {
   key(i, j) { return i * 8192 + j; }
   put(o) { const c = this.cell, x0 = o.r ? o.x - o.r : o.x0, x1 = o.r ? o.x + o.r : o.x1, z0 = o.r ? o.z - o.r : o.z0, z1 = o.r ? o.z + o.r : o.z1; for (let i = Math.floor((x0 - .5) / c); i <= Math.floor((x1 + .5) / c); i++) for (let j = Math.floor((z0 - .5) / c); j <= Math.floor((z1 + .5) / c); j++) { const k = this.key(i + 3072, j + 3072); let a = this.map.get(k); if (!a) this.map.set(k, a = []); a.push(o); } }
   near(x, z) { return this.map.get(this.key(Math.floor(x / this.cell) + 3072, Math.floor(z / this.cell) + 3072)) || NONE; }
-  base(x, z) { const C = COURT; if (x > -70.2 && x < 76 && z > -7.6 && z < 222) { if (x > C.x0 && x < C.x1 && z > C.z0 && z < C.zb) { const d = Math.hypot((x - .6) / 1.62, z - 33); return C.y + (d < 8.4 ? .72 : z > C.zb - 1.8 ? .36 * Math.ceil((z - C.zb + 1.8) / .45) : 0); } return 0; } return this.land.heightAt(x, z); }
+  base(x, z) { const C = COURT; if (x > -70.2 && x < 76 && z > -7.6 && z < 222) { if (x > C.x0 && x < C.x1 && z > C.z0 && z < C.zb) return floorAt(x, z); return 0; } return this.land.heightAt(x, z); }
   court(x, z) { const C = COURT; return x > C.x0 && x < C.x1 && z > C.z0 && z < C.zb; }
-  water(x, z) { return this.court(x, z) && Math.hypot((x - .6) / 1.62, z - 33) < 8.0; }
+  water(x, z) { return this.court(x, z) && wet(x, z); }
   isWall(x, z, y) { return this.near(x, z).some((o) => o.wall && o.y === y && x > o.x0 && x < o.x1 && z > o.z0 && z < o.z1); }
   // highest thing under a point that is not above maxY
   top(x, z, maxY) { let h = this.base(x, z); for (const o of this.near(x, z)) if (o.y <= maxY && o.y > h && (o.r ? (x - o.x) ** 2 + (z - o.z) ** 2 < o.r * o.r : x > o.x0 && x < o.x1 && z > o.z0 && z < o.z1 && (!o.ring || edge(o.ring, x, z)[0] < 0))) h = o.y; return h; }

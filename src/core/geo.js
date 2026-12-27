@@ -20,7 +20,7 @@ export class Mesher {
   tri(a, b, c) { this.i.push(a, b, c); }
   // a, b, c, d counter-clockwise seen from outside
   quad(a, b, c, d, uv, ao) {
-    const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = d[0] - a[0], vy = d[1] - a[1], vz = d[2] - a[2]; let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
+    const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = d[0] - a[0], vy = d[1] - a[1], vz = d[2] - a[2]; let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; if (Math.hypot(nx, ny, nz) < 1e-10) { const p = c[0] - a[0], q = c[1] - a[1], r = c[2] - a[2], s = d[0] - b[0], t = d[1] - b[1], w = d[2] - b[2]; nx = q * w - r * t; ny = r * s - p * w; nz = p * t - q * s; } const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
     const w = Math.hypot(ux, uy, uz), h = Math.hypot(vx, vy, vz), t = uv || [0, 0, w, 0, w, h, 0, h], o = ao || [1, 1, 1, 1];
     const i = this.v(...a, nx, ny, nz, t[0], t[1], o[0]); this.v(...b, nx, ny, nz, t[2], t[3], o[1]); this.v(...c, nx, ny, nz, t[4], t[5], o[2]); this.v(...d, nx, ny, nz, t[6], t[7], o[3]); this.i.push(i, i + 1, i + 2, i, i + 2, i + 3);
   }
@@ -33,7 +33,7 @@ export class Mesher {
   // profile [[r, y, ao?], ...] from bottom to top, turned round the y axis
   lathe(pr, seg = 24, { wob = null, close = false, smooth = true, a0 = 0, a1 = Math.PI * 2 } = {}) {
     const nr = pr.map((_, i) => { const a = pr[Math.max(0, i - 1)], b = pr[Math.min(pr.length - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1; return [dy / l, -dx / l]; });
-    const rows = []; for (let j = 0; j < pr.length; j++) { const row = []; for (let i = 0; i <= seg; i++) { const t = a0 + (a1 - a0) * i / seg, c = Math.cos(t), s = Math.sin(t), r = pr[j][0] * (wob ? 1 + wob(t, pr[j][1]) : 1); row.push(this.v(c * r, pr[j][1], -s * r, c * nr[j][0], nr[j][1], -s * nr[j][0], t * pr[0][0], pr[j][1], pr[j][2] ?? 1)); } rows.push(row); }
+    const rows = []; for (let j = 0; j < pr.length; j++) { const row = []; for (let i = 0; i <= seg; i++) { const t = a0 + (a1 - a0) * i / seg, c = Math.cos(t), s = Math.sin(t), w = wob ? 1 + wob(t, pr[j][1]) : 1, r = pr[j][0] * w, dw = wob ? (wob(t + .004, pr[j][1]) - wob(t - .004, pr[j][1])) / .008 / w : 0; row.push(this.v(c * r, pr[j][1], -s * r, (c + dw * s) * nr[j][0], nr[j][1], (dw * c - s) * nr[j][0], t * pr[0][0], pr[j][1], pr[j][2] ?? 1)); } rows.push(row); }
     for (let j = 1; j < pr.length; j++) for (let i = 0; i < seg; i++) { const a = rows[j - 1][i], b = rows[j - 1][i + 1], c = rows[j][i + 1], d = rows[j][i]; this.i.push(a, b, c, a, c, d); }
   }
   // flat polygon with holes, facing +z before the transform; rings are flat [x, y, x, y, ...]
