@@ -7,14 +7,14 @@
 | Visitors and royal guards | Modelled for this project; uniforms simplified from photographs that were looked at, not reproduced | this project |
 | Riverside: shore, jetties, landing stages, road, retaining wall, car parks | Overture Maps Foundation 2026-12-16 / © OpenStreetMap contributors | ODbL 1.0 |
 | Riverside: cars, boats, people, boulders | Placed by rule along the mapped shore, roads and car parks, not surveyed. Quay levels are estimated from photographs (promenade about 3 m above the water) | this project |
-| Street lamps | Placed by rule along the mapped roads, not surveyed | this project |
+| Streets: lamps, kerbs, crossings, parked cars, shopfronts, cafés | Placed by rule along the mapped roads and buildings, not surveyed. Shops and signs are invented | this project |
 | Building outlines and heights | Overture Maps Foundation | ODbL 1.0 |
 | Terrain | Copernicus DEM GLO-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA | Copernicus free and open licence |
-| Ground colours | Contains modified Copernicus Sentinel-2 data | Copernicus free and open licence |
+| Ground colours | Contains modified Copernicus Sentinel-2 data, 15 April 2024 | Copernicus free and open licence |
 | Tree heights | Global canopy height, Meta and World Resources Institute | CC BY 4.0 |
 | Checking positions | Satellogic EarthView open imagery | CC BY 4.0 |
 | Plan of the mosque | Jacques Caillé, *La ville de Rabat jusqu'au protectorat français*, 1949 | consulted |
-| Carving, colours, details | Photographs on Wikimedia Commons, looked at and not reproduced | consulted |
+| Carving, colours, details | Photographs on Wikimedia Commons, looked at and never used as textures. Copies, authors and licences: [sources/photos/PHOTOS.md](sources/photos/PHOTOS.md) | each photograph's own licence |
 | Typefaces | El Messiri, Readex Pro | SIL Open Font License 1.1 |
 | 3D library | three.js | MIT |
 
@@ -38,7 +38,11 @@
 - The quay and the riverside road: levels are set by rule, because the 30 m terrain model smears them into one slope.
 - The fountain court: its outline is mapped; the pool, bowls, paving and wall panel are read from photographs. The medallions carry writing in reality and are left blank here.
 - Buildings with no mapped height get an estimated one.
-- Kasbah: the side of Bab Oudaia on which the main arch stands is inferred.
+- Bab Oudaia: size and direction come from the map, the carving from photographs. It is simplified, and the front is taken to face south-east.
+- West wall: the holes left by the building frames, the worn top and the colours follow photographs in kind, not hole by hole.
+- Pillars: positions are mapped. Heights, drum joints and colours vary by rule within what photographs show.
+- Trees and hedges: positions near the tower are mapped or follow the tree-height data; the kinds are read from photographs.
+- Animals: nests, pigeons, swifts and the cat are placed for the scene. The sounds are made in code, not recorded.
 
 The principal monograph, Jacques Caillé's *La mosquée de Hassan à Rabat* (1954), has not been consulted. Measurements and carving should be checked against it.
 

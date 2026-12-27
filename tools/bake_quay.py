@@ -141,6 +141,11 @@ def height(q):                                                            # deck
             if r[i] < 85 and (best is None or r[i] < best[0]): best = (r[i], a[i, 2] + (b[i, 2] - a[i, 2]) * t[i], max(a[i, 3], b[i, 3]))
         h.append(None if best is None or best[2] == 0 else int(round(best[1])))
     return h
+def dense(q):                                                             # a point every 8 m wherever the lane is on the bridge or about to be
+    o = [q[0]]
+    for a, b in zip(q, q[1:]):
+        n = max(1, int(np.ceil(np.hypot(*(b - a)) / 8))); m = np.array([a + (b - a) * i / n for i in range(1, n + 1)]); o += list(m) if n > 1 and sum(v is not None for v in height(m)) > 0 else [b]
+    return np.array(o)
 # timetable: everything moves at one speed in slots 60 m apart; shift the lanes so that cars meet at crossings as seldom as possible
 SLOT = 60.; X = []
 for i in range(len(lanes)):
@@ -154,7 +159,7 @@ for t in range(6000):
     if best is None or c < best[0]: best = (c, p)
 print('crossing cost', best[0] if best else 0, 'of', len(X)); out['lanes'] = []
 for q, k, p in zip(lanes, cars, best[1]):
-    h = height(q); n = int(len(q) * 4 // SLOT); fill = sorted(rng.choice(n, min(n, k), replace=False).tolist()); s = LineString(q).simplify(.12); sp = np.array(s.coords); hh = height(sp); out['lanes'].append(dict(p=pack(sp), h=hh if any(v is not None for v in hh) else 0, s=round(float(p), 1), n=n, c=fill))
+    h = height(q); n = int(len(q) * 4 // SLOT); fill = sorted(rng.choice(n, min(n, k), replace=False).tolist()); s = LineString(q).simplify(.12); sp = dense(np.array(s.coords)); hh = height(sp); hh = hh if sum(v is not None for v in hh) >= 12 else [None] * len(hh); out['lanes'].append(dict(p=pack(sp), h=hh if any(v is not None for v in hh) else 0, s=round(float(p), 1), n=n, c=fill))
 # ---- parked cars [x, z, heading in 1/100 rad, kind]: 0 car, 1 van, 2 bus
 houses = [Polygon(o['ring']).buffer(0) for o in B if 'ring' in o and near_(o['ring'], 1000)]; ht = STRtree(houses); lines = [LineString(l) for c, l in R] + C_('tram'); lt = STRtree(lines); parked = []; taken = {}
 def free(u, v, a, gap=2.2, road=2.0):
@@ -253,3 +258,4 @@ foot = [np.array(o['line']) for o in S if o.get('class') in ('footway', 'pedestr
 for i in rng.permutation(len(foot))[:16]: stroll(foot[i], int(rng.integers(2, 5)))
 out['walks'] = walks; out['stand'] = [[D(u), D(-v), int(h * 100), y] for u, v, h, y in stand]; print('walks', len(walks), sum(w[0] for w in walks), 'walkers; standing', len(stand))
 json.dump(out, open('public/data/quay.json', 'w'), separators=(',', ':')); print(os.path.getsize('public/data/quay.json') // 1024, 'KB', {k: len(json.dumps(v)) // 1024 for k, v in out.items()})
+import subprocess; subprocess.run([sys.executable, 'tools/bake_street.py'], check=True)   # the streets are written into the same file
