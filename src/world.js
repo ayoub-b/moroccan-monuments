@@ -6,7 +6,7 @@ import { tower } from './site/tower.js'; import { paving } from './site/stone.js
 import { json, bytes, faces, feed } from './core/data.js'; import { Player, Input } from './player.js'; import { Solid } from './core/solid.js'; import { Sound } from './sound.js'; import { Stork } from './stork.js'; import { Cat } from './cat.js';
 import { ground, city } from './site/land.js'; import { esplanade, LOD } from './site/esplanade.js'; import { royal } from './site/royal.js'; import { plants } from './site/plants.js'; import { people } from './site/people.js'; import { landmarks, trimCity } from './site/landmarks.js'; import { birds } from './site/birds.js'; import { quay, regrade, relight } from './site/quay.js'; import { streetLights, grass, candelabra } from './site/detail.js';
 const v3 = (s, d) => (s ? new THREE.Vector3(...s.split(',').map(Number)) : d);
-export const HOURS = { dawn: 6.12, morning: 7.6, noon: 11.2, golden: 16.9, dusk: 17.8, night: 21.5 };
+export const HOURS = { dawn: 6.12, morning: 7.9, noon: 11.2, golden: 16.9, dusk: 17.8, night: 21.5 };
 export class World {
   constructor(el, q, ui = null) {
     this.q = q; this.ui = ui; if (ui) ui.w = this; this.shot = q.has('shot'); let kq = null; try { kq = localStorage.getItem('q'); } catch { /* storage is blocked */ } const qq = q.get('q') || (!q.has('shot') && kq); this.low = qq ? qq === 'low' : !this.shot && matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 600; const r = this.r = new THREE.WebGLRenderer({ canvas: el, antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: this.shot }); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.info.autoReset = false; if (!this.shot && !q.get('q')) this.guess();
