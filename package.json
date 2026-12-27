@@ -12,6 +12,8 @@
     "check": "node tools/check.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/readex-pro": "^6.0.1",
+    "@fontsource/el-messiri": "^6.0.0",
     "three": "^0.188.0"
   },
   "devDependencies": {

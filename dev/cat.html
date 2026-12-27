@@ -1,0 +1,39 @@
+<!doctype html><meta charset="utf-8"><title>Cat test page</title>
+<style>html,body{margin:0;height:100%;background:#889}canvas{display:block}</style>
+<!-- ?speed= t= cam=side|behind|face|front34|front|top|rear34 sit= air= vy= turn= look= pitch= meow= slope= shells= clay=1 dist= live=1
+     ?cells=cam:side,speed:0.7,t:1;cam:face … draws several states in one picture (cols= sets the columns) -->
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { Cat } from '../src/cat.js';
+const Q = Object.fromEntries(new URLSearchParams(location.search)), num = (o, k, d = 0) => o[k] === undefined ? d : +o[k];
+const cells = Q.cells ? Q.cells.split(';').map(c => ({ ...Q, ...Object.fromEntries(c.split(',').map(p => p.split(':'))) })) : [Q];
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); document.body.append(renderer.domElement);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+const W = innerWidth, H = innerHeight; renderer.setSize(W, H);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0xa9bccb); scene.fog = new THREE.Fog(0xb9c4c8, 6, 30);
+scene.add(new THREE.HemisphereLight(0xbfd4ee, 0xb59a78, 1.5));
+const sun = new THREE.DirectionalLight(0xffdcae, 3.6); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -0.7, right: 0.7, top: 0.7, bottom: -0.7, near: 0.1, far: 8 }); sun.shadow.normalBias = 0.004; sun.shadow.bias = -0.0006; sun.shadow.radius = 3; scene.add(sun, sun.target);
+const tile = (() => { const n = 256, d = new Uint8Array(n * n * 4); let s = 7; const r = () => (s = s * 16807 % 2147483647) / 2147483647; for (let i = 0; i < n * n; i++) { const e = i % 128 < 2 || (i / n | 0) % 128 < 2 ? 0.72 : 1, v = (205 + r() * 26) * e; d.set([v, v * 0.90, v * 0.76, 255], i * 4); } const t = new THREE.DataTexture(d, n, n); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(60, 60); t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 8; t.needsUpdate = true; return t; })();
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshStandardMaterial({ map: tile, roughness: 0.95 })); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+const t0 = performance.now(), cat = new Cat({ shells: num(Q, 'shells', 20) }), build = performance.now() - t0; scene.add(cat.group);
+if (Q.a2c === '0') cat.materials[1].alphaToCoverage = false; if (Q.clay) { cat.setShells(0); cat.skin.material = cat.eyes.material = new THREE.MeshStandardMaterial({ color: 0xb8b0a8, roughness: 0.7, wireframe: Q.clay === '2' }); }
+const CAMS = { side: [[0.95, 0.30, 0], [0, 0.17, 0.02]], left: [[-0.95, 0.30, 0], [0, 0.17, 0.02]], behind: [[0.25, 0.75, 1.35], [0, 0.20, -0.05]], game: [[0, 0.85, 2.0], [0, 0.25, -0.2]], face: [[0.10, 0.34, -0.60], [0, 0.305, -0.24]], front34: [[0.50, 0.38, -0.80], [0, 0.18, -0.03]], front: [[0, 0.30, -1.05], [0, 0.2, 0]], rear34: [[0.55, 0.45, 0.85], [0, 0.18, 0.02]], top: [[0, 1.2, 0.01], [0, 0, 0]], headside: [[0.42, 0.33, -0.25], [0, 0.30, -0.24]], paw: [[0.25, 0.12, -0.42], [0, 0.04, -0.08]], head34: [[0.26, 0.38, -0.52], [0, 0.305, -0.235]], headleft: [[-0.26, 0.38, -0.52], [0, 0.305, -0.235]] };
+const cam = new THREE.PerspectiveCamera(32, W / H, 0.02, 60);
+const step = (o, dt) => { const v = num(o, 'speed'), turn = num(o, 'turn'), g = cat.group; g.rotation.y += turn * dt * Math.min(v, 2) * 1.2; g.position.x -= Math.sin(g.rotation.y) * v * dt; g.position.z -= Math.cos(g.rotation.y) * v * dt; if (num(o, 'air')) g.position.y = 0.3; else g.position.y = 0;
+  cat.update(dt, { speed: v, turn, air: num(o, 'air'), vy: num(o, 'vy'), sit: num(o, 'sit'), look: { yaw: num(o, 'look'), pitch: num(o, 'pitch') }, meow: num(o, 'meow'), slope: num(o, 'slope') }); };
+const place = (o, asp) => {
+  const g = cat.group, [p, q] = CAMS[o.cam] || CAMS.side, m = num(o, 'dist', 1), a = new THREE.Vector3(...p), b = new THREE.Vector3(...q); a.sub(b).multiplyScalar(m).add(b); if (num(o, 'sit') && /face|head/.test(o.cam)) { a.y += 0.03; b.y += 0.03; }
+  g.updateMatrixWorld(); cam.position.copy(a.applyMatrix4(g.matrixWorld)); cam.up.set(0, 1, 0); cam.lookAt(b.applyMatrix4(g.matrixWorld)); cam.aspect = asp; cam.fov = num(o, 'fov', 32); cam.updateProjectionMatrix();
+  const az = num(o, 'sun', 0.9); sun.target.position.copy(g.position); sun.position.set(Math.sin(az) * 2.6, 1.9, -Math.cos(az) * 2.6).add(g.position); ground.rotation.x = -Math.PI / 2 + num(o, 'slope');
+};
+const cols = num(Q, 'cols', Math.ceil(Math.sqrt(cells.length))), rows = Math.ceil(cells.length / cols); renderer.setScissorTest(true); let calls = 0, tris = 0;
+cells.forEach((o, i) => {
+  for (let t = num(o, 't', 1.5); t > 1e-6; t -= 1 / 60) step(o, Math.min(t, 1 / 60));
+  const w = W / cols, h = H / rows, x = (i % cols) * w, y = H - h * (Math.floor(i / cols) + 1); renderer.setViewport(x, y, w, h); renderer.setScissor(x, y, w, h); place(o, w / h); renderer.render(scene, cam); calls = renderer.info.render.calls; tris = renderer.info.render.triangles;
+});
+const N = 3000, t1 = performance.now(); if (!Q.live) for (let i = 0; i < N; i++) cat.update(1 / 60, { speed: num(Q, 'speed') });
+window.__info = { build: Math.round(build), updateMs: +((performance.now() - t1) / N).toFixed(4), calls, tris, ...cat.triangles };
+window.__ready = true; window.cat = cat;
+if (Q.live) { const oc = new OrbitControls(cam, renderer.domElement); oc.target.set(0, 0.18, 0); let last = performance.now(); renderer.setAnimationLoop(n => { const dt = Math.min((n - last) / 1000, 0.05), p = cat.group.position.clone(); last = n; step(Q, dt); p.subVectors(cat.group.position, p); cam.position.add(p); oc.target.add(p); sun.position.add(p); sun.target.position.add(p); oc.update(); renderer.render(scene, cam); }); }
+</script>
