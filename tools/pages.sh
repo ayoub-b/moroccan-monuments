@@ -1,8 +1,8 @@
 #!/bin/bash
 # Put the current build on the gh-pages branch as one review round: tools/pages.sh <round>. Earlier rounds stay; the front page opens the latest one.
 set -e; N=$1; [[ $N =~ ^[0-9]+$ ]] || { echo "usage: tools/pages.sh <round number>"; exit 1; }
-cd "$(git rev-parse --show-toplevel)"; [ -z "$(git status --porcelain)" ] || { echo "commit first: a round must match a commit"; exit 1; }
-SRC=$(git rev-parse --short HEAD); OUT=$(mktemp -d); trap 'git worktree remove --force "$OUT/w" 2>/dev/null; rm -rf "$OUT"' EXIT
+ROOT=$(git rev-parse --show-toplevel); cd "$ROOT"; [ -z "$(git status --porcelain)" ] || { echo "commit first: a round must match a commit"; exit 1; }
+SRC=$(git rev-parse --short HEAD); OUT=$(mktemp -d); trap 'cd "$ROOT"; git worktree remove --force "$OUT/w" 2>/dev/null; git branch -D pages-new 2>/dev/null; rm -rf "$OUT"' EXIT
 npx vite build --outDir "$OUT/b" --emptyOutDir > /dev/null; git worktree prune
 if git fetch -q --depth 1 origin gh-pages 2>/dev/null; then git worktree add -q --detach "$OUT/w" FETCH_HEAD; else git worktree add -q --detach "$OUT/w"; git -C "$OUT/w" checkout -q --orphan pages-new; git -C "$OUT/w" rm -rqf .; fi
 cd "$OUT/w"; rm -rf "round-$N"; cp -r ../b "round-$N"; touch .nojekyll
