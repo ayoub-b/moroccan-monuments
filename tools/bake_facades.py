@@ -1,0 +1,125 @@
+"""The four carved faces of the minaret, drawn in metres from photographs (scale: 16 m wide, 44 m tall) and written as nested regions:
+regions[k] is everything cut at least depths[k] into the wall. The viewer turns each step into real stone. x from the face's axis, y from the esplanade."""
+import sys, json, math, numpy as np
+from shapely.geometry import Polygon, Point, LineString, box, MultiPolygon
+from shapely.ops import unary_union as U
+from shapely.affinity import translate, scale, rotate
+from shapely import set_precision
+HW, TOP, S1, S2 = 8.0, 43.9, 14.05, 26.85
+def bez(p, c, q, n=6): t = np.linspace(0, 1, n + 1)[1:, None]; p, c, q = map(np.array, (p, c, q)); return [tuple(x) for x in (1 - t) ** 2 * p + 2 * t * (1 - t) * c + t * t * q]
+def mirror(r): return Polygon(r + [(-x, y) for x, y in r[::-1]]).buffer(0)
+def cell_step(s=1):      # darj wa ktaf: pointed head, square shoulder, scalloped foot
+    r = [(0, .52)] + bez((0, .52), (.155, .36), (.175, .06), 6) + [(.175, .0), (.36, .0), (.375, -.13)] + bez((.375, -.13), (.27, -.13), (.27, -.27), 4) + [(.17, -.27)] + bez((.17, -.27), (.12, -.38), (0, -.45), 4)
+    return scale(mirror(r), s, s, origin=(0, 0))
+def cell_leaf(s=1):      # the rounder, leaf-like cell of the east and west faces
+    r = [(0, .54)] + bez((0, .54), (.21, .46), (.215, .16), 7) + bez((.215, .16), (.2, .06), (.23, .02), 3) + bez((.23, .02), (.40, .02), (.38, -.16), 5) + bez((.38, -.16), (.34, -.30), (.2, -.31), 4) + bez((.2, -.31), (.12, -.30), (.1, -.36), 3) + bez((.1, -.36), (.05, -.45), (0, -.45), 3)
+    return scale(mirror(r), s, s, origin=(0, 0))
+def arch_path(hw, y0, apex, horseshoe=0.0, n=40):
+    """right half of a pointed arch, from springing to apex; two-centred, so the head is slightly pointed"""
+    H = apex - y0; c = (H * H - hw * hw) / (2 * hw); R = hw + c; a = np.linspace(-math.asin(min(.9, horseshoe / R)), math.atan2(H, c), n)
+    return [(-c + R * math.cos(t), y0 + R * math.sin(t)) for t in a]
+def arch(hw, y0, apex, hs=0.0): r = arch_path(hw, y0, apex, hs); return mirror(r)
+def lobed(hw, y0, apex, k, r, foot):
+    """polylobed opening: k lobes a side plus one at the crown; foot = bottom of the opening"""
+    p = LineString(arch_path(hw, y0, apex)); L = p.length; c = [p.interpolate((i + .5) * L / (k + .5)) for i in range(k)] + [Point(0, apex - r * .15)]
+    body = mirror([(hw - r * .55, foot)] + [(x - r * .5 * x / hw, y - r * .35) for x, y in arch_path(hw, y0, apex)])
+    return U([body] + [g.buffer(r, 10) for q in c for g in (q, Point(-q.x, q.y))])
+def console(w=.36, h=.95):  # serpentiform bracket over a capital: two scrolls on a tapering stem
+    stem = mirror([(w * .55, 0), (w * .5, .08)] + bez((w * .5, .08), (w * .32, h * .45), (w * .95, h * .8), 6) + [(w * .95, h)])
+    return U([stem, Point(w * 1.02, h * .8).buffer(.11, 8), Point(-w * 1.02, h * .8).buffer(.11, 8), Point(w * .62, .1).buffer(.09, 6), Point(-w * .62, .1).buffer(.09, 6)])
+def horseshoe_window(w, y0, y1): hw = w / 2; r = hw * 1.12; return U([box(-hw * .92, y0, hw * .92, y1 - r * 1.5), Point(0, y1 - r).buffer(r, 12)])
+class Face:
+    def __init__(s): s.cut = []; s.cols = []; s.add = []
+    def dig(s, d, g): s.cut.append((d, g)); return g
+    def col(s, x, y0, y1, r, m='stone', cap=.42): s.cols.append([round(x, 3), y0, y1, r, m, cap])
+def lattice(F, cell, x0, x1, y0, y1, pw, ph, s, top, mid, deep, keep=None, offs=0.0):
+    """rows of cells; every other row shifts half a bay. mid = the second, wider outline that makes each rib two steps thick"""
+    frame = box(x0, y0, x1, y1); cx = (x0 + x1) / 2; out = []; j = 0; y = y0
+    while y < y1 + ph:
+        n = int((x1 - x0) / pw) + 2
+        for i in range(-n, n + 1):
+            x = cx + (i + (.5 if j % 2 == 0 else 0)) * pw + offs * pw
+            if x0 - .1 <= x <= x1 + .1: out.append(translate(cell(s), x, y))
+        j += 1; y += ph
+    c = U(out).intersection(frame)
+    if keep is not None: c = c.difference(keep)
+    c = U([g for g in getattr(c, 'geoms', [c]) if g.area > .04 * s * s])
+    w = U([g.buffer(.13 * s, join_style=2, mitre_limit=2.2) for g in getattr(c, 'geoms', [c])]).intersection(frame)
+    if keep is not None: w = w.difference(keep)
+    F.dig(mid, w); F.dig(deep, c)
+def crown(F, cell, k, r, window):
+    x = 5.02; F.dig(.10, box(-5.32, S2, 5.32, TOP + 1)); F.dig(.05, box(-5.5, S2 + 3.4, 5.5, TOP + 1)); pitch = 2 * x / 3
+    opens = [translate(lobed(pitch / 2 - .36, 30.35, 32.42, k, r, 29.9), c, 0) for c in (-pitch, 0, pitch)]; A = U(opens)
+    room = U([A, box(-x, S2, x, 30.3).difference(U([translate(console(), c, 29.27) for c in (-x, -pitch / 2, pitch / 2, x)]))])
+    F.dig(.24, U([o.buffer(.15, join_style=1) for o in opens]).difference(box(-9, 0, 9, 30.2))); F.dig(.55, room)
+    leaves = [translate(rotate(Point(0, 0).buffer(1, 8), a, origin=(0, 0)), 0, 0) for a in (0,)]
+    lattice(F, cell, -x - .12, x + .12, 33.13 - 4 * .756, TOP - .35, 1.673, .756, 1, .10, .22, .56, keep=U([A.buffer(.30), box(-9, 0, 9, 30.75)]))
+    for c in (-x, -pitch / 2, pitch / 2, x): F.col(c, S2 + .02, 29.27, .125, 'marble', .42)
+    if window: F.dig(1.6, translate(horseshoe_window(1.0, 27.15, 30.25), 0, 0))
+def small_panel(F, cell, hw, y0, ys, yt, n, pw, s, base):
+    """a little lattice over n arches on engaged columns, inside a bigger arch"""
+    P = 2 * hw / n; A = U([translate(lobed(P / 2 - .17, ys + .28, ys + .85, 3, .115, ys), -hw + P * (i + .5), 0) for i in range(n)])
+    F.dig(base + .02, box(-hw - .06, y0, hw + .06, yt + .06)); F.dig(base + .22, U([A, box(-hw, y0, hw, ys + .02)]))
+    lattice(F, cell, -hw, hw, ys + 1.28, yt, pw, pw * .47, s, base, base + .07, base + .24, keep=A.buffer(.12))
+    for i in range(n + 1): F.col(-hw + P * i, y0, ys, .085, 'stone', .34)
+def spade(ang, tip, c=(0, 19.0), r0=2.7, w=.80, k=4, r=.15):
+    """one sunken, scalloped spade of the lambrequin that rings the arch, pointing outwards"""
+    e = [(w - (w - .06) * (i + .35) / k - .03 * math.sin(math.pi * i / k), r0 + .52 + (tip - r0 - .66) * (i + .35) / k) for i in range(k)]
+    g = U([Polygon([(-w * .8, r0), (w * .8, r0), (w * .84, r0 + .55), (.05, tip - .12), (-.05, tip - .12), (-w * .84, r0 + .55)]), Point(0, tip - .12).buffer(r, 8)] + [Point(s * x, y).buffer(r, 8) for x, y in e for s in (-1, 1)])
+    return translate(rotate(g, -ang, origin=(0, 0)), *c)
+def mid_horseshoe(F, cell):
+    F.dig(.05, box(-4.95, S1, 4.95, 24.05).difference(box(-4.88, S1, 4.88, 23.98))); F.dig(.09, box(-4.88, S1, 4.88, 23.98))
+    inner = U([arch(2.47, 18.0, 20.97, 1.3), box(-2.47, S1, 2.47, 16.42)]); outer = U([arch(3.27, 18.0, 21.8, .9), box(-3.27, S1, 3.27, 17.2)])
+    sp = U([spade(a, t) for a, t in ((0, 4.1), (28, 4.12), (56, 4.2), (83, 4.42), (108, 4.72), (-28, 4.12), (-56, 4.2), (-83, 4.42), (-108, 4.72))])
+    big = U([arch(4.76, 18.2, 23.4), box(-4.76, 16.6, 4.76, 18.3)]); line = lambda g, t=.02: g.buffer(t).difference(g.buffer(-t))
+    tri = big.buffer(-.17).difference(U([sp.buffer(.15), outer.buffer(.2)])); tri = U([g for g in getattr(tri, 'geoms', [tri]) if g.area > .05])
+    q = U([Point(dx, 23.72 + dy).buffer(.09, 8) for dx, dy in ((.1, 0), (-.1, 0), (0, .1), (0, -.1))])
+    F.dig(.13, U([line(big), line(tri, .016), line(q, .016)]).intersection(box(-4.85, 16.75, 4.85, 23.95)).difference(U([sp, outer]))); F.dig(.21, sp.difference(outer)); F.dig(.18, outer)
+    vo = U([LineString([(0, 17.6), (7 * math.sin(a), 17.6 + 7 * math.cos(a))]).buffer(.011) for a in np.linspace(-1.75, 1.75, 41)]); F.dig(.20, vo.intersection(outer).intersection(box(-4, 16.9, 4, 23)))
+    F.dig(.42, inner); small_panel(F, cell, 1.48, S1, 16.45, 19.65, 2, .99, .58, .42)
+    F.dig(1.4, box(-.11, 22.05, .11, 23.1)); F.dig(1.4, U([box(-.11, 18.6, .11, 19.3), Point(0, 19.3).buffer(.11)])); F.dig(1.4, box(-.12, 12.85, .12, 13.75))
+def mid_lobed(F, cell, window):
+    F.dig(.06, box(-4.95, S1, 4.95, 24.05).difference(box(-4.80, S1, 4.80, 23.9))); F.dig(.09, box(-4.80, S1, 4.80, 23.9))
+    o = lobed(3.35, 17.4, 22.3, 10, .29, 16.3); o = U([o, box(-3.35, S1, 3.35, 16.4)])
+    halo = lobed(3.75, 17.4, 22.85, 10, .36, 16.2); F.dig(.13, U([halo.buffer(.04).difference(halo), halo.buffer(.24).difference(halo.buffer(.21))]).intersection(box(-4.7, 16.6, 4.7, 23.9)))
+    F.dig(.2, o.buffer(.12, join_style=1).intersection(box(-5, 16.6, 5, 24))); F.dig(.42, o)
+    for x in (-3.45, 3.45): F.col(x, S1, 16.35, .13, 'stone', .42)
+    small_panel(F, cell, 1.95, S1, 16.55, 20.75, 3, 1.3, .70, .42)
+    F.dig(1.5, translate(horseshoe_window(.62, 21.1, 22.05), 0, 0))
+    if window: F.dig(1.6, translate(horseshoe_window(.72, 14.3, 16.25), 0, 0))
+    F.dig(1.4, box(-.12, 12.6, .12, 13.75)); F.dig(1.4, box(2.7, 22.4, 2.9, 23.3))
+def low_panel(F, cell, x, y0, y1):
+    w = .74; G = Face(); G.dig(.10, box(-w - .14, y0, w + .14, y1 + .12)); A = lobed(w - .17, y1 - 2.6, y1 - 1.75, 4, .13, y0 + .1)
+    G.dig(.34, U([A, box(-w + .02, y0, w - .02, y1 - 2.7)])); lattice(G, cell, -w, w, y1 - 1.75, y1, .74, .35, .43, .1, .17, .36, keep=A.buffer(.1))
+    for d, g in G.cut: F.dig(d, translate(g, x, 0))
+    for s in (-1, 1): F.col(x + s * (w - .05), y0, y1 - 2.95, .085, 'stone', .32)
+def door(F, y0, hw, y1, frame=True):
+    if frame: F.dig(.05, box(-1.25, y0, 1.25, y1 + .95).difference(box(-1.17, y0, 1.17, y1 + .87)))
+    F.dig(1.5, U([box(-hw * .9, y0 - .3, hw * .9, y1 - hw * 1.75), arch(hw, y1 - hw * 1.2, y1, hw * .55)]))
+def build(name):
+    F = Face(); step, leaf = cell_step, cell_leaf
+    if name == 'south': crown(F, step, 4, .215, True); mid_horseshoe(F, step); door(F, 0, .78, 3.05); F.dig(1.4, translate(scale(Point(0, 0).buffer(1, 8), .16, .62), -3.35, 33.95))
+    if name == 'east': crown(F, leaf, 5, .19, False); mid_lobed(F, leaf, False); low_panel(F, leaf, 5.35, 8.5, 12.9); F.dig(1.5, box(1.0, 36.2, 1.5, 38.6)); F.dig(1.5, translate(horseshoe_window(.6, 30.3, 32.0), 0, 0)); F.dig(1.4, box(4.6, 4.6, 4.85, 5.8))
+    if name == 'west': crown(F, leaf, 5, .19, True); mid_lobed(F, leaf, True); low_panel(F, leaf, -5.35, 8.5, 12.9); F.dig(1.5, box(-.3, 37.6, .3, 38.8)); F.dig(1.4, box(-.14, 4.6, .14, 6.0))
+    if name == 'north': crown(F, step, 4, .215, True); mid_horseshoe(F, step); F.dig(1.4, box(-.12, 4.2, .12, 5.4)); F.dig(1.4, box(-.12, 8.6, .12, 9.8))
+    D = sorted({round(d, 2) for d, _ in F.cut}); full = box(-HW, -.5, HW, TOP); regs = []
+    for d in D: regs.append(set_precision(U([g for e, g in F.cut if e >= d - 1e-6]).intersection(full).buffer(0).simplify(.004), .001))
+    P = lambda r: [round(c, 3) for p in list(r.coords)[:-1] for c in p]; polys = lambda g: [[P(p.exterior)] + [P(h) for h in p.interiors] for p in getattr(g, 'geoms', [g]) if p.geom_type == 'Polygon' and p.area > 1e-4]
+    caps = [polys(a.difference(b).buffer(0)) for a, b in zip([full] + regs, regs + [Polygon()])]
+    return dict(depths=[0] + D, caps=caps, rims=[polys(r) for r in regs], cols=F.cols), F, regs, D
+if __name__ == '__main__':
+    out = {}; prev = {}
+    for n in ('south', 'east', 'north', 'west'): out[n], *prev[n] = build(n)
+    json.dump(out, open('public/data/facades.json', 'w'), separators=(',', ':'))
+    print({n: (len(o['depths']), sum(len(r) // 2 for c in o['caps'] for p in c for r in p)) for n, o in out.items()})
+    if len(sys.argv) > 1:
+        import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
+        from matplotlib.path import Path; from matplotlib.patches import PathPatch
+        fig, ax = plt.subplots(1, 3, figsize=(21, 24))
+        def draw(a, n, x0, x1, y0, y1):
+            _, regs, D = prev[n]; a.set_facecolor('#d9b27a')
+            for d, r in zip(D, regs):
+                for p in getattr(r, 'geoms', [r]):
+                    rs = [p.exterior, *p.interiors]; v = np.concatenate([np.array(c.coords) for c in rs]); k = np.concatenate([[1] + [2] * (len(c.coords) - 2) + [79] for c in rs]); s = max(.05, 1 - d * 1.25) ; a.add_patch(PathPatch(Path(v, k), fc=(.85 * s, .7 * s, .48 * s), ec=(.3, .2, .1), lw=.5))
+            a.set_xlim(x0, x1); a.set_ylim(y0, y1); a.set_aspect('equal')
+        draw(ax[0], 'south', -8, 8, 0, 44); draw(ax[1], 'south', -5.2, 5.2, 13.5, 24.5); draw(ax[2], 'west', -8, 8, 0, 44); plt.tight_layout(); fig.savefig(sys.argv[1], dpi=75)
