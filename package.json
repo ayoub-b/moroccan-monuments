@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview --port 4173",
-    "bake": "python3 tools/bake_site.py && python3 tools/bake_ground.py && python3 tools/bake_city.py && python3 tools/bake_facades.py && python3 tools/bake_royal.py",
+    "bake": "python3 tools/bake_site.py && python3 tools/bake_ground.py && python3 tools/bake_city.py && python3 tools/bake_facades.py && python3 tools/bake_royal.py && python3 tools/bake_landmarks.py && python3 tools/bake_quay.py",
     "shot": "node tools/shot.mjs",
     "check": "node tools/walk.mjs"
   },

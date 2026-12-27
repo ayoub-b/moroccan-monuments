@@ -19,8 +19,11 @@ Non-commercial. Not affiliated with any institution.
 | Shift | slow down | run |
 | E | land on the nearest perch | |
 | C | clatter the bill | meow |
-| Tab | become the cat | become the stork |
-| H | fly back to the tower when far away | |
+| X | become the cat | become the stork |
+| B | fly back to the tower | walk back to the tower |
+| 1 to 6 | time of day, dawn to night | same |
+| M | sound on or off | same |
+| H | show or hide the keys | same |
 
 Drag to look round, scroll to move the camera closer. On a phone, the left half of the screen steers.
 
@@ -28,8 +31,10 @@ Drag to look round, scroll to move the camera closer. On a phone, the left half 
 
 - `tools/` turns open map and terrain data, and drawings of the carved faces, into the files in `public/data/`.
 - `src/core/` is the engine: sky, light, haze, materials, collision and the final image.
-- `src/site/` builds the tower, pillars, court, walls, mausoleum, mosque, river, bridges, kasbah, city walls, city, plants, birds and people.
+- `src/site/` builds the tower, pillars, court, walls, mausoleum, mosque, river, quay and traffic, bridges, kasbah, city walls, city, plants, birds and people.
 - `src/stork.js` and `src/cat.js` are the animals; `src/player.js` flies, walks and films them.
+
+Rounds online: `PUSH=1 tools/pages.sh 3` builds the current commit and puts it at `/round-3/` on the `gh-pages` branch. Earlier rounds stay, and the front page opens the latest.
 
 Checks: `npm run check` drives both animals without drawing and tests flight, landings and collisions. `node tools/shot.mjs` takes repeatable screenshots, `node tools/stats.mjs` counts triangles per pass.
 
@@ -38,7 +43,7 @@ To rebuild the data: `tools/fetch_*.py`, then `tools/bake_*.py`, then `tools/pac
 ## What is measured and what is estimated
 
 Measured: positions of the 261 pillars, the walls and buildings (OpenStreetMap, checked against Caillé's plan of 1949), terrain, river and tree heights.
-Estimated: pillar heights where none is recorded, most city building heights, the depth of the carving, stone colours, the exact planting, street lamps, the heights of the city walls, gates and most minarets, moored boats, and every visitor and guard.
+Estimated: pillar heights where none is recorded, most city building heights, the depth of the carving, stone colours, the exact planting, street lamps, the levels of the quay and its road, the heights of the city walls, gates and most minarets, every car and boat, and every visitor and guard.
 The carved faces were drawn from photographs, not surveyed. The bands of calligraphy on the modern buildings are left blank on purpose. The mausoleum is shown from outside only.
 
 See [CREDITS.md](CREDITS.md) for sources and licences.

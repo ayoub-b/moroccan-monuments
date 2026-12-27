@@ -202,6 +202,14 @@ sk = [Polygon(o['ring']).centroid.coords[0] for o in B if any(n in o.get('name',
 out['skip'] = [D(u, -v) for u, v in sk]
 loop = lambda *q: XZ(q); med = Polygon(max((o['line'] for o in I if 'Médina' in o.get('name', '') and 'line' in o), key=len)); sal = Polygon([(228, 1417), (388, 1183), (572, 770), (1105, 1120), (700, 2190), (560, 2480), (0, 2200)])
 out['low'] = [[XZ(kas.simplify(2).exterior.coords), 7.2, 1], [XZ(med.simplify(4).exterior.coords), 10.4, 0], [XZ(sal.exterior.coords), 10.4, 0]]
+# ---- trees inside the kasbah wall: the beds of the Andalusian garden are the green of the baked ground picture; the trees themselves and those of the cafe terrace are invented. [x, z, kind 0 orange tree 1 cypress 2 round crown, size]
+from PIL import Image
+gm = np.asarray(Image.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'public', 'data', 'ground_mid.webp')).convert('RGB')).astype(float); gr_ = np.random.default_rng(31); gs = []
+for _ in range(9000):
+    u, v = gr_.uniform(-815, -742), gr_.uniform(1040, 1142); px, py = int((u + 1228) / 2456 * gm.shape[1]), int((1228 - v) / 2456 * gm.shape[0]); c = gm[py - 1:py + 2, px - 1:px + 2].mean((0, 1)); q = gr_.random(); k = 1 if q < .16 else 2 if q < .24 else 0
+    if c[1] < max(c[0], c[2]) + 8 or min(l.distance(Point(u, v)) for _, l in WALLS) < 3.5 or any(np.hypot(u - a, v - b) < (4.3 if k == n == 0 else 3.4) for a, b, n in gs) or any(Polygon(o['ring']).distance(Point(u, v)) < 2.4 for o in B if np.hypot(o['ring'][0][0] - u, o['ring'][0][1] - v) < 90): continue
+    gs.append((u, v, k)); out.setdefault('garden', []).append([*D(u, -v), k, int(gr_.uniform(80, 125))])
+print('garden trees', len(gs))
 # ---- river life. Boats sit off the mapped piers and quays and never on land; positions of single boats are invented
 rng = np.random.default_rng(12); used = []
 def put(kind, u, v, a, r, m=2.2):
@@ -224,7 +232,7 @@ def along(u0, v0, u1, v1, n, off, spread):                               # rowin
         tries += 1; s = a + (b - a) * rng.random(); p = np.array(bank.interpolate(s).coords[0]); q = np.array(bank.interpolate(s + 1).coords[0]) - p; m = np.array([-q[1], q[0]]); m = m if river.contains(Point(p + m * 3)) else -m; r = off + rng.random() ** 1.6 * spread
         k += put('boats', *(p + m * r), np.arctan2(q[1], q[0]) + rng.normal(0, .5), 3.1)
 bank = river.simplify(.1).boundary; bank = max(bank.geoms, key=lambda g: g.length) if bank.geom_type != 'LineString' else bank
-along(-420, 610, -250, 520, 16, 3.5, 8); along(-60, 340, 60, 285, 12, 3.5, 7); along(120, 255, 250, 200, 7, 5, 8); along(-470, 770, -330, 760, 12, 4, 9); along(-150, 600, 90, 420, 9, 4, 9); along(610, 235, 780, 160, 20, 5, 26); along(840, 80, 960, -60, 8, 4, 9)
+along(-420, 610, -250, 520, 16, 7, 8); along(-60, 340, 60, 285, 12, 7, 7); along(120, 255, 250, 200, 7, 7, 8); along(-470, 770, -330, 760, 12, 7, 9); along(-150, 600, 90, 420, 9, 7, 9); along(610, 235, 780, 160, 20, 5, 26); along(840, 80, 960, -60, 8, 4, 9)
 out['cross'] = [XZ([(-235, 612), (-262, 556)]), XZ([(96, 300), (140, 366)])]       # the ferry landings mapped on either bank
 json.dump(out, open('public/data/landmarks.json', 'w'), ensure_ascii=False, separators=(',', ':'), default=float)
 print({k: len(v) for k, v in out.items()}, os.path.getsize('public/data/landmarks.json') // 1024, 'KB')

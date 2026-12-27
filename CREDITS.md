@@ -5,6 +5,8 @@
 | Pillars, walls, paths, buildings, roads, water | © OpenStreetMap contributors, partly through Overture Maps Foundation | ODbL 1.0; the derived files in `public/data/` stay under ODbL |
 | Bridges, city walls, gates, minarets, moorings, tram line | Overture Maps Foundation 2026-12-16 / © OpenStreetMap contributors | ODbL 1.0 |
 | Visitors and royal guards | Modelled for this project; uniforms simplified from photographs that were looked at, not reproduced | this project |
+| Riverside: shore, jetties, landing stages, road, retaining wall, car parks | Overture Maps Foundation 2026-12-16 / © OpenStreetMap contributors | ODbL 1.0 |
+| Riverside: cars, boats, people, boulders | Placed by rule along the mapped shore, roads and car parks, not surveyed. Quay levels are estimated from photographs (promenade about 3 m above the water) | this project |
 | Street lamps | Placed by rule along the mapped roads, not surveyed | this project |
 | Building outlines and heights | Overture Maps Foundation | ODbL 1.0 |
 | Terrain | Copernicus DEM GLO-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA | Copernicus free and open licence |
@@ -24,6 +26,13 @@
 | Mausoleum by Vo Toan, finished in 1971; the pavilion designed as a museum | Wikipedia, "Mausoleum of Mohammed V", and the works it cites |
 | Mohammed VI Tower, 250 m | Wikipedia, "Mohammed VI Tower" |
 | Royal Theatre by Zaha Hadid, open to the public since April 2026 | Wikipedia, "Royal Theatre of Rabat"; Médias24, 23 April 2026 |
+
+## Estimated, not measured
+
+- The mausoleum, its pavilion and terrace: heights and ornament are read from photographs. Their inscription bands are left blank on purpose.
+- The quay and the riverside road: levels are set by rule, because the 30 m terrain model smears them into one slope.
+- Buildings with no mapped height get an estimated one.
+- Kasbah: the side of Bab Oudaia on which the main arch stands is inferred.
 
 The principal monograph, Jacques Caillé's *La mosquée de Hassan à Rabat* (1954), has not been consulted. Measurements and carving should be checked against it.
 

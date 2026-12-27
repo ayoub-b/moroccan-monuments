@@ -3,6 +3,7 @@
 // Fur: instanced shells of the same skin. Motion: a small CPU solver writes the bone matrices in group space.
 // Units are metres; forward -Z, up +Y, right +X. Positive yaw, turn and look.yaw = left; positive pitch and slope = up.
 import * as THREE from 'three';
+import { grounded, Contacts } from './core/contact.js';
 
 const { sin, cos, abs, min, max, sqrt, exp, PI, floor, hypot } = Math;
 const clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x;
@@ -97,17 +98,17 @@ function bodySDF(X, y, z) {
     const dh = hypot(x, y - HC[1], z - HC[2]) - 0.074; if (dh < d + 0.02) d = smin(d, headSDF(x, y - HC[1], HC[2] - z), 0.018);
     d = smin(d, cap(x, y, z, 0.0215, 0.250, -0.080, 0.0330, 0.200, -0.122, 0.0120, 0.0170), 0.020);    // shoulder blade
     d = smin(d, cap(x, y, z, 0.0330, 0.198, -0.120, 0.0365, 0.146, -0.074, 0.0185, 0.0150), 0.020);    // upper arm
-    d = smin(d, cap(x, y, z, 0.0365, 0.146, -0.0725, 0.0325, 0.080, -0.079, 0.0132, 0.0092), 0.018);   // forearm
-    let l = cap(x, y, z, 0.0325, 0.090, -0.078, 0.0310, 0.046, -0.083, 0.0094, 0.0078);
-    l = smin(l, cap(x, y, z, 0.0310, 0.048, -0.0835, 0.0300, 0.013, -0.094, 0.0084, 0.0086), 0.010);
+    d = smin(d, cap(x, y, z, 0.0365, 0.146, -0.0725, 0.0325, 0.080, -0.079, 0.0138, 0.0107), 0.018);   // forearm
+    let l = cap(x, y, z, 0.0325, 0.090, -0.078, 0.0310, 0.046, -0.083, 0.0109, 0.0092);
+    l = smin(l, cap(x, y, z, 0.0310, 0.048, -0.0835, 0.0300, 0.013, -0.094, 0.0098, 0.0098), 0.010);
     if (y < 0.05) { l = smin(l, ell(x, y, z, 0.030, 0.0105, -0.0980, 0.0122, 0.0092, 0.0140), 0.010); l = toes(x, y, z, 0.030, -0.0985, l); }
     d = smin(d, l, 0.006);
   } else if (z < 0.24) {
     d = smin(d, cap(x, y, z, 0.0220, 0.212, 0.122, 0.0330, 0.148, 0.096, 0.0400, 0.0230, 0.58), 0.024); // thigh
     d = smin(d, cap(x, y, z, 0.0230, 0.196, 0.150, 0.0330, 0.118, 0.132, 0.0260, 0.0130, 0.62), 0.022); // hamstring
-    d = smin(d, cap(x, y, z, 0.0355, 0.140, 0.092, 0.0315, 0.082, 0.156, 0.0170, 0.0090, 0.80), 0.018); // shin
-    let l = cap(x, y, z, 0.0315, 0.084, 0.157, 0.0310, 0.070, 0.168, 0.0085, 0.0078);                   // hock
-    l = smin(l, cap(x, y, z, 0.0310, 0.070, 0.1665, 0.0310, 0.013, 0.1480, 0.0080, 0.0084), 0.008);
+    d = smin(d, cap(x, y, z, 0.0355, 0.140, 0.092, 0.0315, 0.082, 0.156, 0.0174, 0.0103, 0.84), 0.018); // shin
+    let l = cap(x, y, z, 0.0315, 0.084, 0.157, 0.0310, 0.070, 0.168, 0.0098, 0.0091);                   // hock
+    l = smin(l, cap(x, y, z, 0.0310, 0.070, 0.1665, 0.0310, 0.013, 0.1480, 0.0093, 0.0096), 0.008);
     if (y < 0.05) { l = smin(l, ell(x, y, z, 0.031, 0.0105, 0.1420, 0.0122, 0.0090, 0.0160), 0.010); l = toes(x, y, z, 0.031, 0.1400, l); }
     d = smin(d, l, 0.012);
   }
@@ -185,7 +186,7 @@ function noise(x, y, z) {
 // Patches: centre, radii.
 const GINGER = [
   [...hp(-0.0270, 0.0200, 0.0060), 0.0245, 0.0330, 0.0340], [...hp(-0.0300, 0.0500, -0.0060), 0.0260, 0.0340, 0.0300],
-  [-0.026, 0.258, -0.050, 0.044, 0.050, 0.056], [0.036, 0.222, 0.114, 0.042, 0.092, 0.054], [-0.044, 0.153, 0.102, 0.024, 0.044, 0.042],
+  [-0.026, 0.258, -0.050, 0.044, 0.050, 0.056], [0.030, 0.256, 0.122, 0.044, 0.044, 0.056],
   [0.012, 0.268, 0.050, 0.024, 0.026, 0.020], [0, 0.238, 0.330, 0.060, 0.060, 0.190]];
 const BLACK = [
   [...hp(0.0280, 0.0210, 0.0040), 0.0260, 0.0350, 0.0370], [...hp(0.0300, 0.0500, -0.0060), 0.0280, 0.0360, 0.0320],
@@ -194,11 +195,11 @@ const BLACK = [
 function patchField(list, x, y, z, seed) {
   let m = -2;
   for (const [cx, cy, cz, rx, ry, rz] of list) m = max(m, 1 - hypot((x - cx) / rx, (y - cy) / ry, (z - cz) / rz));
-  return m + 0.34 * noise(x * 42 + seed, y * 42, z * 42) + 0.14 * noise(x * 130, y * 130 + seed, z * 130);
+  return m + 0.34 * noise(x * 42 + seed, y * 34, z * 42) + 0.10 * noise(x * 105, y * 105 + seed, z * 105);
 }
 // Per bone: how far the coat stands off the skin (mm) and where it is combed.
-const COAT = { mid: [6.5, 0, -.25, 1], neck1: [7.5, 0, -.6, .8], neck2: [6.5, 0, -.5, .9], scap: [6, 0, -.5, .8], hum: [5, 0, -.8, .5], rad: [3.2, 0, -1, .3], mcar: [2.4, 0, -1, .1], ftoe: [1.9, 0, -.4, -.8],
-  fem: [7, 0, -.6, .8], tib: [4.2, 0, -.8, .6], mtar: [2.7, 0, -1, .1], htoe: [1.9, 0, -.4, -.8], tail: [5.7, 0, 0, 1], head: [4, 0, 0, 1], jaw: [2.2, 0, -.5, .8] };
+const COAT = { mid: [7.5, 0, -.25, 1], neck1: [8.5, 0, -.6, .8], neck2: [7.5, 0, -.5, .9], scap: [6.8, 0, -.5, .8], hum: [6, 0, -.8, .5], rad: [3.2, 0, -1, .3], mcar: [2.4, 0, -1, .1], ftoe: [1.9, 0, -.4, -.8],
+  fem: [9, 0, -.6, .8], tib: [5.2, 0, -.8, .6], mtar: [2.7, 0, -1, .1], htoe: [1.9, 0, -.4, -.8], tail: [8.5, 0, 0, 1], head: [4.5, 0, 0, 1], jaw: [2.2, 0, -.5, .8] };
 const COAT_OF = Object.keys(ID).map(n => COAT[n] || COAT[n.slice(0, -1)] || COAT.mid);
 // Reach of each bone for the automatic weights: segment end (from its origin) and radius.
 const REACH = {
@@ -266,7 +267,7 @@ function underLid(x, y, z) {                         // is this skin hidden by t
 function headFur(x, y, z) {                          // radial comb away from the nose, short on the muzzle, longer on the cheeks
   const u = (y - HC[1]) / HS, f = (HC[2] - z) / HS, back = sstep(0.050, -0.015, f), cheek = sstep(0.018, 0.034, abs(x) / HS) * sstep(0.012, -0.012, u);
   const c = [x * 0.8, u + 0.004 - 0.018 * cheek, 0.055 - f], l = hypot(...c) || 1;
-  return [c[0] / l, c[1] / l, c[2] / l, 0.0011 + 0.0030 * back + 0.0040 * cheek * back];
+  return [c[0] / l, c[1] / l, c[2] / l, 0.0011 + 0.0034 * back + 0.0078 * cheek * back];
 }
 function furFor(x, y, z, W) {
   let len = 0, cx = 0, cy = 0, cz = 0, hw = 0;
@@ -275,9 +276,9 @@ function furFor(x, y, z, W) {
     const c = COAT_OF[W[i]]; len += w * c[0] * 1e-3; cx += w * c[1]; cy += w * c[2]; cz += w * c[3];
   }
   if (hw > 0) { const h = headFur(x, y, z); len += hw * h[3]; cx += hw * h[0]; cy += hw * h[1]; cz += hw * h[2]; }
-  len += 0.0030 * sstep(0.175, 0.150, y) * sstep(0.125, 0.140, y) * sstep(0.036, 0.018, abs(x)) * sstep(0.14, 0.05, abs(z));     // belly
+  len += 0.0062 * sstep(0.178, 0.150, y) * sstep(0.125, 0.140, y) * sstep(0.036, 0.018, abs(x)) * sstep(0.14, 0.05, abs(z));     // belly
   len += 0.0010 * sstep(-0.125, -0.150, z) * sstep(0.27, 0.23, y) * sstep(0.16, 0.19, y);                                       // bib
-  len += 0.0020 * sstep(0.120, 0.160, z) * sstep(0.10, 0.15, y) * sstep(0.215, 0.19, y);                                        // breeches
+  len += 0.0040 * sstep(0.120, 0.160, z) * sstep(0.10, 0.15, y) * sstep(0.215, 0.19, y);                                        // breeches
   if (z > 0.4) len *= mix(1, 0.72, sstep(0.42, 0.475, z));
   return [cx, cy, cz, len];
 }
@@ -438,15 +439,15 @@ vec4 hairAt(vec3 q, float s) {                               // projected along 
 }
 vec4 lockAt() {                                      // locks: soft noise smeared along the comb
   vec3 c = vComb * 0.0021;
-  return 0.25 * (hairAt(vBind - 1.5 * c, 13.0) + hairAt(vBind - 0.5 * c, 13.0) + hairAt(vBind + 0.5 * c, 13.0) + hairAt(vBind + 1.5 * c, 13.0));
+  vec4 a = 0.25 * (hairAt(vBind - 1.5 * c, 15.0) + hairAt(vBind - 0.5 * c, 15.0) + hairAt(vBind + 0.5 * c, 15.0) + hairAt(vBind + 1.5 * c, 15.0)); a.b = mix(a.b, 0.5 * (hairAt(vBind - 0.7 * c, 37.0).b + hairAt(vBind + 0.7 * c, 37.0).b), 0.45); return a;
 }
 vec3 coatColor(vec4 h, float lvl) {                  // lvl: 0 root .. 1 tip
   float e = (h.g - 0.5) * 0.26 + (h.b - 0.5) * 0.34;
-  float g = smoothstep(-0.05, 0.05, vCoat.x + e), b = smoothstep(-0.05, 0.05, vCoat.y - e);
+  float g = smoothstep(-0.10, 0.10, vCoat.x + e * 1.25), b = smoothstep(-0.09, 0.09, vCoat.y - e * 1.25);
   float bars = smoothstep(-0.1, 0.8, sin(vCoat.z)), tone = 0.93 + 0.14 * h.g;
   vec3 white = vec3(0.70, 0.665, 0.61) * mix(vec3(0.82, 0.76, 0.70), vec3(1.0), lvl);
   b *= 1.0 - 0.75 * smoothstep(0.62, 0.86, h.a + 0.25 * (h.b - 0.5)) * smoothstep(0.55, 0.15, vCoat.y); g = max(g, smoothstep(0.62, 0.86, h.a) * smoothstep(0.0, 0.2, vCoat.y));  // ginger flecks in the black
-  vec3 ginger = mix(vec3(0.60, 0.245, 0.062), vec3(0.40, 0.130, 0.026), bars * 0.75) * mix(0.72, 1.12, lvl);
+  vec3 ginger = mix(vec3(0.60, 0.345, 0.155), vec3(0.44, 0.205, 0.078), bars * 0.7) * mix(0.72, 1.12, lvl);
   vec3 black = mix(vec3(0.030, 0.020, 0.014), vec3(0.046, 0.028, 0.018), bars * 0.5 + 0.5 * h.a) * mix(0.8, 1.25, lvl);
   return mix(mix(mix(white, ginger, g), black, b) * tone, vPaint.rgb, vPaint.a);
 }
@@ -483,7 +484,7 @@ function coatMaterial(uniforms, shell) {
       .replace('#include <map_fragment>', shell ? /* glsl */`
         if (vLen < 0.0003) discard;
         vec4 hr = hairAt(vBind, 16.5); if (hr.r < vH * 0.62) discard;
-        vec4 lock = lockAt(); float lk = 0.5 + clamp((lock.b - 0.5) * 2.2, -0.5, 0.5) * smoothstep(0.0006, 0.0045, vLen), tall = hr.r * (0.55 + 0.65 * lk);
+        vec4 lock = lockAt(); float lk = 0.5 + clamp((lock.b - 0.5) * 2.2, -0.5, 0.5) * smoothstep(0.0006, 0.0045, vLen), tall = hr.r * (0.55 + 0.65 * lk) * mix(1.0, 0.62 + 0.55 * smoothstep(0.30, 0.68, lock.b), smoothstep(0.0045, 0.0085, vLen));
         diffuseColor.a = clamp(0.5 + (tall - vH * 0.80) * 5.0, 0.0, 1.0);
         diffuseColor.rgb = coatColor(vec4(hr.r, hr.g, lk, lock.a), vH); diffuseColor.rgb *= mix(0.72 + 0.2 * diffuseColor.rgb, vec3(1.0), smoothstep(0.0, 0.7, vH + 0.35 * (lk - 0.5)));` : /* glsl */`
         vec4 hr = hairAt(vBind, 16.5), lock = lockAt(); float lk = 0.5 + clamp((lock.b - 0.5) * 2.2, -0.5, 0.5) * smoothstep(0.0006, 0.0045, vLen);
@@ -553,8 +554,9 @@ export class Cat {
     [this.skin, this.fur, this.eyes] = [base, fur, eyes].map((g, i) => {
       const m = new THREE.SkinnedMesh(g, this.materials[i]); m.bindMode = THREE.DetachedBindMode; m.bind(skeleton, I);
       m.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.2, 0.05), 0.62); m.boundingBox = new THREE.Box3(new THREE.Vector3(-0.3, -0.1, -0.5), new THREE.Vector3(0.3, 0.65, 0.65));
-      m.castShadow = i === 0; m.receiveShadow = true; this.group.add(m); return m;
+      m.castShadow = i === 0; m.receiveShadow = true; this.group.add(m); return i ? m : grounded(m);
     });
+    this.group.add(this.dark = new Contacts(5));
     this.setShells(shells);
     this.triangles = { skin: skin.idx.length / 3, eyes: eyes.index.count / 3, furPerShell: furry.length / 3 };
 
@@ -566,6 +568,7 @@ export class Cat {
         foot: P[3].clone().setY(0), from: V3(), home: P[3].clone().setY(0), sit: new THREE.Vector3(s * (hind ? 0.034 : 0.018), 0, hind ? -0.070 : -0.114), u: -1, u0: 0, tz: P[3].z, load: 1, pos: V3(), curl: 0 };
     });
     this.s = { speed: 0, turn: 0, air: 0, sit: 0, sitT: 0, yaw: 0, pitch: 0, meow: 0, slope: 0, vy: 0, squash: 0, squashV: 0, ears: 0, headY: 0, glanceY: 0, glanceP: 0, tailUp: 1 };
+    this.steps = 0; this.onStep ||= null; this.wash = { t: -1, next: 7, leg: 0 };   // steps counts paws set down; onStep(leg, speed) is called for each
     this.t = 0; this.phase = 0; this.still = true; this.seed = 1;
     this.blink = { next: 1.5, t: 1 }; this.ear = [{ next: 2, t: 1 }, { next: 3.3, t: 1 }]; this.glance = { next: 2.5, y: 0, p: 0 }; this.flick = { next: 1.2, t: 1, k: 1 };
     this.tail = Array.from({ length: TAIL_N }, (_, i) => ({ e: TAIL_UP[i] * D2R, h: 0, ve: 0, vh: 0 })); this.tailBase = V3(); this.tailVel = V3();
@@ -602,12 +605,12 @@ export class Cat {
     s.speed = damp(s.speed, pose.speed || 0, 9, dt); s.turn = damp(s.turn, pose.turn || 0, 6, dt); s.meow = damp(s.meow, pose.meow || 0, 16, dt); s.slope = damp(s.slope, pose.slope || 0, 8, dt);
     const airWas = s.air; s.air = damp(s.air, pose.air || 0, pose.air > s.air ? 14 : 18, dt); s.vy = damp(s.vy, pose.air ? pose.vy || 0 : 0, 10, dt);
     s.sitT = clamp(s.sitT + clamp((pose.sit || 0) - s.sitT, -dt / 0.75, dt / 0.75)); s.sit = sstep(0, 1, s.sitT);
-    const v = s.speed, moving = sstep(0.03, 0.25, v), trot = sstep(1.0, 1.15, v), run = sstep(2.2, 3.0, v), walk = moving * (1 - trot), air = s.air, sit = s.sit * (1 - moving), idle = (1 - moving) * (1 - air);
+    const v = s.speed, moving = sstep(0.03, 0.25, v), trot = sstep(1.05, 1.30, v), run = sstep(2.6, 3.4, v), walk = moving * (1 - trot), air = s.air, sit = s.sit * (1 - moving), idle = (1 - moving) * (1 - air);
     // Landing: a spring takes the weight.
     if (airWas > 0.5 && s.air <= 0.5) s.squashV -= 0.55; s.squashV += (-240 * s.squash - 20 * s.squashV) * dt; s.squash += s.squashV * dt;
 
     // ── gait clock, driven by distance ──
-    const stride = mix(mix(0.27 + 0.30 * v, 0.35 + 0.15 * v, trot), 0.52 + 0.155 * v, run), duty = mix(mix(0.66, 0.43, trot), 0.25, run), reach = stride * duty * 0.5;
+    const stride = mix(mix(0.25 + 0.25 * v, 0.36 + 0.13 * v, trot), 0.52 + 0.155 * v, run), duty = mix(mix(0.66 - 0.06 * v, 0.44 - 0.02 * v, trot), 0.25, run), reach = stride * duty * 0.5;
     if (moving < 0.02) this.still = true; else if (this.still) { this.still = false; this.phase = 0; }
     this.phase += dist / stride; const ph = this.phase * TAU;
     const lift = mix(mix(0.026, 0.040, trot), 0.065, run), tan = Math.tan(s.slope); let busy = false; for (const l of legs) if (l.u >= 0) busy = true;
@@ -628,7 +631,7 @@ export class Cat {
         h = 0.018;
       }
       const slew = max(dist * 1.6, dt * 0.5); tz = l.tz += clamp(tz - l.tz, -slew, slew);
-      if (l.u >= 1) { l.u = -1; F.set(tx, 0, tz); }
+      if (l.u >= 1) { l.u = -1; F.set(tx, 0, tz); this.steps++; this.onStep?.(i, v); }
       if (l.u >= 0) {
         u = l.u; const e = u * u * (3 - 2 * u) + 0.10 * sin(PI * u) * u, k = (1 - u) ** 3; l.from.z = min(l.from.z + dist * k, max(l.from.z, hz + reach * 1.3 + 0.05));
         F.x = mix(l.from.x, tx, min(e, 1)); F.z = mix(l.from.z, tz, e); F.y = h * sin(PI * u ** 0.75); l.curl = sin(PI * min(u * 1.25, 1)) * (0.55 + 0.45 * run) + run * 0.4 * sin(PI * u);
@@ -644,16 +647,20 @@ export class Cat {
       P.y += -P.z * tan * (1 - air);
     }
 
+    // ── washing: a sitting cat licks a forepaw and wipes it over its cheek ──
+    const wa = this.wash; if (sit < 0.98 || pose.busy || s.meow > 0.1) { wa.t = -1; if (sit < 0.5) wa.next = this.rand(3, 7); } else if (wa.t < 0 && (wa.next -= dt) < 0) { wa.t = 0; wa.leg = this.rand() < 0.5 ? 0 : 1; }
+    if (wa.t >= 0 && (wa.t += dt) > 9) { wa.t = -1; wa.next = this.rand(9, 22); } s.wash = damp(s.wash || 0, wa.t >= 0 && wa.t < 8.3 ? 1 : 0, 6, dt); const wc = wa.t >= 0 ? wa.t % 2.7 : 0, wipe = sstep(1.35, 1.75, wc) * sstep(2.7, 2.3, wc), lick = (1 - wipe) * s.wash; s.wipe = wipe * s.wash;
+    if (s.wash > 0.002) { const l = legs[wa.leg]; v1.set(l.s * mix(0.006, 0.034, wipe), mix(-0.052 + 0.007 * sin(t * 13), 0.008 + 0.030 * sin((wc - 1.35) * 4.6), wipe), mix(-0.066, -0.052, wipe)).applyQuaternion(this.headQ).add(B[7].position); l.pos.lerp(v1, s.wash); l.curl = 0.9 * s.wash; }
     // ── trunk ──
-    const g = this.phase, c2 = cos((g * 2 - 0.12) * TAU), gal = run * (1 - air), breath = sin(t * mix(2.2, 9, moving)), sway = sin(ph) * walk;
+    const g = this.phase, c2 = cos((g * 2 - 0.12) * TAU), gal = run * (1 - air), breath = sin(t * mix(2.2, 9, moving)), gait = walk + 0.55 * trot * (1 - run), sway = sin(ph) * gait;
     const bob = walk * 0.0035 * c2 + trot * (1 - run) * -0.008 * cos((g * 2 - duty) * TAU) + gal * 0.020 * sin((g - 0.60) * TAU);
     const flex = gal * (0.40 * cos((g - 0.92) * TAU) - 0.02) + air * mix(0.16, -0.30, sstep(-0.6, 1.2, s.vy)) + walk * 0.02 * c2 + s.squash * -6 + sit * 0.30;
     const pitch = s.slope * 0.92 * (1 - air) + gal * 0.13 * sin((g - 0.47) * TAU) + air * clamp(s.vy * 0.16, -0.24, 0.50) + sit * 0.94, roll = s.turn * 0.046 * moving * min(v, 3);
-    const root = B[0]; root.position.set(sway * 0.004 + idle * 0.0025 * sin(t * 0.43), BONES[0][1] + bob + s.squash - 0.004 * walk - 0.010 * trot - 0.018 * gal - 0.094 * sit, BONES[0][2] - sit * 0.016);
+    const root = B[0]; root.position.set(sway * 0.007 + idle * 0.0025 * sin(t * 0.43), BONES[0][1] + bob + s.squash - 0.004 * walk - 0.006 * walk * v - 0.010 * trot - 0.018 * gal - 0.094 * sit, BONES[0][2] - sit * 0.016);
     euler(root.quaternion, pitch, 0.0, roll + sway * 0.02);
-    const bend = s.turn * 0.20, wag = sin(ph + 0.6) * walk * 0.05;
-    this.link(1, 0, euler(q1, flex * 0.45, -bend * 0.8 + wag, sin(ph) * walk * 0.03)); this.link(2, 1, euler(q1, flex * 0.60 + sit * 0.10, -bend * 0.8 + wag, sin(ph) * walk * 0.05));
-    this.link(3, 0, euler(q1, -flex * 0.40 - sit * 0.06, bend + wag * 0.5, 0)); this.link(4, 3, euler(q1, -flex * 0.45 - sit * 0.10, bend + wag * 0.5, -sin(ph + 0.5) * walk * 0.04));
+    const bend = s.turn * 0.20, wag = sin(ph + 0.6) * gait * 0.085;
+    this.link(1, 0, euler(q1, flex * 0.45, -bend * 0.8 + wag, sin(ph) * gait * 0.035)); this.link(2, 1, euler(q1, flex * 0.60 + sit * 0.10, -bend * 0.8 + wag, sin(ph) * gait * 0.065));
+    this.link(3, 0, euler(q1, -flex * 0.40 - sit * 0.06, bend + wag * 0.75, -sin(ph + 0.3) * gait * 0.03)); this.link(4, 3, euler(q1, -flex * 0.45 - sit * 0.10, bend + wag * 0.75, -sin(ph + 0.5) * gait * 0.05));
     B[4].scale.setScalar(1 + 0.010 * breath); B[3].scale.set(1 + 0.018 * breath, 1 + 0.012 * breath, 1); B[0].scale.set(1 + 0.016 * breath, 1 + 0.010 * breath, 1);
 
     // ── legs ──
@@ -663,7 +670,7 @@ export class Cat {
       if (l.hind) this.carry(hip, 2, ...BONES[ids[0]]);
       else { // the blade rocks on the ribs and rides up when it carries weight
         this.carry(hip, 4, ...BONES[l.scap]); const fwd = hip.z - 0.018 - P.z; q1.setFromAxisAngle(AX, clamp(fwd * 2.7, -0.42, 0.60) * (1 - 0.7 * sit));
-        const sc = this.link(l.scap, 4, q1); v1.set(0, (l.load - 0.75) * 0.011 * moving, -clamp(fwd, -0.1, 0.1) * 0.06).applyQuaternion(girdle.quaternion); sc.position.add(v1); this.carry(hip, l.scap, ...BONES[ids[0]]);
+        const sc = this.link(l.scap, 4, q1); v1.set(0, ((l.load - 0.70) * 0.017 * (1 - run) + (l.load - 0.75) * 0.011 * run) * moving, -clamp(fwd, -0.1, 0.1) * 0.06).applyQuaternion(girdle.quaternion); sc.position.add(v1); this.carry(hip, l.scap, ...BONES[ids[0]]);
       }
       const ball = v3.copy(P); ball.y += 0.0100;
       // The cannon leans with the leg and folds back in the swing.
@@ -671,7 +678,7 @@ export class Cat {
       if (sit > 0 && l.hind) { v1.set(l.s * 0.05, 0.02, 1); lean.lerp(v1.normalize(), sit); }
       lean.normalize().applyAxisAngle(side, -l.curl * (l.hind ? 0.35 : 0.95) * (1 - air) + air * (l.hind ? 0.5 * sstep(0, 1, s.vy) : -0.75 * sstep(-0.2, 1, s.vy)));
       wrist.copy(ball).addScaledVector(lean, l3);
-      this.pole.set(l.s * (l.hind ? 0.10 - 0.06 * sit : 0.05), l.hind ? 0.1 : -0.1, l.hind ? -1 : 1).applyQuaternion(girdle.quaternion); if (!l.hind) this.pole.z += 0.5;
+      this.pole.set(l.s * (l.hind ? 0.10 - 0.06 * sit : 0.05), l.hind ? 0.1 : -0.1, l.hind ? -1 : 1).applyQuaternion(girdle.quaternion); if (!l.hind) this.pole.z += 0.5; if (i === wa.leg && s.wash > 0.002) this.pole.lerp(v1.set(l.s * 0.75, -1, 0.35), s.wash);
       v6.copy(ball); twoBone(knee, hip, wrist, l1, l2, this.pole); ball.copy(wrist).addScaledVector(lean, -l3);
       const b0 = B[ids[0]], b1 = B[ids[1]], b2 = B[ids[2]], b3 = B[ids[3]], toe = this.pole;
       if (l.hind) { b0.scale.set(1 + 0.06 * sit, 1, 1 + 0.60 * sit); b1.scale.set(1 + 0.15 * sit, 1, 1 + 0.35 * sit); }
@@ -683,9 +690,9 @@ export class Cat {
 
     // ── neck and head ──
     this.idleLife(dt, idle, look);
-    const hy = clamp((look ? look.yaw || 0 : 0) + s.glanceY, -1.25, 1.25), hpit = clamp((look ? look.pitch || 0 : 0) + s.glanceP, -0.8, 0.7);
+    const ws = legs[wa.leg].s, hy = mix(clamp((look ? look.yaw || 0 : 0) + s.glanceY, -1.25, 1.25), -ws * (0.30 - 0.18 * wipe), s.wash), hpit = mix(clamp((look ? look.pitch || 0 : 0) + s.glanceP, -0.8, 0.7), -0.42 - 0.16 * wipe + 0.07 * lick * sin(t * 13 + 1), s.wash);
     s.yaw = damp(s.yaw, hy + s.turn * 0.30, 7, dt); s.pitch = damp(s.pitch, hpit + s.slope * 0.35 + s.meow * 0.16, 7, dt);
-    const Q = euler(this.headQ, s.pitch + air * clamp(s.vy * 0.06, -0.2, 0.25), s.yaw, -s.yaw * 0.10 + s.glanceY * 0.12), low = -0.10 * walk - 0.14 * trot - 0.20 * run + s.pitch * 0.25;
+    const Q = euler(this.headQ, s.pitch + air * clamp(s.vy * 0.06, -0.2, 0.25), s.yaw, -s.yaw * 0.10 + s.glanceY * 0.12 + ws * s.wipe * 0.28), low = -0.10 * walk - 0.14 * trot - 0.20 * run + s.pitch * 0.25;
     q1.setFromAxisAngle(AX, low + 0.22 * sit); this.link(5, 4, null).quaternion.slerp(Q, 0.40).multiply(q1);
     q1.setFromAxisAngle(AX, low * 0.7 + 0.12 * sit); this.link(6, 5, null).quaternion.copy(B[4].quaternion).slerp(Q, 0.72).multiply(q1);
     const head = this.link(7, 6, null); head.quaternion.copy(Q);
@@ -693,8 +700,8 @@ export class Cat {
     s.headY = this.t < 0.2 || air > 0.1 ? head.position.y : damp(s.headY, head.position.y, 5, dt); const hold = clamp(s.headY - head.position.y, -0.012, 0.012) * 0.8; head.position.y += hold; B[6].position.y += hold * 0.6; B[5].position.y += hold * 0.2;
 
     // ── face ──
-    q1.setFromAxisAngle(AX, -0.50 * s.meow); this.link(8, 7, q1);
-    const bt = this.blink.t, shut = max(bt < 1 ? sstep(0, 0.4, bt) * sstep(1, 0.55, bt) : 0, 0.35 * s.meow); s.ears = damp(s.ears, 0.55 * run + 0.35 * s.meow + 0.5 * air, 8, dt);
+    q1.setFromAxisAngle(AX, -0.50 * s.meow - 0.16 * lick * (0.6 + 0.4 * sin(t * 13))); this.link(8, 7, q1);
+    const bt = this.blink.t, shut = max(bt < 1 ? sstep(0, 0.4, bt) * sstep(1, 0.55, bt) : 0, 0.35 * s.meow, 0.75 * s.wash); s.ears = damp(s.ears, 0.55 * run + 0.35 * s.meow + 0.5 * air, 8, dt);
     for (let k = 0; k < 2; k++) {
       const sd = k ? 1 : -1, F = k ? this.efR || (this.efR = eyeFrame(1)) : this.efL || (this.efL = eyeFrame(-1)), o = ID[k ? 'earR' : 'earL'], tw = this.ear[k].t < 1 ? sin(this.ear[k].t * PI * 3) * (1 - this.ear[k].t) : 0;
       this.link(o, 7, euler(q1, 0.30 * s.ears + tw * 0.12, -sd * (s.ears * 0.75 + tw * 0.40), -sd * s.ears * 0.22));
@@ -703,6 +710,9 @@ export class Cat {
     }
     this.solveTail(dt, sit, air, walk, trot * (1 - run), run, idle);
     for (const b of B) b.matrixWorld.compose(b.position, b.quaternion, b.scale);
+    // soft dark spots where the paws press on the ground, and a faint one under a body that sits on it
+    for (let i = 0; i < 4; i++) { const p = B[legs[i].id[3]].position, y = -p.z * tan, h = max(p.y - 0.010 - y, 0); this.dark.set(i, p.x, y, p.z - 0.006, 0.042 + h * 0.3, 0.052 + h * 0.3, 0.80 * exp(-h / 0.018) * (1 - air)); }
+    this.dark.set(4, 0, -B[2].position.z * tan, mix(0.02, B[2].position.z - 0.01, sit), mix(0.10, 0.085, sit), mix(0.19, 0.10, sit), (0.20 + 0.40 * sit) * (1 - air)); this.dark.done();
   }
 
   // Blinks, ear and tail-tip flicks, slow glances.
@@ -723,10 +733,10 @@ export class Cat {
       const a = T[i], k = i / (TAIL_N - 1), wn = mix(17, 8.5, k), loose = k * k;
       let e = (TAIL_UP[i] * mU + TAIL_WALK[i] * mW + TAIL_RUN[i] * mR + TAIL_AIR[i] * mA) * up + TAIL_SIT[i] * sit; e = e * D2R + hipPitch * 0.35 * up * (1 - k);
       e += mR * 0.28 * sin(ph - i * 0.5) * k + 0.05 * trot * sin(2 * ph - i * 0.5) * k;
-      let h = TAIL_WRAP[i] * D2R * sit + up * (0.16 * walk * sin(ph - i * 0.45) + 0.10 * trot * sin(ph - i * 0.5) + 0.10 * idle * sin(this.t * 0.9 - i * 0.35) * k - s.turn * (0.12 + 0.12 * k)) + s.turn * 0.2 * sit;
+      let h = TAIL_WRAP[i] * D2R * sit + up * (0.30 * walk * sin(ph - 0.5 - i * 0.30) + 0.20 * trot * sin(ph - 0.5 - i * 0.34) + 0.10 * idle * sin(this.t * 0.9 - i * 0.35) * k - s.turn * (0.12 + 0.12 * k)) + s.turn * 0.2 * sit;
       h += tipFlick * loose * 0.7 * sit; e += abs(tipFlick) * loose * 0.35 * sit;
       a.ve += ((e - a.e) * wn * wn - 2 * 0.55 * wn * a.ve - kick * loose * 18 * up) * dt; a.vh += ((h - a.h) * wn * wn - 2 * 0.55 * wn * a.vh) * dt; a.e += a.ve * dt; a.h += a.vh * dt;
-      const lat = up * (tipFlick * loose * 1.1 + (idle * 0.20 * sin(this.t * 0.7 - i * 0.55) + 0.10 * walk * sin(ph - i * 0.4) + 0.06 * trot * sin(ph - i * 0.4) + 0.10) * k + s.turn * 0.16 * k);
+      const lat = up * (tipFlick * loose * 1.1 + (idle * 0.20 * sin(this.t * 0.7 - i * 0.55) + 0.24 * walk * sin(ph - 0.5 - i * 0.30) + 0.16 * trot * sin(ph - 0.5 - i * 0.34) + 0.10) * k + s.turn * 0.16 * k);
       const d = v5.set(sin(a.h) * cos(a.e) + lat, sin(a.e), cos(a.h) * cos(a.e)).normalize(), b = B[id0 + i];
       const floorY = 0.012 - P.z * Math.tan(s.slope); if (P.y + d.y * TAIL_L < floorY && air < 0.5) { d.y = clamp((floorY - P.y) / TAIL_L, -1, 1); const f = sqrt(max(1 - d.y * d.y, 0)) / (hypot(d.x, d.z) || 1); d.x *= f; d.z *= f; }
       q2.setFromUnitVectors(pd, d); q1.premultiply(q2); pd.copy(d); b.position.copy(P); b.quaternion.copy(q1); P.addScaledVector(d, TAIL_L);
