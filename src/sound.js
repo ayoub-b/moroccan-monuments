@@ -39,7 +39,7 @@ export class Sound {
   from(p) { const e = this.ear; if (!e) return { d: 20, pan: 0 }; const dx = p.x - e.x, dy = p.y - e.y, dz = p.z - e.z, d = Math.hypot(dx, dy, dz); return { d, pan: Math.max(-.9, Math.min(.9, (dx * e.rx + dz * e.rz) / Math.max(d, 1.2) * .85)) }; }
   side(pan, life) { const o = this.x.createStereoPanner(); o.pan.value = pan; o.connect(this.m); if (life) setTimeout(() => o.disconnect(), life * 1000); return o; }
   // the stork's own noises: at full strength for whoever flies it, otherwise fading with the distance from the listener
-  near(p) { if (!p) return 1; const g = 1 / (1 + (this.from(p).d / 3.5) ** 2); return g < .03 ? 0 : g * .7; }
+  near(p) { if (!p) return .8; const g = 1 / (1 + (this.from(p).d / 3.5) ** 2); return g < .03 ? 0 : g * .24; }   // someone else's wings stay in the background
   whoosh(p) { const g = this.near(p); if (g) this.burst(260, .7, .9 * g, .09, .32, 'bandpass', 120); } thump(p) { const g = this.near(p); if (g) this.burst(150, .8, .7 * g, .01, .16, 'lowpass'); } pat() { this.burst(520, .8, .16, .005, .06, 'lowpass'); }
   wing(k = 1, p) { const g = this.near(p); if (g) this.burst(230 + 60 * k, .7, (.35 + .5 * Math.min(1.3, k)) * g, .08, .30, 'bandpass', 115); }   // one beat
   splash(v) { const k = Math.min(1, .35 + v * .25); this.burst(900 + 900 * Math.random(), 1.1, .030 * k, .004, .09, 'bandpass', 420); this.burst(2600 + 1500 * Math.random(), 1.6, .013 * k, .012, .13, 'bandpass', 1500, undefined, .03); }
@@ -54,7 +54,7 @@ export class Sound {
   }
   // a flock going up: the wings strike each other above the back for the first few beats, then only whirr
   claps(p, n = 20) {
-    if (!this.x) return; const { d, pan } = this.from(p), g = 1 / (1 + (d * .10) ** 1.5); if (g < .02) return; const o = [-.25, 0, .25].map((s) => this.side(Math.max(-1, Math.min(1, pan + s)), 4));
+    if (!this.x) return; const { d, pan } = this.from(p), g = .30 / (1 + (d * .16) ** 1.6); if (g < .006) return; const o = [-.25, 0, .25].map((s) => this.side(Math.max(-1, Math.min(1, pan + s)), 4));
     for (let i = 0; i < n * 2; i++) { const w = .04 + Math.random() * .30 + (i / (n * 2)) ** 1.3 * .85, k = 1 - w * .6; this.burst(900 + 900 * Math.random(), 1.1, .55 * g * k * (.5 + .5 * Math.random()), .0012, .020 + .015 * Math.random(), 'bandpass', 0, o[i % 3], w); }
     for (let b = 0; b < 17; b++) { const w = .10 + b * .112 + Math.random() * .02; this.burst(520 + 240 * Math.random(), .8, .26 * g * Math.exp(-b * .12), .025, .055, 'bandpass', 260, o[b % 3], w); }
   }
