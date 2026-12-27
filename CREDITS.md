@@ -39,6 +39,7 @@
 ## Estimated, not measured
 
 - The mausoleum, its pavilion and terrace: heights and ornament are read from photographs. Their inscription bands are left blank on purpose.
+- The hall inside the mausoleum: proportions are read from 32 photographs on Wikimedia Commons ([list, authors, licences](sources/photos/mausoleum-interior/PHOTOS.md)), looked at and never used as textures. Assumed, not known: the scale, which side each photograph shows, which doors stand open, and where the two smaller tombs stand. Every inscription is left blank.
 - The quay and the riverside road: levels are set by rule, because the 30 m terrain model smears them into one slope.
 - The fountain court: its outline is mapped; the pool, bowls, paving and wall panel are read from photographs. The medallions carry writing in reality and are left blank here.
 - Buildings with no mapped height get an estimated one.

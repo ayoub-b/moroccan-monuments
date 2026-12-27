@@ -713,7 +713,7 @@ export class Cat {
     this.cq.identity().slerp(this.up90.setFromAxisAngle(AX, PI / 2), climb);
 
     // ── washing: a sitting cat licks a forepaw and wipes it over its cheek ──
-    const wa = this.wash; if (sit < 0.98 || up || s.meow > 0.1) { wa.t = -1; if (sit < 0.5) wa.next = this.rand(3, 7); } else if (wa.t < 0 && (wa.next -= dt) < 0) { wa.t = 0; wa.leg = this.rand() < 0.5 ? 0 : 1; }
+    const wa = this.wash; if (sit < 0.98 || up || s.meow > 0.1) { wa.t = -1; if (sit < 0.5) wa.next = this.rand(3, 7); } else if (wa.t < 0 && !pose.quiet && (wa.next -= dt) < 0) { wa.t = 0; wa.leg = this.rand() < 0.5 ? 0 : 1; }
     if (wa.t >= 0 && (wa.t += dt) > 9) { wa.t = -1; wa.next = this.rand(9, 22); } s.wash = damp(s.wash || 0, wa.t >= 0 && wa.t < 8.3 ? 1 : 0, up ? 20 : 6, dt); this.upright = 1 - max(sit, legs[2].sw || 0, legs[3].sw || 0, s.wash, bk); const wc = wa.t >= 0 ? wa.t % 2.7 : 0, wipe = sstep(1.35, 1.75, wc) * sstep(2.7, 2.3, wc), lick = (1 - wipe) * s.wash; s.wipe = wipe * s.wash;
     if (s.wash > 0.002) { const l = legs[wa.leg]; v1.set(l.s * mix(0.006, 0.034, wipe), mix(-0.052 + 0.007 * sin(t * 13), 0.008 + 0.030 * sin((wc - 1.35) * 4.6), wipe), mix(-0.066, -0.052, wipe)).applyQuaternion(this.headQ).add(B[7].position); l.pos.lerp(v1, s.wash); l.curl = 0.9 * s.wash; }
     // ── trunk ──
