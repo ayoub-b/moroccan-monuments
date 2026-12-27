@@ -10,7 +10,7 @@ Two pieces of work run side by side: the places (Chellah, Kasbah of the Udayas, 
 
 ## What happens to it today (`src/site/districts.js`)
 - One place is open at a time: `world.places.here` is null or `{ s, g, ears }`. `s.id` is `chellah`, `kasbah` or `rouah`; **`ears` is the whole list, of every kind, with defaults filled in.**
-- **Only `fountain` is heard**: those entries are pushed into `sound.basins` on opening and filtered out on leaving, which makes a new array. Every other kind is there, but silent until the new engine reads `world.places.here?.ears`.
+- **Only `fountain` and `water` are heard**, with the same sound: those entries are pushed into `sound.basins` on opening and filtered out on leaving, which makes a new array. Every other kind is there, but silent until the new engine reads `world.places.here?.ears`.
 - `world.sound` may be missing (picture mode), and a place can open before `sound.start()`.
 
 ## Names other files call

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { Mesher, rand, hash, noise3 } from '../core/geo.js'; import { mat, castIn, U } from '../core/shade.js'; import { json } from '../core/data.js'; import { grove } from './plants.js';
+import { life } from './life.js';
 // Bab Rouah, the great Almohad gate in the western wall, with the four arches over the avenue beside it.
 // Measured: the block (28.6 m each way), the walls, roads and lawns from the map (Overture), checked on a 1 m picture from above; the recess (13.0 m wide), the orders of the arch, the door and the
 // height of the wall (11.5 m above the sill) from three frontal photographs; the inner face from one; the rooms from the small plan printed by La Neziere in 1921, to about 40 cm.
@@ -74,7 +75,9 @@ const EARTH = /* glsl */`
   alb = mix(${rgb(.56, .505, .395)} * (.8 + .4 * a.r), col, smoothstep(.2, 7., edge + (b.r - .5) * 3.)); occ = vSurf.x;`;
 
 export async function build({ low, H, wait }) {
-  const D = await json('rouah.json'), G = new THREE.Group(); G.name = 'rouah'; const own = await pictures(D, wait); own.uSteps = { value: low ? 8 : 14 }; let t = performance.now(); const work = make(D, { low, H, own }, G); for (;;) { const r = work.next(); if (r.done) break; if (performance.now() - t > 7) { await wait(); t = performance.now(); } } return G;
+  const D = await json('rouah.json'), G = new THREE.Group(); G.name = 'rouah'; const own = await pictures(D, wait); own.uSteps = { value: low ? 8 : 14 }; let t = performance.now(); const work = make(D, { low, H, own }, G); for (;;) { const r = work.next(); if (r.done) break; if (performance.now() - t > 7) { await wait(); t = performance.now(); } }
+  // ---- a few people, only where one walks in front of the gate
+  const at = (u, d, a, b) => { const [x, z] = P(u, d), [p, q] = P(a, b); return { x, z, h: Math.atan2(x - p, z - q) }; }, line = (l) => l.map(([x, z]) => [X0 + x, Z0 + z]), S = [[-10, -1.8], [-4, -1.5], [4, -1.2], [10, -.4], [20, .8], [30, 1.6], [40, 2.6], [55, 4.5], [70, 4.7], [79, 4.9]]; G.life = await life(G, { low, wait, H, people: [at(-3.2, -15, -1, 0), at(-2.3, -15.6, 0, 0), { way: [P(3, -24.5), P(2.2, -14), P(.8, -6.4)], v: .6 }, { way: line(S), w: .15, v: .85 }, { way: line(S.slice(0, 7)), w: -.2, v: .75 }, { way: line(S.slice(4)), w: .3, v: .9 }] });; return G;
 }
 function* make(D, { low, H, own }, G) {
   const S = G.solids = [], perch = G.perches = []; G.pools = []; G.trunks = []; G.lamps = []; G.sounds = []; const M = {}, ms = (n) => (M[n] ||= new Mesher()), code = (m, k) => { m.seed = (k + .5) / 32; return m; };
@@ -104,7 +107,7 @@ function* make(D, { low, H, own }, G) {
   add('minaret', stone, false);
   for (const [k, list] of [['posts', put.filter((o) => o[0])], ['lanterns', put.filter((o) => !o[0])]]) { const o = new THREE.InstancedMesh(M[k].geometry(), stone, list.length), m = new M4(), q = new M4(); list.forEach(([, x, y, z, a], i) => o.setMatrixAt(i, m.makeRotationY(a).premultiply(q.makeTranslation(x, y, z)))); o.name = k; o.castShadow = o.receiveShadow = true; castIn(o, 1); o.computeBoundingSphere(); G.add(o); } yield;
   yield* green(G, S, floor);
-  G.spots = SPOTS(P, FORE, SILL); const mid = new V3(P(0, 9)[0], SILL + 3, P(0, 9)[1]); G.tick = (dt, cam) => { const d = cam.position.distanceTo(mid); G.studs.visible = d < 60; G.grove.tick(dt, cam); };
+  G.spots = SPOTS(P, FORE, SILL); const mid = new V3(P(0, 9)[0], SILL + 3, P(0, 9)[1]); G.tick = (dt, cam) => { const d = cam.position.distanceTo(mid); G.studs.visible = d < 60; G.grove.tick(dt, cam); G.life?.tick(dt, cam); };
 }
 const yawTo = (u, d, u1, d1) => { const a = P(u, d), b = P(u1, d1); return Math.atan2(a[0] - b[0], a[1] - b[1]); };
 const SPOTS = (P, FORE, SILL) => [[0, -17, FORE, 0, 0, 'way', { en: 'Bab Rouah', fr: 'Bab Rouah', ar: 'باب الرواح' }, { en: 'The great western gate of Almohad Rabat, built for the caliph Yaʿqub al-Mansur at the end of the 12th century. Three rings of carved stone turn round the door, one behind the other.', fr: 'La grande porte occidentale de la Rabat almohade, bâtie pour le calife Yacoub el-Mansour à la fin du XIIe siècle. Trois anneaux de pierre sculptée tournent autour de la porte, l’un derrière l’autre.', ar: 'الباب الغربي الكبير لرباط الموحدين، بُني للخليفة يعقوب المنصور في أواخر القرن الثاني عشر الميلادي. ثلاث حلقات من الحجر المنقوش تحيط بالمدخل، الواحدة خلف الأخرى.' }, 12],
@@ -145,7 +148,10 @@ function* green(G, S, floor) {
   const HD = [[-43.2, -61.4, -37.2, -53.8, .9, 1.0], [-36.6, -53.2, -30.2, -48, .9, 1.0], [-24.5, -38.7, -4, -37.2, .8, .75], [-70.5, -28.4, -48, -26.6, .8, .7], [30, 16.4, 58, 14.2, .8, .8], [33, 24.6, 58, 22.6, .8, .8]], all = [], plant = (l, hedges) => { const g = grove(l, at, { seed: 1197, hedges }); for (const o of g.children) if (!o.isInstancedMesh && o.castShadow) castIn(o, 0); G.add(g); G.trunks.push(...g.trunks); all.push(g); };
   plant(L, []); yield; for (const [a, b, c, d, w, t] of HD) { const l = Math.hypot(c - a, d - b), n = Math.ceil(l / 30); for (let i = 0; i < n; i++) { const p = i / n - (i ? .02 / l : 0), q = (i + 1) / n + .02 / l; plant([], [h(lerp(a, c, p), lerp(b, d, p), lerp(a, c, q), lerp(b, d, q), w, t)]); yield; } } G.grove = { tick: (dt, cam) => { for (const g of all) g.tick(dt, cam); } };
   for (const [a, b, c, d, w, t] of HD) { const [l, m] = along(a + X0, b + Z0, c + X0, d + Z0, 0), q = (x, z) => { const v = new V3(x, 0, z).applyMatrix4(m); return [v.x, v.z]; }, y = floor((a + c) / 2 + X0, (b + d) / 2 + Z0); S.push({ ring: [q(0, -w / 2), q(l, -w / 2), q(l, w / 2), q(0, w / 2)], y0: y - 1, y1: y + t, hush: true }); }
-  for (const [x, z, y, r] of [[-30, -70, 6, 22], [8, -58, 6, 12], [60, 16, 5, 22], [-66, -28, 8, 10], [-100, 50, 5, 18]]) G.sounds.push({ kind: 'birds', x: x + X0, y: 3 + y, z: z + Z0, r }); yield;
+  // what could be heard, for the sound engine (rules: sources/council/AUDIO.md): birds in the crowns of the trees planted below, cars on the middle of the avenue and of the roads that meet in the square
+  for (const [x, z, y, r, n] of [[-31, -76, 6, 14, 'trees by the wall, north'], [7.5, -61, 5, 10, 'trees inside the wall'], [-14.5, -46.5, 3.5, 7, 'small trees by the avenue'], [60, 15, 5, 18, 'trees along the avenue, west part'], [92, 24, 5, 18, 'trees along the avenue, east part'], [-29, 43, 7, 10, 'palms south of the gate'], [-70, 25, 6, 14, 'palms on the island'], [-104, 50, 5, 14, 'trees over the square, south'], [-104, -40, 6, 10, 'trees over the square, north']]) G.sounds.push({ kind: 'birds', x: x + X0, y: floor(x + X0, z + Z0) + y, z: z + Z0, r, g: .10, name: n });
+  for (const [x, z, r, g, n] of [[108, 1, 16, .16, 'avenue, far end'], [77, -4, 16, .16, 'avenue'], [39, -9, 16, .16, 'avenue, middle'], [9, -12, 14, .18, 'avenue at the wall'], [-23, -20, 14, .20, 'avenue at the crossing'], [-52, -18, 18, .24, 'square before the gate'], [-85, -5, 16, .20, 'square, west'], [-116, 4, 16, .16, 'road to the west'], [-53, -60, 16, .16, 'road to the north'], [-65, -110, 16, .14, 'road to the north, far end']]) G.sounds.push({ kind: 'traffic', x: x + X0, y: floor(x + X0, z + Z0) + .6, z: z + Z0, r, g, name: n });
+  { const [x, z] = P(0, -15); G.sounds.push({ kind: 'voices', x, y: FORE + 1.5, z, r: 7, g: .05, name: 'visitors before the gate' }); } yield;
 }
 // ---- the minaret of the As-Sunna mosque, 380 m away beyond the arches: size from the map, its order from two photographs
 function* minaret(ms, code, H) {
