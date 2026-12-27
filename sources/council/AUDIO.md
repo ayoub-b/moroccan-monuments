@@ -10,7 +10,7 @@ Two pieces of work run side by side: the places (Chellah, Kasbah of the Udayas, 
 
 ## What happens to it today (`src/site/districts.js`)
 - One place is open at a time: `world.places.here` is null or `{ s, g, ears }`. `s.id` is `chellah`, `kasbah` or `rouah`; **`ears` is the whole list, of every kind, with defaults filled in.**
-- **Only `fountain` and `water` are heard**, with the same sound: those entries are pushed into `sound.basins` on opening and filtered out on leaving, which makes a new array. Every other kind is there, but silent until the new engine reads `world.places.here?.ears`.
+- The loader puts `fountain` and `water` into `sound.basins` and filters them out on leaving. The director reads all eight kinds from `world.places.here?.ears`, skipping objects already present by reference. Optional `shore` and `cafe` hints are described in [the handoff](../../docs/audio/HANDOFF.md).
 - `world.sound` may be missing (picture mode), and a place can open before `sound.start()`.
 
 ## Names other files call
@@ -27,6 +27,12 @@ Wings of other birds are a quarter as loud as in V1 (`near()`, `claps()`): the u
 | `src/sound.js` | `near()` and `claps()` quieter, nothing else |
 | `src/site/landmarks.js` | direction of the distant Chellah gate, own meshes for Bab Rouah and the minaret beside it, Chellah's trees. Boats and tram untouched |
 | `src/site/quay.js` | moving cars marked `moves: 1` |
+| `src/world.js` | Audio branch passes scene time, shares water rings and gates sound during the curtain. |
+| `src/player.js` | Audio branch adds boarding, bow landing, perch tracking and duration of the meow pose. |
+| `src/ui.js` | Audio branch reuses the climb hint and jump button for boarding and disembarking. |
+| `src/site/landmarks.js` | Audio branch updates only the crossings, four pier extensions, moving perches and transport state. |
+| `src/sound.js` | Optional fourth argument to update for the vegetation clock. Existing entry points retained. |
+| `tools/walk.mjs` | Resolve Playwright from the project, accept CHROMIUM and allow slow software rendering. |
 
 ## Who changes what from now on
 - Sound work: `src/sound.js`, boats and tram in `landmarks.js`, the sound calls in `world.js`.
