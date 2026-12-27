@@ -10,7 +10,7 @@ const v3 = (s, d) => (s ? new THREE.Vector3(...s.split(',').map(Number)) : d);
 export const HOURS = { dawn: 6.12, morning: 7.6, noon: 11.2, golden: 16.9, dusk: 17.8, night: 21.5 };
 export class World {
   constructor(el, q) {
-    this.q = q; this.shot = q.has('shot'); this.low = q.get('q') === 'low'; const r = this.r = new THREE.WebGLRenderer({ canvas: el, antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: this.shot }); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.info.autoReset = false;
+    this.q = q; this.shot = q.has('shot'); this.low = q.get('q') ? q.get('q') === 'low' : !this.shot && matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 600; const r = this.r = new THREE.WebGLRenderer({ canvas: el, antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: this.shot }); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.info.autoReset = false;
     this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(+q.get('fov') || 55, 1, .12, 16000); this.exposure = 1; this.tick = [];
   }
   async start() {
