@@ -15,17 +15,18 @@ Non-commercial. Not affiliated with any institution.
 | | Stork | Cat |
 |---|---|---|
 | W A S D or arrows | steer | walk |
-| Space | flap, or take off | jump |
+| Space | hold to flap and climb, press to take off | jump |
 | Shift | slow down | run |
-| E | land on the nearest perch | |
+| E | land where the ring is | |
 | C | clatter the bill | meow |
 | X | become the cat | become the stork |
 | B | fly back to the tower | walk back to the tower |
 | 1 to 6 | time of day, dawn to night | same |
+| P | list of places, with a guide arrow | same |
 | M | sound on or off | same |
 | H | show or hide the keys | same |
 
-Drag to look round, scroll to move the camera closer. On a phone, the left half of the screen steers.
+Drag to look round, scroll to move the camera closer. On a phone, the left half of the screen steers. Add `?fps` to the address to see the frame rate and what the machine is drawing, `?q=low` for the light version.
 
 ## How it is made
 

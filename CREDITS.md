@@ -24,6 +24,11 @@
 |---|---|
 | Begun in the 1190s, stopped after 1199, 44 m tall, at least 64 and perhaps 80 m intended, mosque of about 183 by 139 m | Jonathan M. Bloom, *Architecture of the Islamic West*, Yale University Press; Amira K. Bennison, *The Almoravid and Almohad Empires*, Edinburgh University Press, 2016. Both as cited by Wikipedia, "Hassan Tower"; the books themselves were not consulted |
 | Mausoleum by Vo Toan, finished in 1971; the pavilion designed as a museum | Wikipedia, "Mausoleum of Mohammed V", and the works it cites |
+| The ramp inside the tower | Wikipedia, "Tour Hassan" (French) |
+| Damage in 1755; excavation and rebuilding in the 20th century | Wikipedia, "Hassan Tower", and the works it cites. Accounts differ on how much fell: the French article says nearly all the columns |
+| The tombs in the mausoleum | Wikipedia, "Mausoleum of Mohammed V" |
+| Bab Oudaia, about 1195, for Yaqub al-Mansur | Wikipedia, "Kasbah des Oudayas" (French) |
+| Chellah: necropolis finished in 1339, ruins of Sala, storks | Wikipedia, "Chellah" (French) |
 | Mohammed VI Tower, 250 m | Wikipedia, "Mohammed VI Tower" |
 | Royal Theatre by Zaha Hadid, open to the public since April 2026 | Wikipedia, "Royal Theatre of Rabat"; Médias24, 23 April 2026 |
 
@@ -31,6 +36,7 @@
 
 - The mausoleum, its pavilion and terrace: heights and ornament are read from photographs. Their inscription bands are left blank on purpose.
 - The quay and the riverside road: levels are set by rule, because the 30 m terrain model smears them into one slope.
+- The fountain court: its outline is mapped; the pool, bowls, paving and wall panel are read from photographs. The medallions carry writing in reality and are left blank here.
 - Buildings with no mapped height get an estimated one.
 - Kasbah: the side of Bab Oudaia on which the main arch stands is inferred.
 
