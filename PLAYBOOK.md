@@ -4,6 +4,8 @@ This is the method behind the Hassan Tower model, written down so that it can be
 
 File paths refer to the `claude/hassan-tower` branch, where the Hassan Tower code lives. The published rounds are on `gh-pages`.
 
+A survey of 31 other monuments against the same check is in [MONUMENTS.md](MONUMENTS.md).
+
 ## 1. What the Hassan Tower build taught us
 
 The whole model was built in one day: 22 commits between 11:48 and 16:16, in four review rounds. It is about 970 KB of source (three.js and Vite for the viewer, Python for the data) and 13 MB of baked data. At full quality it draws 6 to 9 million triangles a frame, shadows included.
