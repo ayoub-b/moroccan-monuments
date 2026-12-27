@@ -15,7 +15,7 @@ for o in I:
     if not(-75 < c[0] < 80 and -160 < c[1] < -40): continue
     r = float(np.mean([np.hypot(*(np.array(q) - c)) for q in o['ring']])); h = o.get('height') or 0; known = h > 0
     if not known: h = float(np.clip(rng.gamma(5, .62), 1.2, 6))
-    h += rng.uniform(-.3, .3)
+    h += rng.uniform(-.3, .3) * (not known)   # recorded heights stay as recorded
     pillars.append([round(float(c[0]), 2), round(float(c[1]), 2), round(r, 3), round(max(1.1, h), 2), int(h > 4.2 or (h > 2.9 and rng.random() < .45)), int(known)])
 near = lambda p: -130 < p[0] < 140 and -270 < p[1] < 200
 get = lambda c: [dict(line=r2(o.get('line') or o['ring']), h=o.get('height') or 0) for o in I if o.get('class') == c and ('line' in o or 'ring' in o) and near((o.get('line') or o['ring'])[0])]

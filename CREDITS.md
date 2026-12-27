@@ -16,4 +16,15 @@
 | Typefaces | El Messiri, Readex Pro | SIL Open Font License 1.1 |
 | 3D library | three.js | MIT |
 
+## Facts in the texts
+
+| Statement | Where it comes from |
+|---|---|
+| Begun in the 1190s, stopped after 1199, 44 m tall, at least 64 and perhaps 80 m intended, mosque of about 183 by 139 m | Jonathan M. Bloom, *Architecture of the Islamic West*, Yale University Press; Amira K. Bennison, *The Almoravid and Almohad Empires*, Edinburgh University Press, 2016. Both as cited by Wikipedia, "Hassan Tower"; the books themselves were not consulted |
+| Mausoleum by Vo Toan, finished in 1971; the pavilion designed as a museum | Wikipedia, "Mausoleum of Mohammed V", and the works it cites |
+| Mohammed VI Tower, 250 m | Wikipedia, "Mohammed VI Tower" |
+| Royal Theatre by Zaha Hadid, open to the public since April 2026 | Wikipedia, "Royal Theatre of Rabat"; Médias24, 23 April 2026 |
+
+The principal monograph, Jacques Caillé's *La mosquée de Hassan à Rabat* (1954), has not been consulted. Measurements and carving should be checked against it.
+
 The idea of exploring a monument as a bird and a cat owes a debt to David Lázaro's 3D Alhambra (alhambra.lazaroes.com). No code or assets from it are used.
