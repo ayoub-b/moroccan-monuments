@@ -94,12 +94,12 @@ def hall(w, H, top, panels, frieze=True, back=None, border=True):
         pan(F, x0, x1, A, top, cols, ends, border)
         if p: plaque(F, (x0 + x1) / 2, top + .35)
     o = finish(F, w, H, thru=.6, tol=.002, pick=(.02, .092, TH), ls=(.03, .05, .02), back=back); o['imps'] = F.imps; return o
-small, big = lambda c: arcade(c, .95, .81, YW + 1.0, 5.52, 5, .112), lambda c: arcade(c, 1.62, 1.48, YW + 1.0, 6.45, 8, .115)
+small, big = lambda c, w=1.05, a=.92: arcade(c, w, a, YW + 1.0, 5.52, 5, .112), lambda c: arcade(c, 1.78, 1.65, YW + 1.0, 6.45, 8, .115)   # widths and centres from two photographs
 out = {}; OUT = sys.argv[1] if len(sys.argv) > 1 else 'public/data/royal.json'
-three = lambda: (-5.6, 5.6, [small(-3.55), big(0), small(3.55)], [(-4.79, .16), (-2.11, .36), (2.11, .36), (4.79, .16)], (-5.0, 5.0), True)
+three = lambda: (-5.6, 5.6, [small(-4.02), big(0), small(4.02)], [(-5.36, .16), (-2.375, .445), (2.375, .445), (5.36, .16)], (-5.5, 5.5), True)
 out['m_short'] = hall(15.0, 11.6, 9.4, [three()], back=TH)
 out['m_long'] = hall(14.0, 11.6, 9.4, [three()], back=.001)
-out['m_wing'] = hall(5.6, 11.6, 9.4, [(-1.7, 1.7, [small(0)], [(-1.24, .16), (1.24, .16)], (-1.45, 1.45), False)], back=.15)
+out['m_wing'] = hall(5.6, 11.6, 9.4, [(-1.7, 1.7, [small(0, .95, .81)], [(-1.24, .16), (1.24, .16)], (-1.45, 1.45), False)], back=.15)
 # the pavilion is lower and quite open: arcades all round, a second ring of them inside. No lettering and no frieze on it, only a stepped moulding
 def row(n, w, x1, H, top, cols=True, border=True, ends=None): c = [(i - (n - 1) / 2) * 2.6 for i in range(n)]; return hall(w, H, top, [(-x1, x1, [arcade(x, .90, .82, YW + .76, 5.10, 6, .084, .72, .30) for x in c], [((i - n / 2) * 2.6, .16) for i in range(n + 1)] if cols else [((i - n / 2) * 2.6, .16) for i in range(1, n)], ends or (-x1, x1), False)], False, None, border)
 out['p_long'] = row(9, 26.0, 11.93, 10.0, 7.6)
@@ -152,10 +152,23 @@ def frieze(F, x0, x1, y, h, m=.434, d=.046):              # under the merlons of
     unit = [two(st(wave(1, 1.0))), two(st(wave(.74, .86), .007)), bud(1).difference(bud(.52)), lf(0, .30, 90, .17, .22), two(st([(0, .10), (.10, .03), (.20, .06), (.25, .15), (.20, .22), (.155, .17)], .0085)), two(lf(.16, .30, 62, .22)), two(lf(.29, .02, 78, .20)), two(lf(.075, .72, 60, .14)), two(lf(.20, .54, 70, .13)), two(st([(.5, 0), (.5, .34), (.455, .52), (.462, .70), (.43, .86), (.38, .93), (.36, .87)], .0085)), two(lf(.31, .72, 28, .17)), two(lf(.21, .90, 12, .15)), two(lf(.40, .60, 100, .13)), two(lf(.385, .18, 100, .16))]
     gap = [bud(.40), lf(0, .60, 90, .20, .26), lf(0, .86, 90, .13, .3)]; u = U([q.buffer(0) for q in unit]); v = translate(U([translate(q, 0, .24 * h) if i == 0 else q for i, q in enumerate(gap)]), m / 2, 0); fr = box(x0, y, x1, y + h); F.dig(d, fr.difference(U([translate(g, x0 + (i + .5) * m, y) for i in range(-1, n + 1) for g in (u, v)])))
 def rope(F, x0, x1, y, h, p=.105, d=.035): F.dig(d, box(x0, y, x1, y + h).difference(U([translate(Polygon([(-.052, -h * .42), (-.012, -h * .30), (.040, h * .30), (.076, h * .44), (.052, h * .5), (.010, h * .32), (-.040, -h * .30), (-.076, -h * .36)]), x0 + (i + .5) * p, y + h / 2) for i in range(int((x1 - x0) / p) + 1)])))
+def crescents(F, d, r0, wd, y0, base, deep, n=21, r=.200):   # the ring round the arch of a gate: hollows under two bands each, one row overlapping the next, a twin fillet with drilled dots, and an S-shaped curl at either foot
+    Z = d.buffer(r0 + wd, 24).difference(d.buffer(r0, 24)).intersection(box(-9, y0, 9, 99)); c = d.buffer(r0 + .055, 24).exterior; L = c.length; m = max(np.linspace(0, 1, 4001), key=lambda t: c.interpolate(t, normalized=True).y) * L
+    P = [c.interpolate((m + (i - n // 2) * .272) % L) for i in range(n)]; P = [p for p in P if p.y > y0 + .68]; P.sort(key=lambda p: math.atan2(p.x, p.y - 4.1)); keep = []; hol = []
+    for i, p in enumerate(P):
+        cell = p.buffer(r, 10)
+        for q in P[max(0, i - 1):i] + P[i + 1:i + 2]: ux, uy = q.x - p.x, q.y - p.y; l = math.hypot(ux, uy); ux /= l; uy /= l; mx, my = (p.x + q.x) / 2, (p.y + q.y) / 2; cell = cell.intersection(Polygon([(mx - uy * 9, my + ux * 9), (mx + uy * 9, my - ux * 9), (mx + uy * 9 - ux * 9, my - ux * 9 - uy * 9), (mx - uy * 9 - ux * 9, my + ux * 9 - uy * 9)]))
+        keep.append(cell.difference(p.buffer(.105, 8)).difference(p.buffer(.166, 10).difference(p.buffer(.146, 10)))); hol.append(p.buffer(.105, 8))
+    line = lambda a, b: d.buffer(r0 + b, 24).difference(d.buffer(r0 + a, 24)); keep += [line(wd - .092, wd - .056), line(wd - .036, wd)]; dots = U([q.buffer(.027, 2) for q in (d.buffer(r0 + wd - .046, 24).exterior.interpolate((m + (i - 8) * .36) % L) for i in range(17))])
+    for s in (-1, 1):                                     # the curl: a large volute below, a small one above, one grooved band between them
+        def vol(x, y, R, a0, turns, k): t = np.linspace(0, 1, 26); return [(s * (x + R * (1 - .86 * u) * math.cos(a0 + k * turns * 2 * math.pi * u)), y + R * (1 - .86 * u) * math.sin(a0 + k * turns * 2 * math.pi * u)) for u in t]
+        x0, a, b = 1.425, y0 + .15, y0 + .455; body = U([Point(s * x0, a).buffer(.118, 9), Point(s * (x0 - .012), b).buffer(.074, 8), Polygon([(s * (x0 + .062), a + .08), (s * (x0 - .035), a + .098), (s * (x0 - .085), b - .012), (s * (x0 + .03), b - .05)]), box(min(s * 1.29, s * 1.60), y0 + .005, max(s * 1.29, s * 1.60), y0 + .034)])
+        keep.append(body.difference(U([LineString(vol(x0, a, .078, 1.9, 1.35, 1)).buffer(.011, 2), LineString(vol(x0 - .012, b, .046, 1.9, 1.1, -1)).buffer(.010, 2), LineString([(s * (x0 + .012), a + .085), (s * (x0 - .030), b - .055)]).buffer(.008, 2)])))
+    keep = U(keep).difference(dots); F.dig(base, Z); F.dig(deep, Z.difference(U([keep, d.buffer(r0 + .012, 24)]))); F.dig(deep + .05, U(hol).difference(d.buffer(r0 + .03, 24)).buffer(-.014).intersection(Z)); return d.buffer(r0 + wd, 24)
 def gate(w=5.8, h=8.36):
     F = Face(); inner = box(-1.85, 0, 1.85, 6.31); d = U([arch(1.08, 4.1, 5.32, .55), box(-1.08, 0, 1.08, 3.44), box(-.9, 3.3, .9, 3.8)]); col = box(-1.85, 6.30, 1.85, 6.60)
     F.dig(.045, box(-2.42, 3.74, 2.42, 7.42).difference(box(-1.85, 0, 1.85, 6.30))); weave(F, box(-2.40, 3.76, 2.40, 7.40).difference(U([inner, col])), .135, 0, 6.622); F.dig(.135, box(-1.83, 6.31, 1.83, 6.605))
-    panel = box(-1.68, 3.42, 1.68, 6.12); F.dig(.03, box(-1.72, 3.38, 1.72, 6.16)); ring = d.buffer(.2, 24); F.dig(.12, panel.difference(ring)); out = scallops(F, d, .2, .36, 3.5, .12, .21)
+    panel = box(-1.68, 3.42, 1.68, 6.12); F.dig(.03, box(-1.72, 3.38, 1.72, 6.16)); ring = d.buffer(.2, 24); F.dig(.12, panel.difference(ring)); out = crescents(F, d, .2, .36, 3.5, .12, .19)
     spandrel(F, box(-1.64, 3.5, 1.64, 6.08).difference(out.buffer(.02)), 5, .19); F.dig(.5, d); frieze(F, -w / 2 + .03, w / 2 - .03, 7.80, .37); rope(F, -w / 2 + .03, w / 2 - .03, 8.195, .07)
     for x in (-2.62, 2.62): F.col(x, 5.0, 7.46, .085, 'stone', .36)
     return finish(F, w, h, .5, tol=.0055, pick=(.12, .5), ls=.025)

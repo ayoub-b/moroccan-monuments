@@ -391,7 +391,7 @@ export class Stork {
   /* ---------- animation */
   update(dt, pose) {
     const v = this.val, T = this.tgt, st = pose.mode === 'stand' ? 1 : 0; dt = min(dt, .1);
-    const plant = pose.plant ?? st; this.tilt = pose.tilt || 0; this.#life(dt, st && !(pose.walk > .02) && !pose.clatter && !(pose.flap > .05) ? pose.alone || 0 : 0); const act = this.doing.k;
+    const plant = pose.plant ?? st; this.tilt = pose.tilt || 0; this.sit = pose.sit || 0; this.#life(dt, st && !(pose.walk > .02) && !pose.clatter && !(pose.flap > .05) ? pose.alone || 0 : 0); const act = this.doing.k;
     T[S.stand] = st; T[S.leg] = max(plant, pose.reach || 0); T[S.land] = pose.land || 0; T[S.lean] = pose.lean || 0; const sit = this.sit = pose.sit || 0; T[S.rest] = (act === 'rest' || act === 'doze') && !(sit > .02) ? 1 : 0; T[S.doze] = act === 'doze' ? 1 : 0; T[S.preen] = act === 'preen' ? 1 : 0; T[S.wing] = act === 'stretch' ? 1 : 0;
      T[S.flap] = pose.flap || 0; T[S.bank] = pose.bank || 0; T[S.pitch] = pose.pitch || 0; T[S.brake] = pose.brake || 0; T[S.walk] = st * (pose.walk || 0); this.phrase = pose.clatter ? (this.phrase || 0) + dt : 0; T[S.clat] = st * (pose.clatter || 0) * (1 - .32 * smooth(.15, 1, sin(this.phrase * 1.55 - .9)));    // head right back, half-way forward, and back again
     T[S.yaw] = pose.look ? clamp(pose.look.yaw || 0, -1.7, 1.7) : 0; T[S.nod] = pose.look ? clamp(pose.look.pitch || 0, -1, 1) : 0;

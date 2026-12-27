@@ -65,8 +65,9 @@ function trunk(z) {
 }
 function headSDF(x, y, f) {                          // x >= 0
   x /= HS; y /= HS; f /= HS;
-  let d = ell(x, y, f, 0, 0.0075, -0.010, 0.0300, 0.0265, 0.0345);                                    // cranium
-  d = smin(d, ell(x, y, f, 0.0125, -0.0065, 0.0045, 0.0235, 0.0205, 0.0265), 0.012);                  // cheekbones
+  let d = ell(x, y, f, 0, 0.0085, -0.009, 0.0305, 0.0280, 0.0340);                                    // cranium
+  d = smin(d, ell(x, y, f, 0.0135, -0.0065, 0.0045, 0.0240, 0.0208, 0.0265), 0.012);                  // cheekbones
+  d = smin(d, ell(x, y, f, 0.0185, -0.0125, -0.0040, 0.0150, 0.0135, 0.0175), 0.012);                 // cheek
   d = smin(d, cap(x, y, f, 0, 0.0130, 0.0130, 0, -0.0026, 0.0410, 0.0165, 0.0066), 0.012);            // brow to nose bridge
   d = smin(d, ell(x, y, f, 0.0140, 0.0160, 0.0150, 0.0110, 0.0070, 0.0110), 0.010);                   // brow ridge
   d = smin(d, ell(x, y, f, 0.0070, -0.0126, 0.0372, 0.0084, 0.0078, 0.0106), 0.007);                  // whisker pad
@@ -216,11 +217,13 @@ for (const n in ID) {
 }
 
 // ───────────────────────── skin assembly ─────────────────────────
+const MZ = HC[2] - 0.0300 * HS, MK = 0.036;
 class Skin {
   pos = []; nor = []; si = []; sw = []; coat = []; paint = []; fur = []; idx = [];
   get n() { return this.pos.length / 3; }
   // w: [bone, weight, ...]; paint: [r,g,b,a] over the coat; fur: comb xyz + length in metres
   vert(x, y, z, nx, ny, nz, w, paint = NOPAINT, fur = NOFUR) {
+    if (z < MZ) z = MZ - MK * (1 - exp((z - MZ) / MK));                     // a short muzzle: everything in front of the eyes is drawn in
     this.pos.push(x, y, z); this.nor.push(nx, ny, nz); this.paint.push(...paint); this.fur.push(...fur);
     for (let i = 0; i < 4; i++) { this.si.push(w[i * 2] || 0); this.sw.push(w[i * 2 + 1] || 0); }
     const g = patchField(GINGER, x, y, z, 7), b = patchField(BLACK, x, y, z, 31);
@@ -545,7 +548,7 @@ const TAIL_CLIMB = [-78, -66, -58, -56, -60, -66, -70, -64, -46, -24], TAIL_SIT 
 const CLIMB = [0, .12, .50, .60], BOUND = .23, HOLD = .66;
 
 // Seated: how far the body tips up, how the spine curls, how far it sinks and how the thigh spreads.
-export const SEAT = { pitch: 1.02, flex: 0.56, tuck: 0.20, y: 0.092, z: 0.016, hx: 0.48, hy: 0.16, hz: 0.66, out: -0.15, fx: 0.036, fz: -0.070, pz: -0.104, wide: 0.24 };
+export const SEAT = { pitch: 1.14, flex: 0.52, tuck: 0.12, t1: -0.05, t2: -0.05, y: 0.091, z: 0.016, hx: 0.22, hy: 0.10, hz: 0.62, sz: 0.30, out: 0.06, fx: 0.036, fz: -0.070, pz: -0.110, wide: 0.66, n1: 0.22, n2: 0.12, tuck2: 1.45 };
 
 // What the cat has its eye on: the nearest bird on the ground, in the world, written by whoever moves the birds.
 export const PREY = { x: 0, y: 0, z: 0, on: false };
@@ -681,7 +684,7 @@ export class Cat {
     euler(root.quaternion, pitch, 0.0, roll + sway * 0.02);
     const bend = s.turn * 0.20, wag = sin(ph + 0.6) * gait * 0.085;
     this.link(1, 0, euler(q1, flex * 0.45, -bend * 0.8 + wag, sin(ph) * gait * 0.035)); this.link(2, 1, euler(q1, flex * 0.60 + sit * SEAT.tuck, -bend * 0.8 + wag, sin(ph) * gait * 0.065));
-    this.link(3, 0, euler(q1, -flex * 0.40 - sit * 0.06, bend + wag * 0.75, -sin(ph + 0.3) * gait * 0.03)); this.link(4, 3, euler(q1, -flex * 0.45 - sit * 0.10, bend + wag * 0.75, -sin(ph + 0.5) * gait * 0.05));
+    this.link(3, 0, euler(q1, -flex * 0.40 + sit * SEAT.t1, bend + wag * 0.75, -sin(ph + 0.3) * gait * 0.03)); this.link(4, 3, euler(q1, -flex * 0.45 + sit * SEAT.t2, bend + wag * 0.75, -sin(ph + 0.5) * gait * 0.05));
     B[4].scale.setScalar(1 + 0.010 * breath); B[1].scale.set(1 + SEAT.wide * sit, 1 + 0.10 * sit, 1); B[2].scale.set(1 + 1.3 * SEAT.wide * sit, 1 + 0.04 * sit, 1); B[3].scale.set(1 + 0.018 * breath, 1 + 0.012 * breath, 1); B[0].scale.set(1 + 0.016 * breath, 1 + 0.010 * breath, 1);
 
     // ── legs ──
@@ -691,7 +694,7 @@ export class Cat {
       if (l.hind) this.carry(hip, 2, ...BONES[ids[0]]);
       else { // the blade rocks on the ribs and rides up when it carries weight
         this.carry(hip, 4, ...BONES[l.scap]); v2.subVectors(hip, P).applyQuaternion(this.gi); const fwd = v2.z - 0.018; q1.setFromAxisAngle(AX, clamp(fwd * 2.7, -0.42, 0.60) * (1 - 0.7 * sit));
-        const sc = this.link(l.scap, 4, q1); v1.set(0, ((l.load - 0.70) * 0.017 * (1 - run) + (l.load - 0.75) * 0.011 * run) * moving, -clamp(fwd, -0.1, 0.1) * 0.06).applyQuaternion(girdle.quaternion); sc.position.add(v1); this.carry(hip, l.scap, ...BONES[ids[0]]);
+        const sc = this.link(l.scap, 4, q1); v1.set(0, ((l.load - 0.70) * 0.017 * (1 - run) + (l.load - 0.75) * 0.011 * run) * moving, -clamp(fwd, -0.1, 0.1) * 0.06).applyQuaternion(girdle.quaternion); sc.position.add(v1); sc.position.y -= 0.009 * sit; this.carry(hip, l.scap, ...BONES[ids[0]]);
       }
       const ball = v3.copy(P).addScaledVector(l.nrm, 0.0100);
       // The cannon leans with the leg and folds back in the swing.
@@ -699,10 +702,10 @@ export class Cat {
       if (sit > 0 && l.hind) { v1.set(l.s * 0.05, 0.02, 1); lean.lerp(v1.normalize(), l.sw); }
       lean.normalize().applyAxisAngle(side, -l.curl * (l.hind ? 0.35 : 0.95) * (1 - air) + air * (l.hind ? 0.5 * sstep(0, 1, s.vy) : -0.75 * sstep(-0.2, 1, s.vy)));
       wrist.copy(ball).addScaledVector(lean, l3);
-      this.pole.set(l.s * (l.hind ? 0.10 + SEAT.out * sit : 0.05), l.hind ? 0.1 : -0.1, l.hind ? -1 : 1).applyQuaternion(girdle.quaternion); if (!l.hind) this.pole.add(v1.set(climb * l.s * 0.5, 0, 0.5).applyQuaternion(this.cq)); if (i === wa.leg && s.wash > 0.002) this.pole.lerp(v1.set(l.s * 0.75, -1, 0.35), s.wash);
+      this.pole.set(l.s * (l.hind ? 0.10 : 0.05), l.hind ? 0.1 : -0.1, l.hind ? -1 : 1).applyQuaternion(girdle.quaternion); if (l.hind && sit > 0) this.pole.lerp(v1.set(l.s * SEAT.out, 1, -0.45), sit); if (!l.hind) this.pole.add(v1.set(climb * l.s * 0.5, 0, 0.5).applyQuaternion(this.cq)); if (i === wa.leg && s.wash > 0.002) this.pole.lerp(v1.set(l.s * 0.75, -1, 0.35), s.wash);
       v6.copy(ball); twoBone(knee, hip, wrist, l1, l2, this.pole); ball.copy(wrist).addScaledVector(lean, -l3);
       const b0 = B[ids[0]], b1 = B[ids[1]], b2 = B[ids[2]], b3 = B[ids[3]], toe = this.pole;
-      if (l.hind) { b0.scale.set(1 + SEAT.hx * sit, 1 + SEAT.hy * sit, 1 + SEAT.hz * sit); b1.scale.set(1 + 0.20 * sit, 1, 1 + 0.35 * sit); }
+      if (l.hind) { b0.scale.set(1 + SEAT.hx * sit, 1 + SEAT.hy * sit, 1 + SEAT.hz * sit); b1.scale.set(1 + 0.20 * sit, 1, 1 + SEAT.sz * sit); }
       b0.position.copy(hip); limbQuat(b0.quaternion, v1.subVectors(hip, knee), side).multiply(l.rest[0]);
       b1.position.copy(knee); limbQuat(b1.quaternion, v1.subVectors(knee, wrist), side).multiply(l.rest[1]);
       b2.position.copy(wrist); limbQuat(b2.quaternion, lean, side).multiply(l.rest[2]);
@@ -714,11 +717,11 @@ export class Cat {
     const ws = legs[wa.leg].s, hunt = s.hunt * 0.92, hy = mix(mix(clamp((look ? look.yaw || 0 : 0) + s.glanceY, -1.25, 1.25), s.py || 0, hunt), -ws * (0.30 - 0.18 * wipe), s.wash), hpit = mix(mix(clamp((look ? look.pitch || 0 : 0) + s.glanceP, -0.8, 0.7), s.pp || 0, hunt), -0.42 - 0.16 * wipe + 0.07 * lick * sin(t * 13 + 1), s.wash);
     s.yaw = damp(s.yaw, hy + s.turn * 0.30, 7, dt); s.pitch = damp(s.pitch, hpit + s.slope * 0.35 + s.meow * 0.16 + climb * (pose.climbSpeed < -0.02 ? 0.15 : 0.82), 7, dt); if (climb && pose.climbSpeed < -0.02) s.yaw = damp(s.yaw, 0.85, 5, dt);
     const Q = euler(this.headQ, s.pitch + air * clamp(s.vy * 0.06, -0.2, 0.25), s.yaw, -s.yaw * 0.10 + s.glanceY * 0.12 + ws * s.wipe * 0.28), low = -0.10 * walk - 0.14 * trot - 0.20 * run + s.pitch * 0.25 - 0.42 * climb - 0.38 * s.crouch;
-    q1.setFromAxisAngle(AX, low + 0.22 * sit); this.link(5, 4, null).quaternion.slerp(Q, 0.40).multiply(q1);
-    q1.setFromAxisAngle(AX, low * 0.7 + 0.12 * sit); this.link(6, 5, null).quaternion.copy(B[4].quaternion).slerp(Q, 0.72).multiply(q1);
+    q1.setFromAxisAngle(AX, low + SEAT.n1 * sit); this.link(5, 4, null).quaternion.slerp(Q, 0.40).multiply(q1);
+    q1.setFromAxisAngle(AX, low * 0.7 + SEAT.n2 * sit); this.link(6, 5, null).quaternion.copy(B[4].quaternion).slerp(Q, 0.72).multiply(q1);
     const head = this.link(7, 6, null); head.quaternion.copy(Q);
     // A cat carries its neck folded into the shoulders: only the gallop, the leap and the wash stretch it.
-    const tuck = (1 - climb) * (1 - air) * (1 - run) * (1 - 0.6 * s.wash) * (walk + 0.7 * trot + 0.65 * idle * (1 - sit) + 0.45 * sit); v1.set(0, -0.017, 0.017).multiplyScalar(tuck).applyQuaternion(q2.copy(B[4].quaternion).slerp(root.quaternion, 0.5)); head.position.add(v1); B[6].position.addScaledVector(v1, 0.62); B[5].position.addScaledVector(v1, 0.22);
+    const tuck = (1 - climb) * (1 - air) * (1 - run) * (1 - 0.6 * s.wash) * (walk + 0.7 * trot + 0.65 * idle * (1 - sit) + SEAT.tuck2 * sit); v1.set(0, -0.017, 0.017).multiplyScalar(tuck).applyQuaternion(q2.copy(B[4].quaternion).slerp(root.quaternion, 0.5)); head.position.add(v1); B[6].position.addScaledVector(v1, 0.62); B[5].position.addScaledVector(v1, 0.22);
     // The neck soaks up most of the body's bounce.
     s.headY = this.t < 0.2 || air > 0.1 ? head.position.y : damp(s.headY, head.position.y, 5, dt); const hold = clamp(s.headY - head.position.y, -0.012, 0.012) * 0.8 * (1 - climb); head.position.y += hold; B[6].position.y += hold * 0.6; B[5].position.y += hold * 0.2;
 
