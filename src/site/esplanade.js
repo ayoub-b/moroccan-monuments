@@ -51,7 +51,8 @@ export function lampPost() { const A = new Mesher(), G = new Mesher(); A.lathe([
 export function esplanade(site, F) {
   const g = new THREE.Group(), C = COURT; g.name = 'esplanade'; const pil = pillars(site.pillars); g.add(pil);
   // paved deck with the court cut out of it
-  const P = new Mesher(), X0 = -70, X1 = 76, Z0 = -7.6, Z1 = 222; for (const [a, b, c, d] of [[X0, Z0, X1, C.z0], [X0, C.zb, X1, Z1], [X0, C.z0, C.x0, C.zb], [C.x1, C.z0, X1, C.zb]]) P.quad([a, 0, d], [c, 0, d], [c, 0, b], [a, 0, b]); const pav = mesh(P, paving(), false); g.add(pav);
+  const HALL = [42.8, 51.8, 192.8, 209];   // left out: the mausoleum's lower floor lies deeper than the esplanade
+  const P = new Mesher(), X0 = -70, X1 = 76, Z0 = -7.6, Z1 = 222; for (const [a, b, c, d] of [[X0, Z0, X1, C.z0], [X0, C.zb, X1, HALL[2]], [X0, HALL[2], HALL[0], HALL[3]], [HALL[1], HALL[2], X1, HALL[3]], [X0, HALL[3], X1, Z1], [X0, C.z0, C.x0, C.zb], [C.x1, C.z0, X1, C.zb]]) P.quad([a, 0, d], [c, 0, d], [c, 0, b], [a, 0, b]); const pav = mesh(P, paving(), false); g.add(pav);
   // drain covers and pale bands crossing the paving
   const D = new Mesher(); for (const v of [-45.2, -67.4, -86.6, -105.6, -125.2, -144.6, -158.8]) D.quad([X0 + 1, .006, -v + .16], [X1 - 1, .006, -v + .16], [X1 - 1, .006, -v - .16], [X0 + 1, .006, -v - .16]); g.add(mesh(D, mat({}, `float s = smoothstep(.35, .42, abs(fract(vM.x / .055) - .5) * 2.) ; float b = step(.05, vM.y) * step(vM.y, .27); alb = mix(${rgb(.80, .77, .70)}, mix(${rgb(.05, .05, .05)}, ${rgb(.74, .72, .66)}, mix(s, .55, clamp(px * 30., 0., 1.))), b); rgh = .7;`), false));
   // enclosure

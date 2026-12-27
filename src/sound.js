@@ -42,6 +42,8 @@ export class Sound {
   near(p) { if (!p) return 1; const g = 1 / (1 + (this.from(p).d / 3.5) ** 2); return g < .03 ? 0 : g * .7; }
   whoosh(p) { const g = this.near(p); if (g) this.burst(260, .7, .9 * g, .09, .32, 'bandpass', 120); } thump(p) { const g = this.near(p); if (g) this.burst(150, .8, .7 * g, .01, .16, 'lowpass'); } pat() { this.burst(520, .8, .16, .005, .06, 'lowpass'); }
   wing(k = 1, p) { const g = this.near(p); if (g) this.burst(230 + 60 * k, .7, (.35 + .5 * Math.min(1.3, k)) * g, .08, .30, 'bandpass', 115); }   // one beat
+  splash(v) { const k = Math.min(1, .35 + v * .25); this.burst(900 + 900 * Math.random(), 1.1, .030 * k, .004, .09, 'bandpass', 420); this.burst(2600 + 1500 * Math.random(), 1.6, .013 * k, .012, .13, 'bandpass', 1500, undefined, .03); }
+  lap() { this.burst(1500 + 500 * Math.random(), 3.2, .020, .003, .030, 'bandpass', 800); this.burst(620 + 160 * Math.random(), 4, .012, .002, .028, 'bandpass', 330, undefined, .035); }
   paw(leg, v) { this.burst(700 + 500 * Math.random() + (leg > 1 ? 0 : 140), 1.3, .016 + .007 * Math.min(5, v), .002, .035); }
   claw() { this.burst(2300 + 900 * Math.random(), 1.6, .045, .002, .05); this.burst(620, 1, .03, .003, .05); }   // claws in soft stone
   steps(dt, v) { this.st = (this.st || 0) + dt * (2.2 + v * 1.7); if (this.st > 1) { this.st = 0; this.burst(900 + Math.random() * 500, 1.2, .025, .003, .04); } }
