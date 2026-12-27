@@ -94,7 +94,7 @@ function bodySDF(X, y, z) {
     const over = max(-0.158 - z, z - 0.190, 0); if (over) d = hypot(max(d, 0), over);
   }
   if (z < -0.05) {
-    d = smin(d, cap(x, y, z, 0, 0.217, -0.110, 0, 0.289, -0.202, 0.0375, 0.0265, 0.90), 0.034);         // neck
+    d = smin(d, cap(x, y, z, 0, 0.215, -0.108, 0, 0.283, -0.196, 0.0440, 0.0360, 0.88), 0.034);         // neck
     const dh = hypot(x, y - HC[1], z - HC[2]) - 0.074; if (dh < d + 0.02) d = smin(d, headSDF(x, y - HC[1], HC[2] - z), 0.018);
     d = smin(d, cap(x, y, z, 0.0215, 0.250, -0.080, 0.0330, 0.200, -0.122, 0.0120, 0.0170), 0.020);    // shoulder blade
     d = smin(d, cap(x, y, z, 0.0330, 0.198, -0.120, 0.0365, 0.146, -0.074, 0.0185, 0.0150), 0.020);    // upper arm
@@ -198,12 +198,12 @@ function patchField(list, x, y, z, seed) {
   return m + 0.34 * noise(x * 42 + seed, y * 34, z * 42) + 0.10 * noise(x * 105, y * 105 + seed, z * 105);
 }
 // Per bone: how far the coat stands off the skin (mm) and where it is combed.
-const COAT = { mid: [7.5, 0, -.25, 1], neck1: [8.5, 0, -.6, .8], neck2: [7.5, 0, -.5, .9], scap: [6.8, 0, -.5, .8], hum: [6, 0, -.8, .5], rad: [3.2, 0, -1, .3], mcar: [2.4, 0, -1, .1], ftoe: [1.9, 0, -.4, -.8],
+const COAT = { mid: [7.5, 0, -.25, 1], neck1: [12.5, 0, -.6, .8], neck2: [11, 0, -.5, .9], scap: [6.8, 0, -.5, .8], hum: [6, 0, -.8, .5], rad: [3.2, 0, -1, .3], mcar: [2.4, 0, -1, .1], ftoe: [1.9, 0, -.4, -.8],
   fem: [9, 0, -.6, .8], tib: [5.2, 0, -.8, .6], mtar: [2.7, 0, -1, .1], htoe: [1.9, 0, -.4, -.8], tail: [8.5, 0, 0, 1], head: [4.5, 0, 0, 1], jaw: [2.2, 0, -.5, .8] };
 const COAT_OF = Object.keys(ID).map(n => COAT[n] || COAT[n.slice(0, -1)] || COAT.mid);
 // Reach of each bone for the automatic weights: segment end (from its origin) and radius.
 const REACH = {
-  loin: [0, -.02, .03, .040], mid: [0, -.03, .02, .046], pelvis: [0, -.015, .045, .034], thorax: [0, -.03, -.02, .048], chest: [0, -.025, -.055, .042], neck1: [0, .030, -.038, .034], neck2: [0, .030, -.038, .026], head: [0, .012, -.045, .034],
+  loin: [0, -.02, .03, .040], mid: [0, -.03, .02, .046], pelvis: [0, -.015, .045, .034], thorax: [0, -.03, -.02, .048], chest: [0, -.025, -.055, .042], neck1: [0, .030, -.038, .040], neck2: [0, .030, -.038, .034], head: [0, .012, -.045, .034],
   scap: [.011, -.040, -.036, .015], hum: [.003, -.056, .052, .016], rad: [-.006, -.092, -.011, .011], mcar: [-.001, -.034, -.011, .008], ftoe: [0, 0, -.014, .008],
   fem: [.009, -.066, -.030, .026], tib: [-.006, -.058, .070, .012], mtar: [0, -.058, -.018, .008], htoe: [0, 0, -.018, .008] };
 const SKINNED = [];
@@ -276,8 +276,8 @@ function furFor(x, y, z, W) {
     const c = COAT_OF[W[i]]; len += w * c[0] * 1e-3; cx += w * c[1]; cy += w * c[2]; cz += w * c[3];
   }
   if (hw > 0) { const h = headFur(x, y, z); len += hw * h[3]; cx += hw * h[0]; cy += hw * h[1]; cz += hw * h[2]; }
-  len += 0.0062 * sstep(0.178, 0.150, y) * sstep(0.125, 0.140, y) * sstep(0.036, 0.018, abs(x)) * sstep(0.14, 0.05, abs(z));     // belly
-  len += 0.0010 * sstep(-0.125, -0.150, z) * sstep(0.27, 0.23, y) * sstep(0.16, 0.19, y);                                       // bib
+  len += 0.0095 * sstep(0.182, 0.150, y) * sstep(0.125, 0.140, y) * sstep(0.036, 0.018, abs(x)) * sstep(0.14, 0.05, abs(z));     // belly
+  len += 0.0030 * sstep(-0.125, -0.150, z) * sstep(0.27, 0.23, y) * sstep(0.16, 0.19, y);                                       // bib
   len += 0.0040 * sstep(0.120, 0.160, z) * sstep(0.10, 0.15, y) * sstep(0.215, 0.19, y);                                        // breeches
   if (z > 0.4) len *= mix(1, 0.72, sstep(0.42, 0.475, z));
   return [cx, cy, cz, len];
@@ -442,8 +442,8 @@ vec4 lockAt() {                                      // locks: soft noise smeare
   vec4 a = 0.25 * (hairAt(vBind - 1.5 * c, 15.0) + hairAt(vBind - 0.5 * c, 15.0) + hairAt(vBind + 0.5 * c, 15.0) + hairAt(vBind + 1.5 * c, 15.0)); a.b = mix(a.b, 0.5 * (hairAt(vBind - 0.7 * c, 37.0).b + hairAt(vBind + 0.7 * c, 37.0).b), 0.45); return a;
 }
 vec3 coatColor(vec4 h, float lvl) {                  // lvl: 0 root .. 1 tip
-  float e = (h.g - 0.5) * 0.26 + (h.b - 0.5) * 0.34;
-  float g = smoothstep(-0.10, 0.10, vCoat.x + e * 1.25), b = smoothstep(-0.09, 0.09, vCoat.y - e * 1.25);
+  float fine = 1.0 - smoothstep(0.5, 1.6, length(fwidth(vBind)) * 1500.0), e = (h.g - 0.5) * mix(0.1, 0.62, fine) + (h.b - 0.5) * 0.36, sw = mix(0.24, 0.10, fine);   // strand by strand over about a centimetre; a soft ramp once strands are smaller than a pixel
+  float g = smoothstep(-sw, sw, vCoat.x + e), b = smoothstep(-sw, sw, vCoat.y - e);
   float bars = smoothstep(-0.1, 0.8, sin(vCoat.z)), tone = 0.93 + 0.14 * h.g;
   vec3 white = vec3(0.70, 0.665, 0.61) * mix(vec3(0.82, 0.76, 0.70), vec3(1.0), lvl);
   b *= 1.0 - 0.75 * smoothstep(0.62, 0.86, h.a + 0.25 * (h.b - 0.5)) * smoothstep(0.55, 0.15, vCoat.y); g = max(g, smoothstep(0.62, 0.86, h.a) * smoothstep(0.0, 0.2, vCoat.y));  // ginger flecks in the black
@@ -696,6 +696,8 @@ export class Cat {
     q1.setFromAxisAngle(AX, low + 0.22 * sit); this.link(5, 4, null).quaternion.slerp(Q, 0.40).multiply(q1);
     q1.setFromAxisAngle(AX, low * 0.7 + 0.12 * sit); this.link(6, 5, null).quaternion.copy(B[4].quaternion).slerp(Q, 0.72).multiply(q1);
     const head = this.link(7, 6, null); head.quaternion.copy(Q);
+    // A cat carries its neck folded into the shoulders: only the gallop, the leap and the wash stretch it.
+    const tuck = (1 - air) * (1 - run) * (1 - 0.6 * s.wash) * (walk + 0.7 * trot + 0.65 * idle * (1 - sit) + 0.45 * sit); v1.set(0, -0.017, 0.017).multiplyScalar(tuck).applyQuaternion(q2.copy(B[4].quaternion).slerp(root.quaternion, 0.5)); head.position.add(v1); B[6].position.addScaledVector(v1, 0.62); B[5].position.addScaledVector(v1, 0.22);
     // The neck soaks up most of the body's bounce.
     s.headY = this.t < 0.2 || air > 0.1 ? head.position.y : damp(s.headY, head.position.y, 5, dt); const hold = clamp(s.headY - head.position.y, -0.012, 0.012) * 0.8; head.position.y += hold; B[6].position.y += hold * 0.6; B[5].position.y += hold * 0.2;
 

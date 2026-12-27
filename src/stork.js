@@ -307,6 +307,7 @@ let oX = 0, oY = 0, oZ = 0, qX = 0, qY = 0, qZ = 0;       // results of the wing
 // bird moves over them; pose.hold keeps them where they are. pose.aim {x, y, z} with pose.reach 0..1 stretches the legs towards a landing place.
 // pose.tilt: pitch of the group in radians, so that head and toes can keep level. pose.land and pose.lean 0..1: neck for landing and for the spring.
 // pose.alone: seconds the bird has been left to itself; it then rests on one leg, preens or stretches (or call act(name)).
+// pose.clatter: the head goes over the back and the mandibles strike, faster the further back it is; clacks counts the strokes, throat 0..1 is how far the head is back.
 // beats counts down-strokes and steps counts footfalls; onBeat(strength) and onStep(leg) are called at the same moments.
 export class Stork {
   constructor() {
@@ -391,14 +392,14 @@ export class Stork {
     const v = this.val, T = this.tgt, st = pose.mode === 'stand' ? 1 : 0; dt = min(dt, .1);
     const plant = pose.plant ?? st; this.tilt = pose.tilt || 0; this.#life(dt, st && !(pose.walk > .02) && !pose.clatter && !(pose.flap > .05) ? pose.alone || 0 : 0); const act = this.doing.k;
     T[S.stand] = st; T[S.leg] = max(plant, pose.reach || 0); T[S.land] = pose.land || 0; T[S.lean] = pose.lean || 0; T[S.rest] = act === 'rest' || act === 'doze' ? 1 : 0; T[S.doze] = act === 'doze' ? 1 : 0; T[S.preen] = act === 'preen' ? 1 : 0; T[S.wing] = act === 'stretch' ? 1 : 0;
-     T[S.flap] = pose.flap || 0; T[S.bank] = pose.bank || 0; T[S.pitch] = pose.pitch || 0; T[S.brake] = pose.brake || 0; T[S.walk] = st * (pose.walk || 0); T[S.clat] = st * (pose.clatter || 0);
+     T[S.flap] = pose.flap || 0; T[S.bank] = pose.bank || 0; T[S.pitch] = pose.pitch || 0; T[S.brake] = pose.brake || 0; T[S.walk] = st * (pose.walk || 0); this.phrase = pose.clatter ? (this.phrase || 0) + dt : 0; T[S.clat] = st * (pose.clatter || 0) * (1 - .32 * smooth(.15, 1, sin(this.phrase * 1.55 - .9)));    // head right back, half-way forward, and back again
     T[S.yaw] = pose.look ? clamp(pose.look.yaw || 0, -1.7, 1.7) : 0; T[S.nod] = pose.look ? clamp(pose.look.pitch || 0, -1, 1) : 0;
     T[S.fold] = st * (1 - max(T[S.flap], T[S.brake]));                 // a standing stork may still open its wings
     for (let i = 0; i < T.length; i++) {                                // critically damped, no overshoot
       if (this.fresh) { v[i] = T[i]; this.vel[i] = 0; continue; }
       const o = 2 / (i === S.fold && T[i] < v[i] ? .18 : EASE[i]), e = exp(-o * dt), c = v[i] - T[i], q = (this.vel[i] + o * c) * dt; this.vel[i] = (this.vel[i] - o * q) * e; v[i] = T[i] + (c + q) * e;
     }
-    this.boost = (this.boost || 0) + ((pose.up ? 1 : 0) - (this.boost || 0)) * (1 - exp(-3 * dt)); this.time += dt; this.rattle += dt * TAU * 9.5;
+    this.boost = (this.boost || 0) + ((pose.up ? 1 : 0) - (this.boost || 0)) * (1 - exp(-3 * dt)); this.time += dt; { const r0 = floor(this.rattle / TAU); this.rattle += dt * TAU * lerp(6.5, 13.5, smooth(.35, 1, v[S.clat])); if (v[S.clat] > .3) this.clacks = (this.clacks || 0) + floor(this.rattle / TAU) - r0; this.throat = v[S.clat]; }
     { const b0 = floor(this.beat / TAU - .25); this.beat += dt * TAU * (2.45 + .35 * v[S.flap] + (pose.up ? .45 : 0)); if (floor(this.beat / TAU - .25) > b0 && v[S.flap] > .22) { this.beats++; this.onBeat?.(v[S.flap]); } }
     this.#stepLegs(dt, pose, plant); this.fresh = false;
     const t = this.time, fly = 1 - v[S.stand], A = v[S.flap], up = max(0, cos(this.beat));
