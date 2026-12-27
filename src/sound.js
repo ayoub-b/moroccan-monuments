@@ -13,9 +13,12 @@ export class Sound {
   // where a sound comes from: distance, and -1 (left) .. 1 (right) as the camera looks
   from(p) { const e = this.ear; if (!e) return { d: 20, pan: 0 }; const dx = p.x - e.x, dy = p.y - e.y, dz = p.z - e.z, d = Math.hypot(dx, dy, dz); return { d, pan: Math.max(-.9, Math.min(.9, (dx * e.rx + dz * e.rz) / Math.max(d, 1.2) * .85)) }; }
   side(pan, life) { const o = this.x.createStereoPanner(); o.pan.value = pan; o.connect(this.m); if (life) setTimeout(() => o.disconnect(), life * 1000); return o; }
-  whoosh() { this.burst(260, .7, .9, .09, .32, 'bandpass', 120); } thump() { this.burst(150, .8, .7, .01, .16, 'lowpass'); } pat() { this.burst(520, .8, .16, .005, .06, 'lowpass'); }
-  wing(k = 1) { this.burst(230 + 60 * k, .7, .35 + .5 * Math.min(1.3, k), .08, .30, 'bandpass', 115); }   // one beat
-  paw(leg, v) { this.burst(700 + 500 * Math.random() + (leg > 1 ? 0 : 140), 1.3, .016 + .011 * Math.min(5, v), .002, .035); }
+  // the stork's own noises: at full strength for whoever flies it, otherwise fading with the distance from the listener
+  near(p) { if (!p) return 1; const g = 1 / (1 + (this.from(p).d / 3.5) ** 2); return g < .03 ? 0 : g * .7; }
+  whoosh(p) { const g = this.near(p); if (g) this.burst(260, .7, .9 * g, .09, .32, 'bandpass', 120); } thump(p) { const g = this.near(p); if (g) this.burst(150, .8, .7 * g, .01, .16, 'lowpass'); } pat() { this.burst(520, .8, .16, .005, .06, 'lowpass'); }
+  wing(k = 1, p) { const g = this.near(p); if (g) this.burst(230 + 60 * k, .7, (.35 + .5 * Math.min(1.3, k)) * g, .08, .30, 'bandpass', 115); }   // one beat
+  paw(leg, v) { this.burst(700 + 500 * Math.random() + (leg > 1 ? 0 : 140), 1.3, .016 + .007 * Math.min(5, v), .002, .035); }
+  claw() { this.burst(2300 + 900 * Math.random(), 1.6, .045, .002, .05); this.burst(620, 1, .03, .003, .05); }   // claws in soft stone
   steps(dt, v) { this.st = (this.st || 0) + dt * (2.2 + v * 1.7); if (this.st > 1) { this.st = 0; this.burst(900 + Math.random() * 500, 1.2, .025, .003, .04); } }
   // one knock for every time the mandibles really meet (stork.clacks). With the head right back the throat pouch rings: louder, lower and longer; as it comes forward the sound turns dry and slows down
   clatter(dt, p, c, stork = this.mine) {
@@ -32,6 +35,11 @@ export class Sound {
   coo(p) {
     if (!this.x) return; const { d, pan } = this.from(p), g = .085 / (1 + (d / 4.5) ** 2); if (g < .003) return; const x = this.x, t = x.currentTime + .02, o = this.side(pan, 3), F = x.createBiquadFilter(), f0 = 290 + 60 * Math.random(); F.type = 'lowpass'; F.frequency.value = 620; F.Q.value = 1.4; F.connect(o);
     for (const [a, l, f1, f2, roll, k] of [[0, .30, .92, 1.10, 0, .6], [.36, .62, 1.18, 1.02, 1, 1], [1.06, .34, 1.0, .86, 0, .75]]) { const s = x.createOscillator(), G = x.createGain(), A = x.createGain(); s.type = 'triangle'; s.frequency.setValueAtTime(f0 * f1, t + a); s.frequency.linearRampToValueAtTime(f0 * f2, t + a + l); G.gain.setValueAtTime(0, t + a); G.gain.linearRampToValueAtTime(g * k, t + a + .07); G.gain.setValueAtTime(g * k, t + a + l * .6); G.gain.linearRampToValueAtTime(0, t + a + l); if (roll) { const r = x.createOscillator(), R = x.createGain(); r.frequency.value = 23; R.gain.value = .45; A.gain.value = .55; r.connect(R).connect(A.gain); r.start(t + a); r.stop(t + a + l); } s.connect(A).connect(G).connect(F); s.start(t + a); s.stop(t + a + l + .02); }
+  }
+  // the sparrows in the nest: one to three hoarse little notes that rise and fall within a tenth of a second
+  cheep(p) {
+    if (!this.x) return; const { d, pan } = this.from(p), g = .030 / (1 + (d / 5) ** 2); if (g < .0015) return; const x = this.x, o = this.side(pan, 2), n = 1 + (Math.random() * 2.6 | 0), f = 3300 + 700 * Math.random(); let a = x.currentTime + .01;
+    for (let i = 0; i < n; i++) { const l = .055 + .045 * Math.random(), s = x.createOscillator(), G = x.createGain(), m = x.createOscillator(), M = x.createGain(); s.type = 'triangle'; s.frequency.setValueAtTime(f * .80, a); s.frequency.linearRampToValueAtTime(f * (1.18 + .1 * Math.random()), a + l * .35); s.frequency.linearRampToValueAtTime(f * .72, a + l); m.frequency.value = 170; M.gain.value = 260; m.connect(M).connect(s.frequency); G.gain.setValueAtTime(0, a); G.gain.linearRampToValueAtTime(g, a + .008); G.gain.setValueAtTime(g, a + l * .6); G.gain.linearRampToValueAtTime(0, a + l); s.connect(G).connect(o); for (const q of [s, m]) { q.start(a); q.stop(a + l + .01); } a += l + .05 + .09 * Math.random(); }
   }
   // a gull somewhere over the water: a few falling cries, dulled by the distance and answered by the cliff
   gull(k) {

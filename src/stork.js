@@ -306,6 +306,7 @@ let oX = 0, oY = 0, oZ = 0, qX = 0, qY = 0, qZ = 0;       // results of the wing
 // Feet are pinned in the world while pose.plant is 1 (default: standing) at height pose.ground (default: footOffset below the group), and take steps when the
 // bird moves over them; pose.hold keeps them where they are. pose.aim {x, y, z} with pose.reach 0..1 stretches the legs towards a landing place.
 // pose.tilt: pitch of the group in radians, so that head and toes can keep level. pose.land and pose.lean 0..1: neck for landing and for the spring.
+// pose.sit 0..1: down on the nest, the body level over folded legs; the caller lowers the group (by about .455) at the same time.
 // pose.alone: seconds the bird has been left to itself; it then rests on one leg, preens or stretches (or call act(name)).
 // pose.clatter: the head goes over the back and the mandibles strike, faster the further back it is; clacks counts the strokes, throat 0..1 is how far the head is back.
 // beats counts down-strokes and steps counts footfalls; onBeat(strength) and onStep(leg) are called at the same moments.
@@ -391,7 +392,7 @@ export class Stork {
   update(dt, pose) {
     const v = this.val, T = this.tgt, st = pose.mode === 'stand' ? 1 : 0; dt = min(dt, .1);
     const plant = pose.plant ?? st; this.tilt = pose.tilt || 0; this.#life(dt, st && !(pose.walk > .02) && !pose.clatter && !(pose.flap > .05) ? pose.alone || 0 : 0); const act = this.doing.k;
-    T[S.stand] = st; T[S.leg] = max(plant, pose.reach || 0); T[S.land] = pose.land || 0; T[S.lean] = pose.lean || 0; T[S.rest] = act === 'rest' || act === 'doze' ? 1 : 0; T[S.doze] = act === 'doze' ? 1 : 0; T[S.preen] = act === 'preen' ? 1 : 0; T[S.wing] = act === 'stretch' ? 1 : 0;
+    T[S.stand] = st; T[S.leg] = max(plant, pose.reach || 0); T[S.land] = pose.land || 0; T[S.lean] = pose.lean || 0; const sit = this.sit = pose.sit || 0; T[S.rest] = (act === 'rest' || act === 'doze') && !(sit > .02) ? 1 : 0; T[S.doze] = act === 'doze' ? 1 : 0; T[S.preen] = act === 'preen' ? 1 : 0; T[S.wing] = act === 'stretch' ? 1 : 0;
      T[S.flap] = pose.flap || 0; T[S.bank] = pose.bank || 0; T[S.pitch] = pose.pitch || 0; T[S.brake] = pose.brake || 0; T[S.walk] = st * (pose.walk || 0); this.phrase = pose.clatter ? (this.phrase || 0) + dt : 0; T[S.clat] = st * (pose.clatter || 0) * (1 - .32 * smooth(.15, 1, sin(this.phrase * 1.55 - .9)));    // head right back, half-way forward, and back again
     T[S.yaw] = pose.look ? clamp(pose.look.yaw || 0, -1.7, 1.7) : 0; T[S.nod] = pose.look ? clamp(pose.look.pitch || 0, -1, 1) : 0;
     T[S.fold] = st * (1 - max(T[S.flap], T[S.brake]));                 // a standing stork may still open its wings
@@ -403,7 +404,7 @@ export class Stork {
     { const b0 = floor(this.beat / TAU - .25); this.beat += dt * TAU * (2.45 + .35 * v[S.flap] + (pose.up ? .45 : 0)); if (floor(this.beat / TAU - .25) > b0 && v[S.flap] > .22) { this.beats++; this.onBeat?.(v[S.flap]); } }
     this.#stepLegs(dt, pose, plant); this.fresh = false;
     const t = this.time, fly = 1 - v[S.stand], A = v[S.flap], up = max(0, cos(this.beat));
-    this.pitchA = D * (STANCE * v[S.stand] + fly * (20 * v[S.brake] + 4 * v[S.pitch] + A * 1.5 * cos(this.beat)) - 8 * v[S.clat] + v[S.stand] * (.5 * sin(t * 1.3) - 10 * v[S.preen] - 7 * v[S.lean] - 5 * v[S.wing]));
+    this.pitchA = D * (lerp(STANCE, 5, this.sit) * v[S.stand] + fly * (20 * v[S.brake] + 4 * v[S.pitch] + A * 1.5 * cos(this.beat)) - 8 * v[S.clat] + v[S.stand] * (.5 * sin(t * 1.3) - 10 * v[S.preen] - 7 * v[S.lean] - 5 * v[S.wing]));
     this.lift = fly * A * -.022 * sin(this.beat - .35) + v[S.stand] * (this.gait * (-.030 + .009 * cos(this.stride * TAU * 2 + .4)) + .003 * sin(t * 1.3) * v[S.rest]);
     this.shift = this.doing.side * -.026 * v[S.rest] * v[S.stand]; this.body.position.x = this.shift; this.body.position.y = this.lift; this.body.rotation.x = this.pitchA; this.upstroke = up;
     this.#poseNeck(); this.#poseWing(0); this.#poseWing(1); this.#poseTail(); this.#poseLegs(); this.#poseHead(); this.#shade();
@@ -529,7 +530,7 @@ export class Stork {
   #life(dt, alone) {
     const o = this.doing; o.t -= dt; if (o.forced) return; if (alone <= 0) { if (o.k) { o.k = ''; o.t = 1; } return; } if (alone < 5 || o.t > 0) return;
     this.pick = ((this.pick ?? 7) * 16807) % 2147483647; const r = this.pick / 2147483647; if (o.k === 'rest' && r < .5) { this.act('doze'); return; } if (o.k) { o.k = ''; o.t = 1.2 + 3 * r; return; }
-    if (this.val[S.rest] > .05 || this.val[S.preen] > .05 || this.val[S.wing] > .05) return; const k = this.turn = ((this.turn ?? 0) + 1) % 4; this.act(['stretch', 'rest', 'preen', 'preen'][k], r < .5 ? -1 : 1, k === 2 ? 0 : 1);
+    if (this.val[S.rest] > .05 || this.val[S.preen] > .05 || this.val[S.wing] > .05) return; const k = this.turn = ((this.turn ?? 0) + 1) % 4; if (this.sit > .02) { this.act(k & 1 ? 'doze' : 'preen', r < .5 ? -1 : 1, 1); return; } this.act(['stretch', 'rest', 'preen', 'preen'][k], r < .5 ? -1 : 1, k === 2 ? 0 : 1);
   }
   /* Feet. Each foot has a place in the world (w, at ankle height) that only changes while it swings (u 0..1). */
   #stepLegs(dt, pose, plant) {

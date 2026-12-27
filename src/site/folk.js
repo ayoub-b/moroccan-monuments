@@ -56,6 +56,7 @@ const WEAR = /* glsl */`
     if (off) transformed = vec3(0., -.3, 0.); vGo = vec3(go); }
 #endif`;
 const FOLK = /* glsl */`
+  if (vLook.w > .001) { vec2 g_ = floor(gl_FragCoord.xy); if (fract(52.9829189 * fract(dot(g_, vec2(.06711056, .00583715)))) < vLook.w) discard; }
   int k = int(vSurf.y * 64.), w = int(vLook.x + .5); float r1 = h11(vLook.y * 91.7 + 1.3), r2 = h11(vLook.y * 47.3 + 5.1), r3 = h11(vLook.y * 13.1 + 9.7); rgh = .85; vec3 c = vTop; bool lady = w != 0 && w != 4, gown = w == 3 || w == 4;
   vec3 skin = mix(${rgb(.78, .62, .52)}, ${rgb(.48, .34, .26)}, r3 * r3), hair = pal(${rgb(.045, .04, .04)}, ${rgb(.11, .075, .055)}, lady ? ${rgb(.24, .14, .08)} : ${rgb(.36, .34, .32)}, r2), jean = pal(${rgb(.12, .17, .28)}, ${rgb(.28, .38, .52)}, ${rgb(.10, .11, .15)}, r1), low = r2 < (lady ? .55 : .42) ? jean : r2 < .72 ? ${rgb(.075, .075, .085)} : r2 < .88 ? ${rgb(.55, .48, .38)} : ${rgb(.80, .78, .74)};
   vec3 veil = r2 < .24 ? ${rgb(.88, .86, .81)} : r2 < .42 ? ${rgb(.07, .07, .08)} : r2 < .56 ? ${rgb(.76, .56, .54)} : r2 < .68 ? ${rgb(.66, .56, .44)} : r2 < .78 ? ${rgb(.14, .24, .55)} : r2 < .88 ? ${rgb(.44, .10, .15)} : ${rgb(.34, .48, .50)}; bool shorts = w == 0 && r3 < .22, tee = !gown && w != 2 && fract(r3 * 7.3) < .72; float fold = nz(vec2(vM.x * 3. + r1, vM.y * .6)).r;
@@ -84,7 +85,10 @@ export class Folk {
   static hour() { const s = U.uSunDir.value, noon = s.x < 0 ? 1 : 0; return Math.max(noon * sm(.60 - s.y, 0, .30), .10) * (1 - .55 * U.uNight.value); }
   tick(dt, cam) {
     this.time += dt; this.turn++; if (!cam) return; const C = cam.position, k = Folk.hour(), fw = this.fw ||= new V3(); cam.getWorldDirection(fw); const f = clamp(LOD.k, .25, 1), z = clamp(.55 / Math.tan(cam.fov * .00873), 1, 6) * f ** .5, R = [24 * z, 105 * z, 1250], half = Math.cos(Math.min(3, Math.atan(Math.tan(cam.fov * .00873) * Math.hypot(1, cam.aspect || 1.8)) + .22)), L = this.list, all = this.o.flat(), n = L.length;
-    const fresh = Math.abs(k - this.k) > .02 || this.rev !== LOD.rev || this.pos.distanceToSquared(C) > 9 || fw.dot(this.was) < .992 || Math.abs((this.fov || 0) - cam.fov) > 3, on = (q, i) => q.late <= k && (f > .99 || hash(i, 5) < f);
+    // people come and go with the hour: thinned in and out over three seconds, at once where nobody looks, and never right before the camera
+    let stir = false; for (let i = 0; i < n; i++) { const q = L[i], w = q.late <= k ? 1 : 0; if (q.in === w) continue; if (q.in === undefined || this.frames < 4) { q.in = w; stir = true; continue; } if (q.path && !q.in) this.walk(q, i); const e = q.e, dx = e[12] - C.x, dz = e[14] - C.z, d = Math.hypot(dx, dz), seen = (dx * fw.x + dz * fw.z) / (d || 1) > half - .1; if (seen && d < 22 && (q.in === 0 || q.in === 1)) continue; q.in = seen ? clamp(q.in + (w ? dt : -dt) / 3, 0, 1) : w; q.look[3] = 1 - q.in; stir = true; } this.frames = (this.frames || 0) + 1;
+    const fresh = stir || Math.abs(k - this.k) > .02 || this.rev !== LOD.rev || this.pos.distanceToSquared(C) > 9 || fw.dot(this.was) < .992 || Math.abs((this.fov || 0) - cam.fov) > 3;
+    const on = (q, i) => q.in > 0 && (f > .99 || hash(i, 5) < f);
     if (fresh) { this.k = k; this.rev = LOD.rev; this.pos.copy(C); this.was.copy(fw); this.fov = cam.fov; for (const o of all) o.count = 0; for (let i = 0; i < n; i++) { const q = L[i]; if (!q.path && on(q, i)) this.put(q, C, fw, half, R); } for (const o of all) { o.fixed = o.count; o.whole = true; } } else for (const o of all) o.count = o.fixed;
     for (let i = 0; i < n; i++) { const q = L[i]; if (!q.path || !on(q, i)) continue; this.walk(q, i); this.put(q, C, fw, half, R); }
     for (const o of all) { o.visible = o.count > 0; for (const [a, w] of [[o.instanceMatrix, 16], [o.instanceColor, 3], [o.geometry.attributes.aLook, 4]]) { a.clearUpdateRanges(); if (!o.whole) { if (o.count === o.fixed) continue; a.addUpdateRange(o.fixed * w, (o.count - o.fixed) * w); } a.needsUpdate = true; } if (o.visible) o.whole = false; }

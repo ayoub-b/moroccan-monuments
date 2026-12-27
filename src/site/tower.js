@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Mesher, fbm, rand } from '../core/geo.js';
 import { castIn, proxy } from '../core/shade.js';
-import { LOD } from './esplanade.js'; import { ashlar, marble, metal, dark, wood, pise } from './stone.js';
+import { LOD } from './esplanade.js'; import { relief } from './relief.js'; import { ashlar, marble, metal, dark, wood, pise } from './stone.js';
 const FOOT = [-12, -9, 9, 9], HW = 8, TOP = 43.9, LEDGES = [14.05, 26.85];
 const cap = (M, x, y, z, r, h, s = 1) => {               // column with base, tapering shaft and a leafy capital
   M.at(new THREE.Matrix4().makeTranslation(x, y, z));
@@ -18,7 +18,7 @@ export function carve(M, f, HWx = HW, back = true) {      // nested cuts -> fron
   f.rims.forEach((ps, k) => { const a = D[k], b = D[k + 1]; for (const p of ps) for (let i = 0; i < p.length; i++) { const r = p[i]; let per = 0; for (let j = 0; j < r.length; j += 2) { const n = (j + 2) % r.length; per += Math.hypot(r[n] - r[j], r[n + 1] - r[j + 1]); } const t = per < 9 ? 1 : .5; M.rim(r, -a, -b, i === 0, 1 - Math.min(.5, a * t * .55), 1 - Math.min(.62, b * t * .85)); } });
 }
 export function tower(F) {
-  const g = new THREE.Group(), faces = []; let S; const MB = new Mesher(), ZN = new Mesher(), DK = new Mesher(), WD = new Mesher(), RB = new Mesher(); g.name = 'tower';
+  relief(F); const g = new THREE.Group(), faces = []; let S; const MB = new Mesher(), ZN = new Mesher(), DK = new Mesher(), WD = new Mesher(), RB = new Mesher(); g.name = 'tower';
   const turn = { south: 0, east: Math.PI / 2, north: Math.PI, west: -Math.PI / 2 };
   for (const n in turn) for (const lo of [0, 1]) { S = new Mesher(); faces.push(S);
     const m = new THREE.Matrix4().makeRotationY(turn[n]).multiply(new THREE.Matrix4().makeTranslation(0, 0, HW)); S.at(m); S.seed = turn[n]; carve(S, lo ? F[n + '_lo'] : F[n]);
