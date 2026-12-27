@@ -70,4 +70,6 @@ def paint(half, n, name, q):
 paint(256, 2048, 'ground_near', 84); paint(1228, 4096, 'ground_mid', 78)
 s2 = np.load('data/raw/s2.npz')['a'].transpose(1, 2, 0).astype('f4'); s2 = (s2 / 255) ** .82 * 255; g = s2.mean(-1, keepdims=True); s2 = g + (s2 - g) * 1.05
 Image.fromarray(s2.clip(0, 255).astype('u1')).save('public/data/ground_far.webp', quality=82, method=4)
+for n in ('mid', 'far'):      # small stand-ins, shown until the large ones have arrived
+    Image.open(f'public/data/ground_{n}.webp').convert('RGB').resize((768, 768), Image.LANCZOS).save(f'public/data/ground_{n}_s.webp', quality=70, method=6)
 print('near', h.min(), h.max(), [round(float(h[int(256 - v / 2), int(256 + u / 2)]), 1) for u, v in ((0, 0), (90, -100), (130, -60), (160, -60), (0, 30), (0, 150), (0, 250), (-150, -100), (300, 200))])
