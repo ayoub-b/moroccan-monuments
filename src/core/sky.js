@@ -23,7 +23,7 @@ export class Sky {
     this.r = renderer; this.sun = new THREE.Vector3(); this.light = new THREE.Color(); this.hour = -1;
     this.rt = new THREE.WebGLRenderTarget(384, 256, { type: THREE.HalfFloatType, depthBuffer: false, wrapS: THREE.RepeatWrapping }); U.uSky.value = this.rt.texture;
     this.bake = new THREE.ShaderMaterial({ depthTest: false, vertexShader: FS, uniforms: { s: { value: this.sun }, bm: { value: 9e-6 }, night: { value: 0 } }, fragmentShader: ATMO + `varying vec2 vUv; uniform vec3 s; uniform float bm, night; void main(){ float a = (vUv.x - .5) * 6.2831853, q = vUv.y * 2. - 1., e = sign(q) * q * q * 1.5707963; vec3 d = vec3(cos(a) * cos(e), sin(e), sin(a) * cos(e)); vec3 c = sky(vec3(d.x, max(d.y, .0), d.z), s, bm); if (d.y < 0.) c = mix(c, c * vec3(.62, .55, .47), smoothstep(0., -.25, d.y));
-      c += night * mix(vec3(.010, .013, .024), vec3(.0035, .006, .016), smoothstep(0., .6, d.y)) + night * vec3(.05, .032, .016) * exp(-max(d.y, 0.) * 7.) * (.6 + .4 * sin(a * 2. + 2.)); gl_FragColor = vec4(c, 1.); }` });
+      c += night * mix(vec3(.010, .013, .024), vec3(.0035, .006, .016), smoothstep(0., .6, d.y)) + night * vec3(.013, .0095, .0065) * exp(-max(d.y, 0.) * 7.) * (.6 + .4 * sin(a * 2. + 2.)); gl_FragColor = vec4(c, 1.); }` });
     this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.bake); this.quad.frustumCulled = false; this.qs = new THREE.Scene().add(this.quad); this.qc = new THREE.Camera();
     this.dome = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, depthTest: true, uniforms: { uSky: U.uSky, uSkyGain: U.uSkyGain, uNoise: U.uNoise, uTime: U.uTime, uSunDir: U.uSunDir, sunCol: { value: this.light }, night: U.uNight, cover: { value: .30 }, envOnly: { value: 0 }, moon: { value: new THREE.Vector3(-.45, .5, .55).normalize() } },
       vertexShader: 'varying vec3 d; void main(){ d = position; vec4 p = projectionMatrix * mat4(mat3(viewMatrix)) * vec4(position, 1.); gl_Position = p.xyww; }',
@@ -40,10 +40,10 @@ export class Sky {
   set(hour, scene) {
     this.hour = hour; sunAt(hour, this.sun); const y = this.sun.y, night = THREE.MathUtils.smoothstep(-y, .02, .16); U.uNight.value = night; this.bake.uniforms.night.value = night; this.bake.uniforms.bm.value = THREE.MathUtils.lerp(17e-6, 8e-6, THREE.MathUtils.smoothstep(y, .05, .6));
     // colour of the direct sun: extinction along its path
-    const m = 1 / (Math.max(y, 0) + .15 * Math.pow(93.885 - Math.acos(Math.max(-.02, y)) * 57.3, -1.253)), up = THREE.MathUtils.smoothstep(y, -.03, .05); this.light.setRGB(Math.exp(-.062 * m), Math.exp(-.128 * m), Math.exp(-.29 * m)).multiplyScalar(5.4 * up);
+    const m = 1 / (Math.max(y, 0) + .15 * Math.pow(93.885 - Math.acos(Math.max(-.02, y)) * 57.3, -1.253)), up = THREE.MathUtils.smoothstep(y, -.03, .05); this.light.setRGB(Math.exp(-.052 * m), Math.exp(-.098 * m), Math.exp(-.185 * m)).multiplyScalar(6.6 * up);
     U.uSunDir.value.copy(this.sun); this.dir = this.sun.clone(); this.power = this.light.clone();
     if (night > .02 && y < -.02) { this.dir.copy(this.dome.material.uniforms.moon.value); this.power.setRGB(.10, .125, .19).multiplyScalar(night); }
     const r = this.r, old = r.getRenderTarget(), tm = r.toneMapping; r.toneMapping = THREE.NoToneMapping; r.setRenderTarget(this.rt); r.render(this.qs, this.qc); r.setRenderTarget(old);
-    this.env?.dispose(); this.env = this.pm.fromScene(this.envScene, 0, .1, 100); scene.environment = this.env.texture; scene.environmentIntensity = .95; r.toneMapping = tm;
+    this.env?.dispose(); this.env = this.pm.fromScene(this.envScene, 0, .1, 100); scene.environment = this.env.texture; scene.environmentIntensity = .62 - .16 * THREE.MathUtils.smoothstep(y, .25, .7) + .2 * night; r.toneMapping = tm;
   }
 }

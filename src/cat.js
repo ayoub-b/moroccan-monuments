@@ -74,8 +74,8 @@ function headSDF(x, y, f) {                          // x >= 0
 }
 function jawSDF(X, y, z) {
   const x = abs(X) / HS, f = (HC[2] - z) / HS; y = (y - HC[1]) / HS;
-  let d = cap(x, y, f, 0, -0.0192, 0.0130, 0, -0.0199, 0.0338, 0.0096, 0.0049);
-  d = smin(d, cap(x, y, f, 0.0112, -0.0165, 0.0020, 0.0016, -0.0197, 0.0325, 0.0080, 0.0045), 0.008);
+  let d = cap(x, y, f, 0, -0.0180, 0.0130, 0, -0.0199, 0.0338, 0.0088, 0.0050);
+  d = smin(d, cap(x, y, f, 0.0082, -0.0160, 0.0020, 0.0014, -0.0195, 0.0325, 0.0068, 0.0046), 0.008);
   return HS * max(d, y + 0.0152 + 0.10 * x);                                                              // flat top: floor of the mouth
 }
 function toes(x, y, z, cx, cz, d) {
@@ -115,7 +115,7 @@ function bodySDF(X, y, z) {
     d = smin(d, cap(x, y, z, 0, 0.234, 0.160, 0, 0.238, 0.225, 0.0135, 0.0085), 0.022);
     d = smin(d, cap(x, y, z, 0, 0.238, 0.225, 0, 0.238, 0.466, 0.0085, 0.0050), 0.004);
   }
-  return d;
+  return max(d, 0.0018 - y);                         // flat soles
 }
 // Nose leather, in head coordinates, polygonised on its own fine grid.
 function noseSDF(X, y, z) {
@@ -185,7 +185,7 @@ function noise(x, y, z) {
 // Patches: centre, radii.
 const GINGER = [
   [...hp(-0.0270, 0.0200, 0.0060), 0.0245, 0.0330, 0.0340], [...hp(-0.0300, 0.0500, -0.0060), 0.0260, 0.0340, 0.0300],
-  [-0.026, 0.258, -0.050, 0.044, 0.050, 0.056], [0.034, 0.240, 0.122, 0.040, 0.066, 0.050], [-0.046, 0.160, 0.112, 0.020, 0.040, 0.034],
+  [-0.026, 0.258, -0.050, 0.044, 0.050, 0.056], [0.036, 0.222, 0.114, 0.042, 0.092, 0.054], [-0.044, 0.153, 0.102, 0.024, 0.044, 0.042],
   [0.012, 0.268, 0.050, 0.024, 0.026, 0.020], [0, 0.238, 0.330, 0.060, 0.060, 0.190]];
 const BLACK = [
   [...hp(0.0280, 0.0210, 0.0040), 0.0260, 0.0350, 0.0370], [...hp(0.0300, 0.0500, -0.0060), 0.0280, 0.0360, 0.0320],
@@ -198,7 +198,7 @@ function patchField(list, x, y, z, seed) {
 }
 // Per bone: how far the coat stands off the skin (mm) and where it is combed.
 const COAT = { mid: [6.5, 0, -.25, 1], neck1: [7.5, 0, -.6, .8], neck2: [6.5, 0, -.5, .9], scap: [6, 0, -.5, .8], hum: [5, 0, -.8, .5], rad: [3.2, 0, -1, .3], mcar: [2.4, 0, -1, .1], ftoe: [1.9, 0, -.4, -.8],
-  fem: [7, 0, -.6, .8], tib: [4.2, 0, -.8, .6], mtar: [2.7, 0, -1, .1], htoe: [1.9, 0, -.4, -.8], tail: [6.2, 0, 0, 1], head: [4, 0, 0, 1], jaw: [2.2, 0, -.5, .8] };
+  fem: [7, 0, -.6, .8], tib: [4.2, 0, -.8, .6], mtar: [2.7, 0, -1, .1], htoe: [1.9, 0, -.4, -.8], tail: [5.7, 0, 0, 1], head: [4, 0, 0, 1], jaw: [2.2, 0, -.5, .8] };
 const COAT_OF = Object.keys(ID).map(n => COAT[n] || COAT[n.slice(0, -1)] || COAT.mid);
 // Reach of each bone for the automatic weights: segment end (from its origin) and radius.
 const REACH = {
@@ -286,9 +286,9 @@ const combed = (c, nx, ny, nz) => { const d = c[0] * nx + c[1] * ny + c[2] * nz;
 function buildSkin() {
   const S = new Skin();
   // Body, neck, head, legs and tail.
-  const X = axis(0, [0.0495, 0.0036], [0.068, 0.0052]), XX = [...X.slice(1).reverse().map(v => -v), ...X];
-  const Y = axis(-0.004, [0.024, 0.0031], [0.232, 0.0086], [0.262, 0.0046], [0.350, 0.0037]);
-  const Z = axis(-0.312, [-0.196, 0.0036], [-0.126, 0.0068], [-0.079, 0.0038], [0.112, 0.0100], [0.162, 0.0045], [0.206, 0.0070], [0.480, 0.0110]);
+  const X = axis(0, [0.0495, 0.0038], [0.068, 0.0060]), XX = [...X.slice(1).reverse().map(v => -v), ...X];
+  const Y = axis(-0.004, [0.024, 0.0031], [0.232, 0.0102], [0.262, 0.0050], [0.350, 0.0039]);
+  const Z = axis(-0.312, [-0.190, 0.0038], [-0.126, 0.0080], [-0.079, 0.0041], [0.112, 0.0120], [0.162, 0.0048], [0.206, 0.0070], [0.480, 0.0125]);
   const B = polygonise(bodySDF, XX, Y, Z), n = B.pos.length / 3, K = SKINNED.length;
   let W = new Float32Array(n * K), T = new Float32Array(n * K);
   for (let v = 0; v < n; v++) {
@@ -312,7 +312,7 @@ function buildSkin() {
     for (let i = 1; i < w.length; i += 2) w[i] /= sum;
     gradient(bodySDF, x, y, z); const nx = G[0], ny = G[1], nz = G[2];
     const fur = combed(furFor(x, y, z, w), nx, ny, nz); let paint = NOPAINT;
-    if (z < HC[2] + 0.01 && y < HC[1]) { const m = sstep(0.0012, -0.0006, jawSDF(x, y, z)); if (m > 0) { paint = tint(MOUTH, m); fur[3] *= 1 - m; } }
+    if (z < HC[2] - 0.012 && y < HC[1]) { const m = sstep(0.012, 0.018, HC[2] - z) * sstep(0.0005, -0.0010, jawSDF(x, y, z)); if (m > 0) { paint = tint(MOUTH, m); fur[3] *= 1 - m; } }
     if (z < HC[2] - 0.035 && noseSDF(x, y, z) < 0.001) fur[3] = 0;
     if (y < 0.0035) { fur[3] *= sstep(0, 0.0035, y); }
     S.vert(x, y, z, nx, ny, nz, w, paint, fur);
@@ -329,7 +329,7 @@ function buildSkin() {
   };
   const box = (c, x, u, f) => [axis(-x * HS, [0, c], [x * HS, c]), axis(HC[1] + u[0] * HS, [HC[1] + u[1] * HS, c]), axis(HC[2] - f[1] * HS, [HC[2] - f[0] * HS, c])];
   part(jawSDF, ...box(0.0032, 0.027, [-0.036, -0.010], [-0.012, 0.050]), [ID.jaw, 1], (p, n) => {
-    const m = sstep(0.0004, -0.0010, bodySDF(...p)), tongue = m > 0.5 && n[1] > 0.5 && abs(p[0]) < 0.0085;
+    const m = sstep(-0.0006, -0.0018, bodySDF(...p)), tongue = m > 0.5 && n[1] > 0.5 && abs(p[0]) < 0.0085;
     return [tint(tongue ? PINK : MOUTH, m), combed([p[0] * 12, -0.6, 0.7, mix(0.0024, 0.0013, sstep(0.015, 0.03, (HC[2] - p[2]) / HS)) * (1 - m)], ...n)];
   });
   part(noseSDF, ...box(0.0012, 0.0088, [-0.0145, 0.001], [0.0386, 0.0542]), [ID.head, 1], p => {
@@ -357,10 +357,10 @@ function buildEar(S, s) {
   const N = (a, v, sgn) => { const e = 0.02, p = P(a - e, v, 0), q = P(a + e, v, 0), r = P(a, max(v - e, 0), 0), t = P(a, min(v + e, 0.985), 0); return unit(cross(q.map((c, i) => c - p[i]), t.map((c, i) => c - r[i])).map(c => -c * sgn * s)); };
   const NU = 12, NV = 8, w = v => [id, sstep(0, 0.22, v), ID.head, 1 - sstep(0, 0.22, v)];
   for (const inner of [0, 1]) S.grid(NU, NV, (u, vv) => {
-    const a = (u * 2 - 1) * (inner ? 0.985 : 1), v = min(vv, 0.985), n = N(a, v, inner ? 1 : -1), p = P(a, v, inner ? -0.0007 : 0.0007), edge = sstep(0.62, 1, abs(a)), low = 1 - v;
+    const a = (u * 2 - 1) * (inner ? 0.985 : 1), v = min(vv, 0.999), n = N(a, v, inner ? 1 : -1), p = P(a, v, inner ? -0.0007 : 0.0007), edge = sstep(0.62, 1, abs(a)), low = 1 - v;
     if (!inner) return S.vert(...p, ...n, w(v), NOPAINT, combed([up[0], up[1], up[2] + 0.2, mix(0.0032, 0.0013, sstep(0, 0.5, v))], ...n));
-    const tuft = (a < 0 ? sstep(0.1, 0.7, -a) : 0.7 * sstep(0.5, 0.95, a)) * sstep(1.0, 0.5, v), c = [0.60, 0.33, 0.28].map((c, i) => mix(c * mix(0.7, 1, v), [0.62, 0.53, 0.45][i], tuft));
-    return S.vert(...p, ...n, w(v), tint(c, 1 - edge * 0.75), [up[0] * 0.7 + side[0] * -a, up[1] * 0.7, up[2] * 0.7 + side[2] * -a, 0.0004 + 0.0085 * tuft * low ** 0.5 + 0.0010 * edge]);
+    const tuft = (a < 0 ? sstep(0.1, 0.7, -a) : 0.7 * sstep(0.5, 0.95, a)) * sstep(1.0, 0.5, v), c = [0.68, 0.39, 0.33].map((c, i) => mix(c * mix(0.7, 1, v), [0.62, 0.53, 0.45][i], tuft));
+    return S.vert(...p, ...n, w(v), tint(c, 1 - edge * 0.75), [up[0] * 0.7 + side[0] * -a, up[1] * 0.7, up[2] * 0.7 + side[2] * -a, 0.0085 * tuft * low ** 0.5 + 0.0010 * edge]);
   });
 }
 
@@ -368,7 +368,7 @@ function buildLids(S, s) {
   const F = eyeFrame(s), id = n => ID[n + (s < 0 ? 'L' : 'R')], ks = [0.96, 1.0, 1.10, 1.24, 1.42, 1.66];
   const surf = d => { let a = 0.004, b = 0.03; for (let i = 0; i < 18; i++) { const m = (a + b) / 2; if (bodySDF(F.c[0] + d[0] * m, F.c[1] + d[1] * m, F.c[2] + d[2] * m) < 0) a = m; else b = m; } return a; };
   const P = (t, j) => { const d = lidDir(F, t, ks[j]), r0 = EYE_R * (j === 0 ? 1.0 : 1.055 + 0.03 * j), r = j < 2 ? r0 : mix(r0, surf(d) - (j === 5 ? 0.0006 : 0), sstep(0, 1, (j - 1) / 4 + 0.05)); return d.map((c, i) => F.c[i] + c * max(r, j < 5 ? EYE_R * 1.03 : 0)); };
-  const NU = 30;
+  const NU = 26;
   S.grid(NU, 5, (u, v, i, j) => {
     const t = (i % NU) / NU * TAU, p = P(t, j), e = 0.05, q = P(t + e, j), q0 = P(t - e, j), a = P(t, min(j + 1, 5)), b = P(t, max(j - 1, 0));
     const U = q.map((c, k) => c - q0[k]), V = a.map((c, k) => c - b[k]); let n = [U[1] * V[2] - U[2] * V[1], U[2] * V[0] - U[0] * V[2], U[0] * V[1] - U[1] * V[0]]; const l = hypot(...n) * s; n = n.map(c => c / l);
@@ -396,7 +396,7 @@ function buildEyes() {                               // the front of each eyebal
   const S = new Skin();
   for (const s of [-1, 1]) {
     const F = eyeFrame(s), id = [ID[s < 0 ? 'eyeL' : 'eyeR'], 1];
-    S.grid(24, 9, (u, v) => {
+    S.grid(20, 7, (u, v) => {
       const q = u * TAU, a = v * 1.35, x = cos(q) * sin(a), y = sin(q) * sin(a), z = cos(a), r = EYE_R * (1 + 0.05 * sstep(0.75, 0, a)), d = [0, 1, 2].map(i => F.out[i] * x + F.up[i] * y + F.fwd[i] * z);
       return S.vert(...d.map((c, i) => F.c[i] + c * r), ...d, id, NOPAINT, [x, y, 0, s]);
     });
@@ -563,7 +563,7 @@ export class Cat {
       const hind = i > 1, s = i & 1 ? 1 : -1, n = s < 0 ? 'L' : 'R', id = (hind ? ['fem', 'tib', 'mtar', 'htoe'] : ['hum', 'rad', 'mcar', 'ftoe']).map(k => ID[k + n]), P = id.map(k => new THREE.Vector3(...BONES[k]));
       const D = [0, 1, 2].map(k => P[k].clone().sub(P[k + 1])), side = new THREE.Vector3(1, 0, 0);     // each segment points from its lower joint up
       return { hind, s, id, scap: hind ? -1 : ID['scap' + n], len: D.map(d => d.length()), rest: D.map(d => limbQuat(new THREE.Quaternion(), d, side).invert()), lean: D[2].clone().normalize(),
-        foot: P[3].clone().setY(0), from: V3(), home: P[3].clone().setY(0), sit: new THREE.Vector3(s * (hind ? 0.037 : 0.018), 0, hind ? -0.056 : -0.112), u: -1, u0: 0, load: 1, pos: V3(), curl: 0 };
+        foot: P[3].clone().setY(0), from: V3(), home: P[3].clone().setY(0), sit: new THREE.Vector3(s * (hind ? 0.034 : 0.018), 0, hind ? -0.070 : -0.114), u: -1, u0: 0, tz: P[3].z, load: 1, pos: V3(), curl: 0 };
     });
     this.s = { speed: 0, turn: 0, air: 0, sit: 0, sitT: 0, yaw: 0, pitch: 0, meow: 0, slope: 0, vy: 0, squash: 0, squashV: 0, ears: 0, headY: 0, glanceY: 0, glanceP: 0, tailUp: 1 };
     this.t = 0; this.phase = 0; this.still = true; this.seed = 1;
@@ -576,7 +576,9 @@ export class Cat {
 
   // Fewer shells = cheaper fur; can be changed at any time (0 leaves the painted base coat).
   setShells(n) { this.fur.geometry.instanceCount = n; this.uniforms.uShells.value = max(n, 1); this.fur.visible = n > 0; }
-  rand() { this.seed = (this.seed * 16807) % 2147483647; return this.seed / 2147483647; }
+  rand(a = 0, b = 1) { this.seed = (this.seed * 16807) % 2147483647; return a + (b - a) * this.seed / 2147483647; }
+  // A one-shot event of the given length, repeated after a random pause of a..b seconds.
+  tick(o, dt, length, a, b) { o.t += dt / length; o.next -= dt; if (o.next > 0) return false; o.next = this.rand(a, b); o.t = 0; return true; }
 
   // Child bone: parent orientation × q, hanging from the parent at its bind offset.
   link(id, parent, q) {
@@ -608,34 +610,35 @@ export class Cat {
     const stride = mix(mix(0.21 + 0.22 * v, 0.35 + 0.15 * v, trot), 0.52 + 0.155 * v, run), duty = mix(mix(0.66, 0.43, trot), 0.25, run), reach = stride * duty * 0.5;
     if (moving < 0.02) this.still = true; else if (this.still) { this.still = false; this.phase = 0; }
     this.phase += dist / stride; const ph = this.phase * TAU;
-    const lift = mix(mix(0.026, 0.040, trot), 0.065, run), tan = Math.tan(s.slope); let busy = false, swing = 0; for (const l of legs) if (l.u >= 0) busy = true;
+    const lift = mix(mix(0.026, 0.040, trot), 0.065, run), tan = Math.tan(s.slope); let busy = false; for (const l of legs) if (l.u >= 0) busy = true;
     const rot = this.rel.elements[8];                                                                    // yaw this frame, for steps while turning
     const spin = sstep(0.2, 1.5, abs(rot) / max(dt, 1e-3));
     for (let i = 0; i < 4; i++) {
-      const l = legs[i], F = l.foot, narrow = mix(1, 0.62, moving), hx = l.home.x * narrow, hz = l.home.z + (l.hind ? mix(0, -0.026, moving) : mix(0, -0.006, moving)) + s.slope * -0.03;
+      const l = legs[i], F = l.foot, narrow = mix(1, l.hind ? 0.82 : 0.60, moving), hx = l.home.x * narrow, hz = l.home.z + (l.hind ? mix(0, -0.026, moving) : mix(0, -0.006, moving)) + s.slope * -0.03;
       if (l.u < 0) { F.applyMatrix4(this.rel); l.load = min(l.load + dt * 9, 1); } else { l.load = max(l.load - dt * 9, 0); }
       const off = mix(mix(WALK[i], TROT[i], trot), RUN[i], run), lp = frac(this.phase - off); let u = -1, tx = hx, tz = hz, h = lift;
       if (moving > 0.02 && air < 0.5) {
-        const stance = lp < duty; tz = hz + reach * (stance ? 2 * lp / duty - 1 : -1); tx = hx - rot * reach * 0.5 / max(dt, 1e-3) * 0.2;
-        if (!stance) { u = (lp - duty) / (1 - duty); if (l.u < 0) { l.from.copy(F); l.u0 = u; } l.u = max(l.u, clamp((u - l.u0) / (1 - l.u0))); }
+        const stance = lp < duty; tz = hz + reach * (stance ? 2 * lp / duty - 1 : -1); tx = hx - 0.1 * reach * rot / max(dt, 1e-3);
+        if (!stance) { u = (lp - duty) / (1 - duty); if (l.u < 0) { l.from.copy(F); l.from.z -= dist; l.u0 = u; l.tz = tz; } l.u = min(max(l.u, 0) + dt / 0.07, max(l.u, clamp((u - l.u0) / (1 - l.u0)))); }
         else if (l.u >= 0) l.u += dt / 0.10;
-        else if (abs(F.z - tz) > 0.05 || abs(F.x - tx) > 0.06) { l.from.copy(F); l.u = l.u0 = 0; }                                // left behind by a sudden start: catch up
+        else if (abs(F.z - tz) > 0.04 || abs(F.x - tx) > 0.05) { l.from.copy(F); l.from.z -= dist; l.u = l.u0 = 0; l.tz = tz; }                                // left behind by a sudden start: catch up
       } else {
         const off2 = hypot(F.x - hx, F.z - hz);
-        if (l.u >= 0) l.u += dt / (0.26 - 0.13 * spin); else if (off2 > 0.020 && (!busy || legs[3 - i].u >= 0 && legs[i ^ 1].u < 0) && sit < 0.02 && air < 0.1) { l.from.copy(F); l.u = 0; l.u0 = 0; busy = true; }
+        if (l.u >= 0) l.u += dt / (0.26 - 0.13 * spin); else if (off2 > 0.020 && (!busy || legs[3 - i].u >= 0 && legs[i ^ 1].u < 0) && sit < 0.02 && air < 0.1) { l.from.copy(F); l.u = l.u0 = 0; l.tz = tz; busy = true; }
         h = 0.018;
       }
+      const slew = max(dist * 1.6, dt * 0.5); tz = l.tz += clamp(tz - l.tz, -slew, slew);
       if (l.u >= 1) { l.u = -1; F.set(tx, 0, tz); }
       if (l.u >= 0) {
-        u = l.u; const e = u * u * (3 - 2 * u) + 0.10 * sin(PI * u) * u, k = (1 - u) ** 3; l.from.z += dist * k;
-        F.x = mix(l.from.x, tx, min(e, 1)); F.z = mix(l.from.z, tz, e); F.y = h * sin(PI * u ** 0.75); l.curl = sin(PI * min(u * 1.25, 1)) * (0.55 + 0.45 * run) + run * 0.4 * sin(PI * u); swing++;
+        u = l.u; const e = u * u * (3 - 2 * u) + 0.10 * sin(PI * u) * u, k = (1 - u) ** 3; l.from.z = min(l.from.z + dist * k, max(l.from.z, hz + reach * 1.3 + 0.05));
+        F.x = mix(l.from.x, tx, min(e, 1)); F.z = mix(l.from.z, tz, e); F.y = h * sin(PI * u ** 0.75); l.curl = sin(PI * min(u * 1.25, 1)) * (0.55 + 0.45 * run) + run * 0.4 * sin(PI * u);
       } else { F.y = 0; l.curl = damp(l.curl, 0, 25, dt); }
       // Blend in the seat and the jump.
       const P = l.pos.copy(F), sw = l.hind ? sstep(0.05, 0.95, s.sitT) * (sit > 0 ? 1 : 0) : sit;
       if (sw > 0) { P.lerp(l.sit, sw); P.y += (l.hind ? 0.016 : 0.004) * sin(PI * sw) * abs(sin(sw * TAU + i)); }
       if (air > 0.002) {
-        const up = sstep(-0.6, 1.2, s.vy), dn = 1 - up;
-        if (l.hind) v1.set(l.home.x * 0.95, mix(0.075, 0.045, up) + 0.004 * l.s, mix(0.060, 0.275, up)); else v1.set(l.home.x * 0.8, mix(0.025, 0.118, up) + 0.006 * l.s, mix(-0.215, -0.165, up));
+        const up = sstep(-0.6, 1.2, s.vy);
+        if (l.hind) v1.set(l.home.x * 0.95, mix(0.075, 0.045, up) + 0.004 * l.s, mix(0.060, 0.275, up)); else v1.set(l.home.x * 0.8, mix(-0.005, 0.118, up) + 0.006 * l.s, mix(-0.215, -0.165, up));
         P.lerp(v1, sstep(0, 1, air)); if (air > 0.5) { F.set(hx, 0, hz); l.u = -1; }
       }
       P.y += -P.z * tan * (1 - air);
@@ -645,8 +648,8 @@ export class Cat {
     const g = this.phase, c2 = cos((g * 2 - 0.12) * TAU), gal = run * (1 - air), breath = sin(t * mix(2.2, 9, moving)), sway = sin(ph) * walk;
     const bob = walk * 0.0035 * c2 + trot * (1 - run) * -0.008 * cos((g * 2 - duty) * TAU) + gal * 0.020 * sin((g - 0.60) * TAU);
     const flex = gal * (0.40 * cos((g - 0.92) * TAU) - 0.02) + air * mix(0.16, -0.30, sstep(-0.6, 1.2, s.vy)) + walk * 0.02 * c2 + s.squash * -6 + sit * 0.30;
-    const pitch = s.slope * 0.92 * (1 - air) + gal * 0.13 * sin((g - 0.47) * TAU) + air * clamp(s.vy * 0.16, -0.42, 0.50) + sit * 0.94, roll = -s.turn * 0.07 * moving * min(v, 3) / 1.5 * -1;
-    const root = B[0]; root.position.set(sway * 0.004 + idle * 0.0025 * sin(t * 0.43), BONES[0][1] + bob + s.squash - 0.004 * walk - 0.010 * trot - 0.018 * gal - 0.012 * idle * 0 + mix(0, -0.094, sit), BONES[0][2] - sit * 0.016);
+    const pitch = s.slope * 0.92 * (1 - air) + gal * 0.13 * sin((g - 0.47) * TAU) + air * clamp(s.vy * 0.16, -0.24, 0.50) + sit * 0.94, roll = s.turn * 0.046 * moving * min(v, 3);
+    const root = B[0]; root.position.set(sway * 0.004 + idle * 0.0025 * sin(t * 0.43), BONES[0][1] + bob + s.squash - 0.004 * walk - 0.010 * trot - 0.018 * gal - 0.094 * sit, BONES[0][2] - sit * 0.016);
     euler(root.quaternion, pitch, 0.0, roll + sway * 0.02);
     const bend = s.turn * 0.20, wag = sin(ph + 0.6) * walk * 0.05;
     this.link(1, 0, euler(q1, flex * 0.45, -bend * 0.8 + wag, sin(ph) * walk * 0.03)); this.link(2, 1, euler(q1, flex * 0.60 + sit * 0.10, -bend * 0.8 + wag, sin(ph) * walk * 0.05));
@@ -656,26 +659,26 @@ export class Cat {
     // ── legs ──
     for (let i = 0; i < 4; i++) {
       const l = legs[i], hip = this.jointA, wrist = this.jointB, knee = this.jointC, side = this.side, girdle = B[l.hind ? 2 : 4], [l1, l2, l3] = l.len, P = l.pos, ids = l.id;
-      side.set(1, 0, 0).applyQuaternion(girdle.quaternion); if (l.hind && sit > 0) side.applyAxisAngle(AY, -l.s * 0.14 * sit);
+      side.set(1, 0, 0).applyQuaternion(girdle.quaternion); if (l.hind && sit > 0) side.applyAxisAngle(AY, -l.s * 0.06 * sit);
       if (l.hind) this.carry(hip, 2, ...BONES[ids[0]]);
       else { // the blade rocks on the ribs and rides up when it carries weight
         this.carry(hip, 4, ...BONES[l.scap]); const fwd = hip.z - 0.018 - P.z; q1.setFromAxisAngle(AX, clamp(fwd * 2.7, -0.42, 0.60) * (1 - 0.7 * sit));
         const sc = this.link(l.scap, 4, q1); v1.set(0, (l.load - 0.75) * 0.011 * moving, -clamp(fwd, -0.1, 0.1) * 0.06).applyQuaternion(girdle.quaternion); sc.position.add(v1); this.carry(hip, l.scap, ...BONES[ids[0]]);
       }
-      const ball = v3.copy(P); ball.y += 0.012;
+      const ball = v3.copy(P); ball.y += 0.0100;
       // The cannon leans with the leg and folds back in the swing.
       const lean = this.lean.subVectors(hip, ball), full = lean.length(); lean.normalize(); const need = sstep(0.80, 1.02, (full - l3 * 0.6) / (l1 + l2)); lean.lerp(l.lean, (l.hind ? 0.72 : 0.62) * (1 - need));
       if (sit > 0 && l.hind) { v1.set(l.s * 0.05, 0.02, 1); lean.lerp(v1.normalize(), sit); }
       lean.normalize().applyAxisAngle(side, -l.curl * (l.hind ? 0.35 : 0.95) * (1 - air) + air * (l.hind ? 0.5 * sstep(0, 1, s.vy) : -0.75 * sstep(-0.2, 1, s.vy)));
       wrist.copy(ball).addScaledVector(lean, l3);
-      this.pole.set(l.s * (l.hind ? 0.10 + 0.12 * sit : 0.05), l.hind ? 0.1 : -0.1, l.hind ? -1 : 1).applyQuaternion(girdle.quaternion); if (!l.hind) this.pole.z += 0.5;
+      this.pole.set(l.s * (l.hind ? 0.10 - 0.06 * sit : 0.05), l.hind ? 0.1 : -0.1, l.hind ? -1 : 1).applyQuaternion(girdle.quaternion); if (!l.hind) this.pole.z += 0.5;
       v6.copy(ball); twoBone(knee, hip, wrist, l1, l2, this.pole); ball.copy(wrist).addScaledVector(lean, -l3);
       const b0 = B[ids[0]], b1 = B[ids[1]], b2 = B[ids[2]], b3 = B[ids[3]], toe = this.pole;
-      if (l.hind) b0.scale.set(1 + 0.22 * sit, 1, 1 + 0.38 * sit);
+      if (l.hind) { b0.scale.set(1 + 0.06 * sit, 1, 1 + 0.60 * sit); b1.scale.set(1 + 0.15 * sit, 1, 1 + 0.35 * sit); }
       b0.position.copy(hip); limbQuat(b0.quaternion, v1.subVectors(hip, knee), side).multiply(l.rest[0]);
       b1.position.copy(knee); limbQuat(b1.quaternion, v1.subVectors(knee, wrist), side).multiply(l.rest[1]);
       b2.position.copy(wrist); limbQuat(b2.quaternion, lean, side).multiply(l.rest[2]);
-      b3.position.copy(ball); toe.set(0, 0, 0); q1.setFromAxisAngle(AX, s.slope * (1 - air) - l.curl * (0.9 - 0.7 * run) - air * 0.6); q2.setFromAxisAngle(AY, s.turn * 0.15 - (l.hind ? sit * l.s * 0.22 : 0)); b3.quaternion.copy(q2).multiply(q1);
+      b3.position.copy(ball); toe.set(0, 0, 0); q1.setFromAxisAngle(AX, s.slope * (1 - air) - l.curl * (l.hind ? 0.9 + 0.3 * run : 0.9 - 0.6 * run) - air * 0.6); q2.setFromAxisAngle(AY, s.turn * 0.15 - (l.hind ? sit * l.s * 0.22 : 0)); b3.quaternion.copy(q2).multiply(q1);
     }
 
     // ── neck and head ──
@@ -704,9 +707,8 @@ export class Cat {
 
   // Blinks, ear and tail-tip flicks, slow glances.
   idleLife(dt, idle, look) {
-    const s = this.s, r = (a, b) => a + (b - a) * this.rand(), tick = (o, d, a, b) => { o.t += dt / d; o.next -= dt; if (o.next <= 0) { o.next = r(a, b); o.t = 0; return true; } return false; };
-    tick(this.blink, 0.24, 1.6, 6); tick(this.ear[0], 0.35, 1.5, 7); tick(this.ear[1], 0.35, 1.5, 7); if (tick(this.flick, 0.9, 1.5, 5)) this.flick.k = this.rand() < 0.5 ? -1 : 1;
-    const G = this.glance; G.next -= dt; if (G.next <= 0) { G.next = r(1.8, 5); G.y = this.rand() < 0.35 ? 0 : r(-0.7, 0.7); G.p = r(-0.18, 0.16); }
+    const s = this.s; this.tick(this.blink, dt, 0.24, 1.6, 6); this.tick(this.ear[0], dt, 0.35, 1.5, 7); this.tick(this.ear[1], dt, 0.35, 1.5, 7); if (this.tick(this.flick, dt, 0.9, 1.5, 5)) this.flick.k = this.rand() < 0.5 ? -1 : 1;
+    const G = this.glance; G.next -= dt; if (G.next <= 0) { G.next = this.rand(1.8, 5); G.y = this.rand() < 0.35 ? 0 : this.rand(-0.7, 0.7); G.p = this.rand(-0.18, 0.16); }
     const free = idle * (look && (abs(look.yaw || 0) + abs(look.pitch || 0) > 0.02) ? 0.12 : 1); s.glanceY = damp(s.glanceY, G.y * free, 3.2, dt); s.glanceP = damp(s.glanceP, G.p * free, 3.2, dt);
   }
 
@@ -721,10 +723,10 @@ export class Cat {
       const a = T[i], k = i / (TAIL_N - 1), wn = mix(17, 8.5, k), loose = k * k;
       let e = (TAIL_UP[i] * mU + TAIL_WALK[i] * mW + TAIL_RUN[i] * mR + TAIL_AIR[i] * mA) * up + TAIL_SIT[i] * sit; e = e * D2R + hipPitch * 0.35 * up * (1 - k);
       e += mR * 0.28 * sin(ph - i * 0.5) * k + 0.05 * trot * sin(2 * ph - i * 0.5) * k;
-      let h = TAIL_WRAP[i] * D2R * sit + up * (0.16 * walk * sin(ph - i * 0.45) + 0.10 * trot * sin(ph - i * 0.5) + 0.10 * idle * sin(this.t * 0.9 - i * 0.35) * k - s.turn * (0.25 + 0.35 * k)) + s.turn * 0.2 * sit;
+      let h = TAIL_WRAP[i] * D2R * sit + up * (0.16 * walk * sin(ph - i * 0.45) + 0.10 * trot * sin(ph - i * 0.5) + 0.10 * idle * sin(this.t * 0.9 - i * 0.35) * k - s.turn * (0.12 + 0.12 * k)) + s.turn * 0.2 * sit;
       h += tipFlick * loose * 0.7 * sit; e += abs(tipFlick) * loose * 0.35 * sit;
       a.ve += ((e - a.e) * wn * wn - 2 * 0.55 * wn * a.ve - kick * loose * 18 * up) * dt; a.vh += ((h - a.h) * wn * wn - 2 * 0.55 * wn * a.vh) * dt; a.e += a.ve * dt; a.h += a.vh * dt;
-      const lat = up * (tipFlick * loose * 1.1 + (idle * 0.20 * sin(this.t * 0.7 - i * 0.55) + 0.10 * walk * sin(ph - i * 0.4) + 0.06 * trot * sin(ph - i * 0.4) + 0.10) * k + s.turn * 0.3 * k);
+      const lat = up * (tipFlick * loose * 1.1 + (idle * 0.20 * sin(this.t * 0.7 - i * 0.55) + 0.10 * walk * sin(ph - i * 0.4) + 0.06 * trot * sin(ph - i * 0.4) + 0.10) * k + s.turn * 0.16 * k);
       const d = v5.set(sin(a.h) * cos(a.e) + lat, sin(a.e), cos(a.h) * cos(a.e)).normalize(), b = B[id0 + i];
       const floorY = 0.012 - P.z * Math.tan(s.slope); if (P.y + d.y * TAIL_L < floorY && air < 0.5) { d.y = clamp((floorY - P.y) / TAIL_L, -1, 1); const f = sqrt(max(1 - d.y * d.y, 0)) / (hypot(d.x, d.z) || 1); d.x *= f; d.z *= f; }
       q2.setFromUnitVectors(pd, d); q1.premultiply(q2); pd.copy(d); b.position.copy(P); b.quaternion.copy(q1); P.addScaledVector(d, TAIL_L);

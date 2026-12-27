@@ -69,7 +69,7 @@ def spade(ang, tip, c=(0, 19.0), r0=2.7, w=.80, k=4, r=.15):
     return translate(rotate(g, -ang, origin=(0, 0)), *c)
 def mid_horseshoe(F, cell):
     F.dig(.05, box(-4.95, S1, 4.95, 24.05).difference(box(-4.88, S1, 4.88, 23.98))); F.dig(.09, box(-4.88, S1, 4.88, 23.98))
-    inner = U([arch(2.47, 18.0, 20.97, 1.3), box(-2.47, S1, 2.47, 16.42)]); outer = U([arch(3.27, 18.0, 21.8, .9), box(-3.27, S1, 3.27, 17.2)])
+    inner = U([arch(2.47, 18.0, 20.97, 1.3), box(-2.14, 16.3, 2.14, 17.0), box(-2.47, S1, 2.47, 16.42)]); outer = U([arch(3.27, 18.0, 21.8, .9), box(-3.27, S1, 3.27, 17.2)])
     sp = U([spade(a, t) for a, t in ((0, 4.1), (28, 4.12), (56, 4.2), (83, 4.42), (108, 4.72), (-28, 4.12), (-56, 4.2), (-83, 4.42), (-108, 4.72))])
     big = U([arch(4.76, 18.2, 23.4), box(-4.76, 16.6, 4.76, 18.3)]); line = lambda g, t=.02: g.buffer(t).difference(g.buffer(-t))
     tri = big.buffer(-.17).difference(U([sp.buffer(.15), outer.buffer(.2)])); tri = U([g for g in getattr(tri, 'geoms', [tri]) if g.area > .05])

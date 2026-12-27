@@ -9,7 +9,7 @@ def finish(F, w, h, thru=.7, y0=0):
     caps = [polys(a.difference(b).buffer(0)) for a, b in zip([full] + R, R + [Polygon()])]
     if D and D[-1] >= thru: caps[-1] = []
     return dict(depths=[0] + D, caps=caps, rims=[polys(r) for r in R], cols=F.cols, w=w, h=h)
-def relief(F, x0, x1, y0, y1, keep, pw=.92, ph=.62, s=.62, d=.055, cell=cell_step):
+def relief(F, x0, x1, y0, y1, keep, pw=.92, ph=.62, s=.62, d=.1, cell=cell_step):
     """shallow interlace: cells sunk between two-strand ribs"""
     fr = box(x0, y0, x1, y1); out = []; j = 0; y = y0; cx = (x0 + x1) / 2
     while y < y1 + ph:
@@ -18,7 +18,7 @@ def relief(F, x0, x1, y0, y1, keep, pw=.92, ph=.62, s=.62, d=.055, cell=cell_ste
             x = cx + (i + (.5 if j % 2 else 0)) * pw
             if x0 - pw < x < x1 + pw: out.append(translate(cell(s), x, y))
         j += 1; y += ph / 1
-    c = U(out).intersection(fr).difference(keep); w = U([g.buffer(.07, join_style=2, mitre_limit=2) for g in getattr(c, 'geoms', [c])]).intersection(fr).difference(keep); F.dig(d, w); F.dig(d + .05, c)
+    c = U(out).intersection(fr).difference(keep); w = U([g.buffer(.07, join_style=2, mitre_limit=2) for g in getattr(c, 'geoms', [c])]).intersection(fr).difference(keep); F.dig(d, w); F.dig(d * 2, c)
 def bay(F, cx, hw, ys, apex, k, r, thru=.9, cols=True):
     o = translate(lobed(hw, ys, apex, k, r, ys - .3), cx, 0); F.dig(.05, o.buffer(.13)); F.dig(thru, U([o, box(cx - hw + .06, 0, cx + hw - .06, ys - .1)])); return o
 def band(F, x0, x1, y, h, m=.28):                        # running ornament under the merlons

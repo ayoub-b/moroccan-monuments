@@ -32,14 +32,15 @@ const BODY = [[-.225, .020, .043, .041, .047], [-.185, .013, .060, .052, .066], 
 const SHELL = [[-.27, .022, .030, .030], [-.20, .014, .054, .048], [-.12, .007, .080, .068], [-.02, .004, .094, .077], [.08, .002, .086, .070], [.17, 0, .066, .055], [.25, -.004, .048, .040], [.34, -.012, .036, .029], [.44, -.022, .027, .021], [.6, -.035, .02, .015]];
 // Neck: t, half width, half height up, down. Head: distance forward of the skull base, centre y, half width, up, down.
 const NECK = [[0, .042, .040, .046], [.18, .037, .035, .040], [.4, .0295, .0285, .031], [.65, .0225, .0225, .0235], [.88, .0205, .0205, .021], [1, .0205, .021, .021]];
-const HEAD = [[0, 0, .0205, .021, .021], [.014, .001, .0225, .0245, .0215], [.03, .002, .0245, .0265, .0225], [.046, .002, .0238, .0252, .0225], [.06, .001, .0208, .0212, .0205], [.074, 0, .0168, .0172, .0178], [.088, -.001, .0132, .0142, .0150], [.096, -.0012, .0112, .0122, .0125], [.099, -.0012, .006, .006, .006]];
+const HEAD = [[0, 0, .0205, .021, .021], [.014, .001, .0225, .0245, .0215], [.03, .002, .0245, .0265, .0225], [.046, .002, .0238, .0252, .0225], [.06, .001, .0208, .0212, .0205], [.074, 0, .0158, .0172, .0178], [.088, -.001, .0120, .0142, .0150], [.096, -.0012, .0100, .0122, .0125], [.099, -.0012, .006, .006, .006]];
 const EYE = [.0212, .0075, .0535], BILL = [.090, -.001], BILL_L = .178;
-const NECK_FLY = .235, NECK_UP = .285, NB = [0, .020, -.225];
+const FOLLOW = [.95, .7, .4, .15, 0, 0, 0, 0], NOD = [0, 6, 10, 6, 0, -6, -6, 0];   // how far each neck knot follows the body pitch, and the walking nod
+const NECK_FLY = .235, NECK_UP = .308, NB = [0, .020, -.225];
 // Neck and head angles to the horizon, root to skull: 0 forward, 90 up, 180 back.
 const A_FLY = [-2, -9, -12, -10, -6, -3, -1, 0], A_STAND = [28, 52, 82, 102, 99, 82, 52, 16], A_CLAT = [58, 98, 134, 162, 188, 206, 214, 212];
 // Linkage: lengths, open and folded angles from outward (+u) towards the tail (+v).
-const L1 = .195, L2 = .245, L3 = .15, OPEN = [24, -13, 12], FOLD = [97, -74, 85], SX = .062, SY = .046, SZ = -.125;
-const TIBIA = .25, TARSUS = .235, FOOT_H = .0105, STANCE = 28, FOOT_OFFSET = .57;
+const L1 = .195, L2 = .265, L3 = .155, OPEN = [24, -13, 12], FOLD = [97, -74, 85], SX = .062, SY = .046, SZ = -.125;
+const TIBIA = .258, TARSUS = .243, FOOT_H = .0105, STANCE = 28, FOOT_OFFSET = .586;
 const WALK_SPEED = .42;                                   // metres per second at walk = 1; the feet do not slip at this speed
 
 /* ---------------------------------------------------------------- feather layout */
@@ -49,17 +50,17 @@ function wingLayout() {
   const add = (list, o) => list.push(Object.assign({ s: 0, k: 0, d: 0, fix: false, u0: 0, v0: 0, u1: 0, v1: 0, ao: 90, af: 90, ho0: 0, ho1: 0, hf0: 0, hf1: 0, L: .1, w: .012, bo: 0, bf: -.2, load: 0, slot: 0, up: 1, tilt: .13, curl: .25, black: 0, shape: 0, asym: 0, bloom: 0, occ: .5, seed: R() }, o));
   // open-wing root of a feather, and the length that brings its tip to the trailing edge
   const E = [L1 * cos(OPEN[0] * D), L1 * sin(OPEN[0] * D)], W = [E[0] + L2 * cos(OPEN[1] * D), E[1] + L2 * sin(OPEN[1] * D)];
-  const reach = (s, d, a) => { const f = s < 1 ? s : s - 1, A = s < 1 ? [0, 0] : E, B = s < 1 ? E : W; return (table([[0, .300], [.12, .318], [.26, .322], [.43, .300]], lerp(A[0], B[0], f))[1] - lerp(A[1], B[1], f) - d) / sin(a * D); };
+  const reach = (s, d, a) => { const f = s < 1 ? s : s - 1, A = s < 1 ? [0, 0] : E, B = s < 1 ? E : W; return (table([[0, .300], [.12, .318], [.26, .322], [W[0], .302]], lerp(A[0], B[0], f))[1] - lerp(A[1], B[1], f) - d) / sin(a * D); };
   // 11 primaries, inner to outer
-  const pa = [73, 66, 59, 52, 45.5, 39, 33, 27.5, 22, 16.5, 11], pl = [.292, .304, .32, .338, .355, .37, .378, .378, .37, .35, .315];
-  for (let i = 0; i < 11; i++) { const f = i / 10; add(long, { s: 2.04 + .93 * f, d: .004, ao: pa[i], af: 96 - 9 * (1 - f), ho0: -.001 * f, ho1: -.002 + .006 * f, hf0: .004 - .003 * f, hf1: .005 - .004 * f, L: pl[i], w: .031 - .0085 * smooth(.1, .8, f), bo: -.10, bf: -.22, load: .12 + .40 * smooth(.15, 1, f), slot: smooth(.35, .95, f), black: 1, shape: 1 + smooth(.2, .5, f), asym: .12 + .33 * f, bloom: .25 * (1 - f), curl: .16, occ: .35 }); }
+  const pa = [73, 66, 59, 52, 45.5, 39, 33, 27.5, 22, 16.5, 11], pl = [.294, .308, .326, .346, .366, .384, .395, .397, .390, .370, .335];
+  for (let i = 0; i < 11; i++) { const f = i / 10; add(long, { s: 2.04 + .93 * f, d: .004, ao: pa[i], af: 96 - 9 * (1 - f), ho0: -.001 * f, ho1: -.002 + .006 * f, hf0: -.005, hf1: .005 - .004 * f, L: pl[i], w: .031 - .0085 * smooth(.1, .8, f), bo: -.10, bf: -.22, load: .12 + .40 * smooth(.15, 1, f), slot: smooth(.35, .95, f), black: 1, shape: 1 + smooth(.2, .5, f), asym: .12 + .33 * f, bloom: .25 * (1 - f), curl: .16, occ: .35 }); }
   // 20 secondaries, wrist to elbow, then 6 tertials along the humerus
-  for (let i = 0; i < 20; i++) { const f = i / 19; add(long, { s: 1.99 - .97 * f, d: .006, ao: 80 + 11 * f + j(.8), af: 80 + 16 * f, ho0: .0005, ho1: .001 + .001 * f, hf0: .006 + .003 * f, hf1: .007 + .004 * f, L: reach(1.99 - .97 * f, .006, 80 + 11 * f) + j(.004), w: .0205, bo: -.16, bf: -.3, load: .06, black: 1, shape: 1, asym: .2, bloom: .9, curl: .2, occ: .45 }); }
+  for (let i = 0; i < 20; i++) { const f = i / 19; add(long, { s: 1.99 - .97 * f, d: .006, ao: 80 + 11 * f + j(.8), af: 80 + 16 * f, ho0: .0005, ho1: .001 + .001 * f, hf0: .009 * smooth(0, .35, f), hf1: .007 + .004 * f, L: reach(1.99 - .97 * f, .006, 80 + 11 * f) + j(.004), w: .0205, bo: -.16, bf: -.3, load: .06, black: 1, shape: 1, asym: .2, bloom: .9, curl: .2, occ: .45 }); }
   for (let i = 0; i < 6; i++) { const f = i / 5; add(long, { s: .93 - .72 * f, d: .012, ao: 91 + 5 * f, af: 99 + 8 * f, ho0: .002, ho1: .004, hf0: .012 + .002 * f, hf1: .014 + .003 * f, L: reach(.93 - .72 * f, .012, 91) - .012 * f, w: .023, bo: -.18, bf: -.3, load: .03, black: 1, shape: .8, asym: .12, bloom: .5, curl: .25, occ: .5 }); }
   // black greater coverts, primary coverts and alula
-  for (let i = 0; i < 24; i++) { const f = i / 23; add(small, { s: 1.98 - 1.6 * f, d: .001, ao: 82 + 11 * f + j(1.5), af: 82 + 14 * f, ho0: .004, ho1: .0062, hf0: .013 + .002 * f, hf1: .0145 + .003 * f, L: .125 + .02 * f + j(.004), w: .0165, bo: -.16, bf: -.3, black: 1, shape: .6, asym: .1, bloom: 1, occ: .55 }); }
-  for (let i = 0; i < 11; i++) { const f = i / 10; add(small, { s: 2.03 + .9 * f, d: 0, ao: pa[i] + 3, af: 86, ho0: .003, ho1: .0045, hf0: .005, hf1: .006, L: .125 - .045 * f, w: .0125, bo: -.08, bf: -.2, load: .05, black: 1, shape: .5, asym: .2, bloom: .3, occ: .5 }); }
-  for (let i = 0; i < 3; i++) add(small, { s: 2.06 + .05 * i, d: -.004 + .003 * i, ao: 17 + 7 * i, af: 84, ho0: .002, ho1: .003, hf0: .006, hf1: .006, L: .115 - .024 * i, w: .0125, bo: -.05, bf: -.2, slot: 0, black: 1, shape: .8, asym: .3, occ: .3 });
+  for (let i = 0; i < 24; i++) { const f = i / 23; add(small, { s: 1.98 - 1.6 * f, d: .001, ao: 82 + 11 * f + j(1.5), af: 82 + 14 * f, ho0: .004, ho1: .0062, hf0: .003 + .012 * smooth(0, .3, f), hf1: .0145 + .003 * f, L: .125 + .02 * f + j(.004), w: .0165, bo: -.16, bf: -.3, black: 1, shape: .6, asym: .1, bloom: 1, occ: .55 }); }
+  for (let i = 0; i < 11; i++) { const f = i / 10; add(small, { s: 2.03 + .9 * f, d: 0, ao: pa[i] + 3, af: 86, ho0: .003, ho1: .0045, hf0: -.003, hf1: .005, L: .125 - .045 * f, w: .0125, bo: -.08, bf: -.2, load: .05, black: 1, shape: .5, asym: .2, bloom: .3, occ: .5 }); }
+  for (let i = 0; i < 3; i++) add(small, { s: 2.06 + .05 * i, d: -.004 + .003 * i, ao: 17 + 7 * i, af: 84, ho0: .002, ho1: .003, hf0: -.004, hf1: .004, L: .115 - .024 * i, w: .0125, bo: -.05, bf: -.2, slot: 0, black: 1, shape: .8, asym: .3, occ: .3 });
   // white median and lesser coverts: rows from the bone (k = 1) to the leading edge (k = 0)
   const rows = [[1, 26, .085, .0145, .007, .0095, .016, .0185], [.72, 27, .066, .0132, .0105, .0135, .017, .020], [.45, 28, .056, .0122, .0125, .016, .017, .0205], [.2, 29, .048, .0115, .0115, .0165, .0165, .020], [.0, 30, .040, .0110, .004, .0145, .014, .019]];
   rows.forEach(([k, n, L, w, a, b, c, d], r) => { for (let i = 0; i < n; i++) { const f = (i + (r & 1) * .5) / n, thin = 1 - .45 * f; add(small, { s: .08 + 1.96 * f, k: 1 - k, d: k < .1 ? .005 + j(.001) : -.004 + j(.007), ao: (k < .1 ? 84 : 97) - 13 * f + j(5), af: 88 - 5 * f + j(4), ho0: a * thin, ho1: b * thin + j(.0006), hf0: c, hf1: d + j(.0008), L: L * (1 + j(.09)), w: w * (1 + j(.08)), bo: -.22, bf: -.35, shape: .15, occ: k < .3 ? .2 : .62 }); } });
@@ -136,7 +137,7 @@ function featherMaterial() {
         normal=normalize(ay+bd*(cos(bc*6.2832/.0013)*.22*lodFine+dm*1.7*mix(1.,.2,blk))+ax*sx*rach*.55*faceDirection);`)
       .replace('#include <lights_physical_fragment>', /* glsl */`#include <lights_physical_fragment>
         float nv=saturate(dot(normal,normalize(vViewPosition)));     // purple-green gloss on the black vanes
-        vec3 gloss=mix(vec3(.038,.025,.045),vec3(.021,.034,.029),smoothstep(.35,.8,nv+.35*(big-.5)));
+        vec3 gloss=mix(vec3(.038,.025,.045),vec3(.024,.033,.031),smoothstep(.35,.8,nv+.35*(big-.5)));
         material.specularColor=mix(material.specularColor,gloss,blk); material.specularColorBlended=mix(material.specularColorBlended,gloss,blk);`)
       .replace('#include <lights_fragment_end>', GLOW('.30*(1.-blk)*occ'));
   };
@@ -161,7 +162,7 @@ function skinMaterial() {
         vec2 e=H.zy-vec2(${EYE[2]},${EYE[1]}); float wob=(fr-.5)*.0022*lod;
         e.x+=e.y*.12; float lore=max(e.x,0.);                          // black skin round the eye, drawn out towards the bill
         float eye=length(vec2(e.x<0.?e.x*.92:e.x*.42,(e.y+lore*.16)*(1.+lore*42.)))+wob;
-        float skin=(1.-smoothstep(.0082,.0092,eye))*step(.008,H.x);
+        float skin=(1.-smoothstep(.0076,.0086,eye))*step(.008,H.x);
         float chin=smoothstep(.0785,.081,H.z+wob)*smoothstep(-.006,-.0085,H.y+wob);   // black gular skin
         float base=smoothstep(.0895,.0905,H.z+wob*.6);
         skin=max(skin,max(chin,base));
@@ -193,7 +194,7 @@ function hardMaterial() {
           float edge=max(abs(q.x)+abs(q.y)*.6,abs(q.y)*1.5), crack=smoothstep(.30,.46,edge), id=h1(c.y*7.3+mod(c.x,11.)*3.1), dust=smoothstep(.45,.85,n3(vL*vec3(160.,70.,160.)));
           diffuseColor.rgb=mix(vec3(.50,.050,.028),vec3(.60,.095,.050),mix(.5,id,.5))*(1.-.38*crack*lod);
           diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.66,.50,.44),.30*dust); rough=.55; hgt=-crack*.00022*lod; }
-        else if(kind<2.5){ float r=vK.z; diffuseColor.rgb=mix(vec3(.003),mix(vec3(.050,.022,.010),vec3(.018,.008,.004),smoothstep(.0036,.0052,r)),smoothstep(.0026,.0030,r)); rough=.06; }
+        else if(kind<2.5){ float r=vK.z; diffuseColor.rgb=mix(vec3(.003),mix(vec3(.085,.036,.015),vec3(.024,.010,.005),smoothstep(.0036,.0052,r)),smoothstep(.0026,.0030,r)); rough=.06; }
         else if(kind<3.5){ float g=n3(vec3(vL.xz*700.,vL.y*70.)); diffuseColor.rgb=vec3(.84,.82,.78)*(.78+.3*g); rough=.9; hgt=g*.0008*lod; }
         else { diffuseColor.rgb=vec3(.045,.028,.022); rough=.4; }`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=rough;')
@@ -202,7 +203,7 @@ function hardMaterial() {
           if(abs(det)>1e-14) normal=normalize(abs(det)*normal-sign(det)*(hx*r1+hy*r2)); }`)
       .replace('#include <lights_fragment_end>', /* glsl */`#include <lights_fragment_end>
         if(kind>1.5&&kind<2.5){ vec3 R=reflect(-normalize(vViewPosition),normal);   // a hint of sky in the eye when there is no environment map
-          reflectedLight.indirectSpecular+=ambientLightColor*.0+vec3(.10,.13,.17)*smoothstep(.35,.75,(vec4(R,0.)*viewMatrix).y); }`);
+          reflectedLight.indirectSpecular+=vec3(.10,.13,.17)*smoothstep(.35,.75,(vec4(R,0.)*viewMatrix).y); }`);
   };
   return m;
 }
@@ -261,7 +262,7 @@ function hardGeometry() {
   const h = new Hard(), [bf, by] = BILL;
   const bill = (up, bone) => {
     const rings = []; for (let i = 0; i <= 16; i++) {
-      const t = i / 16, f = t * BILL_L * (up ? 1 : .985), taper = pow(1 - t, .82) * .93 + .07 * (1 - t * t), hw = (.0118 * taper + .0003) * (t === 1 ? .1 : 1), hu = (up ? .0142 : .0138) * (up ? taper : pow(1 - t, .95)) + .0004;
+      const t = i / 16, f = t * BILL_L * (up ? 1 : .985), taper = pow(1 - t, .82) * .93 + .07 * (1 - t * t), hw = (.0106 * taper + .0003) * (t === 1 ? .1 : 1), hu = (up ? .0142 : .0138) * (up ? taper : pow(1 - t, .95)) + .0004;
       rings.push({ c: [0, by + (up ? .0002 : -.0004) + (up ? 0 : .0006 * t), -bf - f + (i ? 0 : .006)], a: [hw, 0, 0], b: [0, hu, 0], along: f, w: [bone] });
     }
     // half section: rounded ridge outside, flat cutting edge inside
@@ -271,7 +272,7 @@ function hardGeometry() {
   for (const s of [-1, 1]) {                                                 // eyeball and lid
     const R = .0063, rings = []; for (let i = 0; i <= 7; i++) { const a = i / 7 * PI * .56, r = max(sin(a) * R, 1e-5); rings.push({ c: [s * (EYE[0] - .0042 + cos(a) * R), EYE[1], -EYE[2]], a: [0, 0, r * s], b: [0, r, 0], along: r, w: [0] }); }
     h.tube(rings.reverse(), 14, 2, t => [-sin(t), cos(t)]);
-    const lid = []; for (let i = 0; i <= 5; i++) { const a = i / 5 * PI, r = .0060 - cos(a) * .0008; lid.push({ c: [s * (EYE[0] + .0004 + sin(a) * .0006 - (i % 5 ? .0004 : .003)), EYE[1], -EYE[2]], a: [0, 0, r * s * 1.08], b: [0, r * .94, 0], along: 0, w: [0] }); }
+    const lid = []; for (let i = 0; i <= 5; i++) { const a = i / 5 * PI, r = .0060 - cos(a) * .0008; lid.push({ c: [s * (EYE[0] + .0004 + sin(a) * .0006 - (i % 5 ? .0004 : .003)), EYE[1], -EYE[2]], a: [0, 0, r * s * 1.08], b: [-s * r * .22, r * .94, 0], along: 0, w: [0] }); }
     h.tube(lid, 14, 4, t => [-sin(t), cos(t)]);
   }
   for (let l = 0; l < 2; l++) {
@@ -293,9 +294,11 @@ function hardGeometry() {
 
 /* ---------------------------------------------------------------- the bird */
 const SEG = 28, N_NECK = 20, N_HEAD = 16, NU = 32, DU = 1.15 / (NU - 1);
-const S = { stand: 0, fold: 1, flap: 2, bank: 3, pitch: 4, brake: 5, walk: 6, yaw: 7, nod: 8, clat: 9, leg: 10 }, EASE = [.32, .34, .28, .22, .25, .30, .30, .20, .20, .26, .30];
+const S = { stand: 0, fold: 1, flap: 2, bank: 3, pitch: 4, brake: 5, walk: 6, yaw: 7, nod: 8, clat: 9, leg: 10 }, EASE = [.32, .42, .28, .22, .25, .30, .30, .20, .20, .26, .30];
 let oX = 0, oY = 0, oZ = 0, qX = 0, qY = 0, qZ = 0;       // results of the wing maps: point and normal
 
+// pose.bank and pose.pitch only shape the wings, tail and neck: rolling and pitching the whole bird along its path is the caller's job.
+// Braking and standing do tilt the body inside the group. When walking, move the group at walk * walkSpeed.
 export class Stork {
   constructor() {
     this.group = new THREE.Group(); this.group.name = 'stork'; this.footOffset = FOOT_OFFSET; this.walkSpeed = WALK_SPEED;
@@ -395,7 +398,7 @@ export class Stork {
 
   #poseNeck() {
     const v = this.val, st = v[S.stand], cl = v[S.clat], t = this.time, K = this.neckKnots, step = v[S.walk] * sin(this.stride * TAU * 2 + .6), idle = st * (1 - cl);
-    for (let i = 0; i < 8; i++) K[i] = D * lerp(lerp(A_FLY[i] - 5 * v[S.brake] + this.pitchA / D * [.95, .7, .4, .15, 0, 0, 0, 0][i], A_STAND[i] - step * [0, 6, 10, 6, 0, -6, -6, 0][i] + 1.5 * sin(t * 1.1 + i * .3), st), A_CLAT[i] + 2.5 * sin(t * 5 + i * .4), cl) + v[S.nod] * .35 * smooth(2, 7, i) - this.pitchA;
+    for (let i = 0; i < 8; i++) K[i] = D * lerp(lerp(A_FLY[i] - 5 * v[S.brake] + this.pitchA / D * FOLLOW[i], A_STAND[i] - step * NOD[i] + 1.5 * sin(t * 1.1 + i * .3), st), A_CLAT[i] + 2.5 * sin(t * 5 + i * .4), cl) + v[S.nod] * .35 * smooth(2, 7, i) - this.pitchA;
     const yaw = v[S.yaw] + idle * .10 * sin(t * .47) * sin(t * .23 + 1) + (1 - st) * .02 * sin(t * .9), len = lerp(NECK_FLY, NECK_UP, st * (1 - .15 * cl)), G = this.ring;
     const head = D * lerp(lerp(-1, -7 + step * 2, st), 203 + 3 * sin(t * 5.2), cl) + v[S.nod] * .8 - this.pitchA;
     let x = NB[0], y = NB[1], z = NB[2], last = 0;
@@ -421,8 +424,11 @@ export class Stork {
   #poseHead() {
     // head and jaw bones, from body space to the group
     const G = this.ring, g = N_NECK * 12, c = cos(this.pitchA), s = sin(this.pitchA), e = this.bones[0].matrix.elements, v = this.val, f0 = this.ringAt[N_NECK];
-    const put = (o, x, y, z) => { e[o] = x; e[o + 1] = y * c - z * s; e[o + 2] = y * s + z * c; };
-    put(0, G[g + 3], G[g + 4], G[g + 5]); put(4, G[g + 6], G[g + 7], G[g + 8]); put(8, -G[g + 9], -G[g + 10], -G[g + 11]); put(12, G[g] - G[g + 9] * f0, G[g + 1] - G[g + 10] * f0, G[g + 2] - G[g + 11] * f0); e[13] += this.lift;
+    for (let k = 0; k < 4; k++) {                                        // right, up, backward, origin
+      const o = g + (k < 3 ? 3 + k * 3 : 0), m = k === 2 ? -1 : 1, b = k === 3 ? f0 : 0, x = G[o] * m - G[g + 9] * b, y = G[o + 1] * m - G[g + 10] * b, z = G[o + 2] * m - G[g + 11] * b;
+      e[k * 4] = x; e[k * 4 + 1] = y * c - z * s; e[k * 4 + 2] = y * s + z * c;
+    }
+    e[13] += this.lift;
     const gape = D * (.25 + v[S.clat] * 11 * (.5 - .5 * cos(this.rattle)) ** .7), cg = cos(gape), sg = sin(gape), j = this.bones[1].matrix.elements, py = -.006, pz = -.072;  // hinge behind the gape
     const ty = py - (py * cg - pz * -sg), tz = pz - (py * -sg + pz * cg);
     for (let i = 0; i < 3; i++) { j[i] = e[i]; j[4 + i] = e[4 + i] * cg - e[8 + i] * sg; j[8 + i] = e[4 + i] * sg + e[8 + i] * cg; j[12 + i] = e[12 + i] + e[4 + i] * ty + e[8 + i] * tz; }
@@ -456,8 +462,8 @@ export class Stork {
     const e1 = D * (fly * (3.5 + 1.0 * fix - 3 * bk + A * (7 + 38 * sb) + br * (30 + 6 * sin(t * 3.1))) + 10 * sin(F * PI)), e2 = e1 + D * fly * (-4 + A * (3 * down - 16 * up + 5 * lag) + br * 4), e3 = e2 + D * fly * (-1 + 1.2 * fix + A * (9 * down - 27 * up) - br * 10);
     const tw1 = D * fly * (3 + 2 * pi + A * (-5 * down + 9 * up) + 30 * br - 2 * bk), tw2 = D * fly * (1 + 1.2 * fix + 3 * pi - 6 * bk + A * (-13 * down + 14 * up) + 22 * br);
     // linkage in the plane
-    const q = L => D * lerp(OPEN[L], FOLD[L], p), a1 = q(0) + D * br * 3, a2 = q(1), a3 = q(2), L = this.link;
-    L[0] = L1 * cos(a1); L[1] = L1 * sin(a1) + .015 * p; L[2] = L[0] + L2 * cos(a2); L[3] = L[1] + L2 * sin(a2); L[4] = L[2] + L3 * cos(a3); L[5] = L[3] + L3 * sin(a3);
+    const a1 = D * (lerp(OPEN[0], FOLD[0], p) + br * 3), a2 = D * lerp(OPEN[1], FOLD[1], p), a3 = D * lerp(OPEN[2], FOLD[2], p), L = this.link;
+    L[0] = L1 * cos(a1); L[1] = L1 * sin(a1) + .032 * p; L[2] = L[0] + L2 * cos(a2); L[3] = L[1] + L2 * sin(a2); L[4] = L[2] + L3 * cos(a3); L[5] = L[3] + L3 * sin(a3);
     const T = this.sheet, uw = max(L[2], .1), nE = max(L[0], .04) / uw; let x = 0, y = 0;
     for (let i = 0; i < NU; i++) { const s = (i + .5) * DU / uw, e = lerp(lerp(e1, e2, smooth(nE - .22, nE + .22, s)), e3, smooth(.84, 1.2, s)), tw = lerp(tw1, tw2, smooth(.2, 1.3, s)), ce = cos(e), se = sin(e), o = i * 6; T[o] = x; T[o + 1] = y; T[o + 2] = ce; T[o + 3] = se; T[o + 4] = cos(tw); T[o + 5] = sin(tw); x += ce * DU; y += se * DU; }
     const load = fly * (1 + A * (1.5 * down - 1.5 * up) + br * .9), splay = fly * (br * 1 + A * .3 * down);
@@ -488,7 +494,7 @@ export class Stork {
       this.#root(s, 1, s > 2 ? -.008 : 0); const u0 = oX, v0 = oY; this.#root(s, 0, .022); const u1 = oX, v1 = oY;
       for (let j = 0; j < A.nc; j++) {
         const a = j / A.nc * TAU, c = .5 - .5 * cos(a), h = sin(a) * (sin(a) > 0 ? .0125 : .0075) * thin * (1.25 - .7 * c), cc = .5 + (c - .5) * end, u = lerp(u0, u1, cc), v = lerp(v0, v1, cc), o = base + (i * A.nc + j) * 3; let x = 0, y = 0, z = 0;
-        if (wrap < 1) { this.#open(u, v, h); x = oX; y = oY; z = oZ; } if (wrap > 0) { this.#folded(u, v, h * .4 + .005); x = lerp(x, oX, wrap); y = lerp(y, oY, wrap); z = lerp(z, oZ, wrap); }
+        if (wrap < 1) { this.#open(u, v, h); x = oX; y = oY; z = oZ; } if (wrap > 0) { this.#folded(u, v, h * .4 - .008); x = lerp(x, oX, wrap); y = lerp(y, oY, wrap); z = lerp(z, oZ, wrap); }
         P[o] = x * side; P[o + 1] = y; P[o + 2] = z;
       }
     }
