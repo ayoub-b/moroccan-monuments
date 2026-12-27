@@ -179,7 +179,7 @@ for nm, src, h, k, a in (('Bab El Had', 'b', 12, 0, 4), ('Bab Rouah', 'b', 13, 0
 
 o = next(o for o in I if o['class'] == 'city_wall' and len(o.get('line', [])) == 152); K = [p for p in o['line'] if -868 < p[0] < -839 and 1204 < p[1] < 1251]; print('Bab Oudaia', np.round(K).tolist())
 ku = sorted(K, key=lambda p: p[1]); out['oudaia'] = XZ([(-864.8, 1245.0), (-855.2, 1207.4), (-841.2, 1210.6), (-851.6, 1248.2)])      # the mapped bastion of the great gate
-out['chellah'] = dict(gate=D(-826.6, 1741.4), t=[round(float(q), 3) for q in (lambda d: d / np.linalg.norm(d))(np.array([-823. + 830, 1746 - 1737.]))], minaret=D(-637, 1846), small=D(-661, 1852), zawiya=XZ([(-672, -1866), (-633.5, -1844), (-619.5, -1868.5), (-658, -1890.5)]))
+out['chellah'] = dict(gate=D(-826.6, 1741.4), t=[round(float(q), 3) for q in (lambda d: d / np.linalg.norm(d))(np.array([-823. + 830, 1746 - 1737.]))], minaret=D(-583, 1834.5), small=D(-607, 1840.5), zawiya=XZ([(-618.5, -1852.5), (-579.5, -1832.5), (-566, -1861), (-604.5, -1881.5)]))   # corners from the 1 m satellite picture
 # ---- minarets: (name, where, side, height to the parapet, lantern height, colour).  Mapped point or outline when there is one, else the corner of the mapped mosque away from the qibla
 def corner(name=None, at=None, inset=3.2):
     o = min((o for o in B if (name and name in o.get('name', '')) or (at and Point(at).distance(Point(np.mean(o['ring'], 0))) < 12)), key=lambda o: 0 if name else Point(at).distance(Point(np.mean(o['ring'], 0))))
