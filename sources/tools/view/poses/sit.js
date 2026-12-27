@@ -1,0 +1,2 @@
+// seated from four sides, then walking
+(() => { const st = (t, dt, S, G, cat) => { cat.wash.next = 9; return { sit: 1 }; }; return [ { cols: 4, h: 420, n: 4, dt: .01, from: 4, cams: ['ss','front34','rear34','sl'], dist: .75, step: st }, { cols: 4, h: 420, n: 4, dt: .15, from: 8, cam: 'side', step: (t, dt, S, G, cat) => { cat.mood.goal = 0; cat.mood.next = 9; G.position.z -= .8 * dt; return { speed: .8 }; } }]; })()

@@ -1,0 +1,19 @@
+# Tools
+
+The first line of each file says what it does and how to run it. Pictures go to `shots/`, which git ignores.
+
+- `WORK=folder` changes where output goes. `REPO=folder` looks at another copy of the site.
+- `.mjs` files need `npm install` and Playwright (`npm install --no-save playwright && npx playwright install chromium`).
+- `.py` files need `pip install -r tools/requirements.txt`.
+
+| Folder | For |
+|---|---|
+| `photos/` | Find photographs on Wikimedia Commons, save them, list author and licence. Contact sheets and side-by-side crops. `rect.py` turns a photograph of the tower into a straight view with a grid in metres. |
+| `map/` | Look at the maps, heights and satellite picture round the site. `satellogic.py` downloads the satellite picture. |
+| `ornament/` | Draw the carved panels, count their triangles. |
+| `view/` | Pictures of the site: several views (`six.sh`), the reviewers' views (`r4set.sh`), menus (`uis.mjs`), title (`title.mjs`), film strips of the animals (`film.mjs`, `catfilm.mjs`, `strip.mjs`), the built and the published site (`dist.mjs`, `live.mjs`). |
+| `check/` | Tests: where the cat can walk (`flood.js`, `roam.js`), paws and shoes that slide, landings, people walking through things, pinch zoom, triangles, sound. |
+
+Some scripts in `map/` were first looks, made before the exact position of the tower was known. They are up to a metre off. `tools/frame.py` has the final numbers.
+
+Wikimedia Commons limits how often you may ask. The scripts wait, and stop when refused. Leave it for an hour, then run them again.

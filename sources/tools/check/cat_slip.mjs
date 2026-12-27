@@ -1,0 +1,9 @@
+// How far does a planted paw slide, and does any joint jump? node cat_slip.mjs
+import { src } from '../lib.mjs'; const { Cat } = await src('src/cat.js'); import * as THREE from 'three';
+const c=new Cat({shells:4}), g=c.group, dt=1/60;
+function run(name,n,f,after=false){ const last=[null,null,null,null]; let mx=0,sum=0,cnt=0,over=0,pop=0,pl=null; const wp=new THREE.Vector3();
+ for(let i=0;i<n;i++){ const p=f(i); const mv=()=>{ g.rotation.y+=(p.turn||0)*1.5*dt; g.position.x-=Math.sin(g.rotation.y)*(p.speed||0)*dt; g.position.z-=Math.cos(g.rotation.y)*(p.speed||0)*dt;}; if(!after)mv(); c.update(dt,p); if(after)mv(); g.updateMatrixWorld();
+  c.legs.forEach((l,k)=>{ const b=c.bones[l.id[3]]; over=Math.max(over,Math.hypot(b.position.x-l.pos.x,b.position.y-l.pos.y-.012,b.position.z-l.pos.z)); wp.copy(b.position).applyMatrix4(g.matrixWorld); if(l.u<0&&last[k]&&last[k].u){const d=last[k].p.distanceTo(wp); mx=Math.max(mx,d);sum+=d;cnt++;} last[k]={p:wp.clone(),u:l.u<0}; });
+  const loc=c.legs.map(l=>c.bones[l.id[3]].position.clone()); if(pl) loc.forEach((v,k)=>pop=Math.max(pop,v.distanceTo(pl[k])-(p.speed||0)*dt)); pl=loc; }
+ console.log(name.padEnd(22),'planted slip/frame max',(mx*1000).toFixed(2),'mm mean',(sum/cnt*1000).toFixed(3),'mm; IK miss',(over*1000).toFixed(1),'mm; local step max',(pop*1000).toFixed(1),'mm'); }
+run('walk in',90,()=>({speed:.7})); run('walk',600,()=>({speed:.7})); run('walk move-after',600,()=>({speed:.7}),true); run('walk+turn',600,()=>({speed:.7,turn:.8})); run('trot in',90,()=>({speed:1.8})); run('trot',600,()=>({speed:1.8})); run('gallop in',90,()=>({speed:4.5})); run('gallop',600,()=>({speed:4.5})); run('gallop-turn',600,()=>({speed:4.5,turn:.4})); run('vary',900,i=>({speed:2.4+2.2*Math.sin(i*.02)})); run('stop',120,()=>({speed:0})); run('spin',300,()=>({speed:0,turn:1})); run('startstop',600,i=>({speed:i%120<60?.7:0})); run('slope walk',600,()=>({speed:.7,slope:.3}));

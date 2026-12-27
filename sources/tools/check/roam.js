@@ -1,0 +1,3 @@
+// Runs the cat out through each gate and prints where it gets to. node ev.mjs '?shot&q=low&only=site,royal,tower,city' @roam.js
+(() => { const w=window.__world,P=w.player,I=w.input,c=P.c,o=[]; P.become('cat');P.cut=1; const go=(x,y,z,yaw,t,n)=>{c.p.set(x,y,z);c.yaw=P.camYaw=yaw;c.v=c.vy=0;c.ground=true;I.k.clear();I.k.add('KeyW');I.k.add('ShiftLeft');let s=[];for(let i=0;i<t*60;i++){P.update(1/60);if(i%120===119)s.push([c.p.x,c.p.y,c.p.z].map(v=>v.toFixed(1)).join(','));}o.push(n+': '+s.join(' | '));};
+go(-60,0,76.6,Math.PI/2,14,'west gate'); go(-60,0,45.1,Math.PI/2,14,'northwest gate'); go(66,0,74.8,-Math.PI/2,20,'east gate'); go(0,0,-4,0,10,'north edge'); o.push('walls near: '+w.solid.near(-150,60).length); return o.join('\n');})()

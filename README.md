@@ -15,7 +15,7 @@ Non-commercial. Not affiliated with any institution.
 | | Stork | Cat |
 |---|---|---|
 | W A S D or arrows | steer | walk |
-| Space | hold to flap and climb, press to take off | jump |
+| Space | hold to flap and climb, press to take off | jump, or climb a pillar when facing it |
 | Shift | slow down | run |
 | E | land where the ring is | |
 | C | clatter the bill | meow |
@@ -24,6 +24,7 @@ Non-commercial. Not affiliated with any institution.
 | 1 to 6 | time of day, dawn to night | same |
 | P | list of places, with a guide arrow | same |
 | M | sound on or off | same |
+| V | visitors on or off | same |
 | H | show or hide the keys | same |
 
 Drag to look round, scroll to move the camera closer. On a phone, the left half of the screen steers. Add `?fps` to the address to see the frame rate and what the machine is drawing, `?q=low` for the light version.
@@ -31,6 +32,7 @@ Drag to look round, scroll to move the camera closer. On a phone, the left half 
 ## How it is made
 
 - `tools/` turns open map and terrain data, and drawings of the carved faces, into the files in `public/data/`.
+- `sources/` keeps the original map and satellite files, the reference photographs with their licences, and the commands that rebuild `public/data/`. Start at [sources/README.md](sources/README.md).
 - `src/core/` is the engine: sky, light, haze, materials, collision and the final image.
 - `src/site/` builds the tower, pillars, court, walls, mausoleum, mosque, river, quay and traffic, bridges, kasbah, city walls, city, plants, birds and people.
 - `src/stork.js` and `src/cat.js` are the animals; `src/player.js` flies, walks and films them.

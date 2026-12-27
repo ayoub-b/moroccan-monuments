@@ -1,0 +1,12 @@
+# Python 3.13. pip install -r tools/requirements.txt
+# everything in tools/ and sources/tools/
+numpy==2.5.3
+scipy==1.18.1
+shapely==2.2.0
+pillow==13.0.0
+# maps: fetch_overture.py needs pyarrow, fetch_rasters.py needs rasterio and pyproj
+pyarrow==27.0.0
+rasterio==1.5.2
+pyproj==3.8.0
+# preview drawings only
+matplotlib==3.11.2

@@ -1,0 +1,4 @@
+// climbing, rising from a seat, walking
+[ { cols: 6, h: 300, n: 6, dt: .3, from: 1.4, cams: ['cside', 'cback', 'cside', 'cback', 'cside', 'cback'], dist: .75, col: 1, step: (t, dt, S, G, cat) => { const sp = t < 1.6 ? 1.1 : t < 2.4 ? 0 : -.8; G.position.set(0, Math.max(0, G.position.y + sp * dt), 0); return { climb: 1, climbSpeed: sp, radius: .7, speed: 0 }; }, log: (c, S, t) => [t.toFixed(1), c.legs.map(l => +l.pos.y.toFixed(2)).join()] },
+  { cols: 6, h: 300, n: 6, dt: .1, from: 4.95, cam: 'side', step: (t, dt, S, G, cat) => { if (Math.abs(t - 2) < .02) cat.wash.next = .1; return t > 5 ? { sit: 1, rise: 1 } : { sit: 1 }; } },
+  { cols: 6, h: 300, n: 6, dt: .16, from: 8, cam: 'side', step: (t, dt, S, G, cat) => { cat.mood.next = 9; cat.mood.goal = 0; G.position.z -= .9 * dt; return { speed: .9 }; } } ]
