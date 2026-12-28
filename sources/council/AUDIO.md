@@ -66,7 +66,7 @@ Wings of other birds are a quarter as loud as in V1 (`near()`, `claps()`): the u
 | `src/site/turf.js`, `land.js`, `ground_*.webp` | Round 13: one grass for all four places, and the picture of what is green is corrected. `land.green` keeps its name; what one treads on now changes from stone to grass where the lawn is drawn |
 | `src/site/folk.js`, `quay.js`, `districts.js` | Round 13: `folk.skip` keeps strollers of the tower out of an open district; new strollers and groups on the river path (x 60 to 480, z -330 to -110). Existing walkers and their steps are unchanged |
 | `src/site/quay.js`, `plants.js` | Round 13: the faces of the boulders are flatter, their planes and `solid.stones` are as before. Shrubs in the park are solid for the cat |
-| `src/player.js` | Round 13: the guided flight takes another way after the first ten seconds, over the park instead of over the river |
+| `src/player.js` | Round 13: the guided flight takes another way after the first ten seconds, round the tower instead of over the river. Arrivals: the cat first, then the look rises |
 | `src/site/rouah_life.js`, `rouah.js` | Round 13: at night the pigeons sleep on the ledges and the sparrows are gone. They still make no sound of their own |
 | `src/site/chellah*.js` | Round 13: one more `storks` point (a bird that sits on its nest). The other points are unchanged |
 | `src/site/kasbah_*.js` | Round 13: the sights gate, rooms, mosque and café were moved or turned; ids and sound points are unchanged. A landing at the foot of the gate stairs, rock north of the battery |

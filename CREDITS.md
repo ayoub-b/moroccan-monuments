@@ -31,7 +31,7 @@
 | Kasbah: mosque of 1150, restored in the 18th century, minaret joined to it in 1940; signal platform; sqala and Tower of the Corsairs; palace of Moulay Ismail; garden of 1915 to 1918 | Wikipedia, "Kasbah of the Udayas", and the works it cites |
 | Bab Oudaia, 1195 to 1199; three rooms and a passage that turns | Wikipedia, "Bab Oudaya", and the works it cites |
 | Chellah: gate finished in July 1339; Abu al-Hasan, died in 1351; school and minaret; eels and the women who fed them | Wikipedia, "Chellah" (English), and the works it cites |
-| Bab Rouah: plan, four rooms, a passage that turns four times at a right angle | Small plan printed by J. de La Nézière in 1921; Wikipedia, "Bab er-Rouah" |
+| Bab Rouah: plan, four rooms, a passage that turns four times at a right angle, the dome of sixteen ribs, one room open to the sky | Small plan printed by J. de La Nézière in 1921; Wikipedia, "Bab er-Rouah" |
 | Bent passages in gates were meant to slow an attack | How such gates work in general; not a finding about Bab Rouah in particular |
 | Positions of the ruins of Sala: forum, Capitol, arch, shops | Plans of the ruins on Wikimedia Commons, linked from the same article |
 | The mosque built with the mausoleum, on the qibla side of the old one | Wikipedia, "Mausoleum of Mohammed V", for the complex built together; the position is read from the map and Caillé's plan |
