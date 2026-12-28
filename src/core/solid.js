@@ -1,9 +1,9 @@
-import { COURT, surface, floorAt, stands, pools } from '../site/court.js'; import { EW, SEATS } from '../site/esplanade.js';
+import { COURT, surface, floorAt, stands, pools } from '../site/court.js'; import { EW, SEATS } from '../site/esplanade.js'; import { Boulders } from './boulders.js';
 // What can be stood on and what stops you. Flat tops are {x0,x1,z0,z1,y} or circles {x,z,r,y}; everything is solid from its top down to y0.
-const TY = 3.4, SEA = -32;
+const TY = 3.4, SEA = -32, DEEP = .22;
 export class Solid {
   constructor(site, land, tomb) {
-    this.land = land; this.cell = 4; this.map = new Map(); this.rect = []; this.perches = []; this.pools = [...pools]; this.roofs = null;
+    this.land = land; this.cell = 4; this.map = new Map(); this.rect = []; this.perches = []; this.pools = [...pools]; this.roofs = null; this.stones = new Boulders();
     const R = (x0, x1, z0, z1, y, y0 = -50, o = {}) => this.put({ x0, x1, z0, z1, y, y0, ...o }), C = COURT;
     R(-8, 8, -8, 8, 43.9); R(-2.7, 2.7, -2.7, 2.7, 44.35, 40); R(-11.4, -8, -2.6, 0, 3.2); R(-9.6, -8, -2.6, 0, 6.2);
     for (const [u, v, r, h, cap] of site.pillars) { this.put({ x: u, z: -v, r: r * (cap ? 1.24 : 1), y: h, y0: -1, pillar: true, shaft: r }); if (h > 1.4) this.perches.push([u, h, -v, 'pillar']); }
@@ -43,7 +43,7 @@ export class Solid {
     return () => { this.lent = this.last = null; for (const o of came) this.pull(o); for (const o of gone) this.put(o); this.perches = per; this.pools = pools; for (const [k, v] of kept) R.h[k] = v; };
   }
   near(x, z) { return this.map.get(this.key(Math.floor(x / this.cell) + 3072, Math.floor(z / this.cell) + 3072)) || NONE; }
-  base(x, z) { const C = COURT; if (x > -70.2 && x < 76 && z > -7.6 && z < 222) { if (x > C.x0 && x < C.x1 && z > C.z0 && z < C.zb) return floorAt(x, z); if (z > 172 && z < 190) for (const p of this.pools) if (p.bed && (x - p.x) ** 2 + (z - p.z) ** 2 < p.r * p.r) return p.y - .09; return 0; } return this.land.heightAt(x, z); }
+  base(x, z) { const C = COURT; if (x > -70.2 && x < 76 && z > -7.6 && z < 222) { if (x > C.x0 && x < C.x1 && z > C.z0 && z < C.zb) return floorAt(x, z); if (z > 172 && z < 190) for (const p of this.pools) if (p.bed && (x - p.x) ** 2 + (z - p.z) ** 2 < p.r * p.r) return p.y - .09; return 0; } const y = this.land.heightAt(x, z), k = this.land.crust; return k && x < -560 && !this.cut?.(x, z) ? Math.max(y, k(x, z)) : y; }   // crust: rock drawn over the ground; cut: where a place has brought its own ground
   court(x, z) { const C = COURT; return x > C.x0 && x < C.x1 && z > C.z0 && z < C.zb; }
   water(x, z) { return this.court(x, z) && surface(x, z) !== null; }
   // level of the water at a point, seen from height y: bowls and basins, the court, the river; null where it is dry or something stands in it
@@ -56,9 +56,13 @@ export class Solid {
   }
   isWall(x, z, y) { return this.near(x, z).some((o) => o.wall && o.y === y && x > o.x0 && x < o.x1 && z > o.z0 && z < o.z1); }
   // highest thing under a point that is not above maxY
-  top(x, z, maxY) { let h = this.base(x, z); for (const o of this.near(x, z)) if (o.y <= maxY && o.y > h && (o.r ? (x - o.x) ** 2 + (z - o.z) ** 2 < o.r * o.r : x > o.x0 && x < o.x1 && z > o.z0 && z < o.z1 && (!o.ring || edge(o.ring, x, z)[0] < 0))) h = o.y; return h; }
+  top(x, z, maxY) { let h = this.base(x, z); for (const o of this.near(x, z)) if (o.y <= maxY && o.y > h && (o.r ? (x - o.x) ** 2 + (z - o.z) ** 2 < o.r * o.r : x > o.x0 && x < o.x1 && z > o.z0 && z < o.z1 && (!o.ring || edge(o.ring, x, z)[0] < 0))) h = o.y; return Math.max(h, this.stones.top(x, z, maxY)); }
+  // the surface of water too deep to stand in, at or under a point; -99 where there is none. Storks wade up to DEEP
+  deep(x, z, y) { const g = this.top(x, z, y); let W = this.base(x, z) < SEA ? SEA : -99; if (this.court(x, z)) W = Math.max(W, surface(x, z) ?? -99); for (const p of this.pools) if (p.y < y + .5 && p.y > W && (p.ring ? x > p.x0 && x < p.x1 && z > p.z0 && z < p.z1 && edge(p.ring, x, z)[0] < 0 : (x - p.x) ** 2 + (z - p.z) ** 2 < p.r * p.r)) W = p.y; return W - g > DEEP ? W : -99; }
+  // inside() for whoever moves or looks: the boulders of the shore count too. Sound goes round them, so inside() itself leaves them out
+  stuck(x, y, z, r = 0) { return this.inside(x, y, z, r) || this.stones.inside(x, y, z, r); }
   // push a disc of radius r (feet y, height h) out of whatever is too tall to step on
-  slide(p, r, step, h) { let hit = false; for (let k = 0; k < 2; k++) for (const o of this.near(p.x, p.z)) { if (o.y <= p.y + step || o.y0 > p.y + h) continue; if (o.r) { const dx = p.x - o.x, dz = p.z - o.z, d = Math.hypot(dx, dz), m = o.r + r; if (d < m) { p.x = o.x + dx / (d || 1) * m; p.z = o.z + dz / (d || 1) * m; hit = true; } } else if (o.ring) { const [d, nx, nz] = edge(o.ring, p.x, p.z); if (d < r) { p.x += nx * (r - d); p.z += nz * (r - d); hit = true; } } else { const cx = Math.max(o.x0, Math.min(o.x1, p.x)), cz = Math.max(o.z0, Math.min(o.z1, p.z)), dx = p.x - cx, dz = p.z - cz, d2 = dx * dx + dz * dz; if (d2 >= r * r) continue; if (d2 > 1e-9) { const d = Math.sqrt(d2); p.x = cx + dx / d * r; p.z = cz + dz / d * r; } else { const a = [p.x - o.x0, o.x1 - p.x, p.z - o.z0, o.z1 - p.z], m = a.indexOf(Math.min(...a)); if (m === 0) p.x = o.x0 - r; else if (m === 1) p.x = o.x1 + r; else if (m === 2) p.z = o.z0 - r; else p.z = o.z1 + r; } hit = true; } } return hit; }
+  slide(p, r, step, h) { let hit = false; for (let k = 0; k < 2; k++) { if (this.stones.slide(p, r, p.y + step, p.y + h, edge)) hit = true; for (const o of this.near(p.x, p.z)) { if (o.y <= p.y + step || o.y0 > p.y + h) continue; if (o.r) { const dx = p.x - o.x, dz = p.z - o.z, d = Math.hypot(dx, dz), m = o.r + r; if (d < m) { p.x = o.x + dx / (d || 1) * m; p.z = o.z + dz / (d || 1) * m; hit = true; } } else if (o.ring) { const [d, nx, nz] = edge(o.ring, p.x, p.z); if (d < r) { p.x += nx * (r - d); p.z += nz * (r - d); hit = true; } } else { const cx = Math.max(o.x0, Math.min(o.x1, p.x)), cz = Math.max(o.z0, Math.min(o.z1, p.z)), dx = p.x - cx, dz = p.z - cz, d2 = dx * dx + dz * dz; if (d2 >= r * r) continue; if (d2 > 1e-9) { const d = Math.sqrt(d2); p.x = cx + dx / d * r; p.z = cz + dz / d * r; } else { const a = [p.x - o.x0, o.x1 - p.x, p.z - o.z0, o.z1 - p.z], m = a.indexOf(Math.min(...a)); if (m === 0) p.x = o.x0 - r; else if (m === 1) p.x = o.x1 + r; else if (m === 2) p.z = o.z0 - r; else p.z = o.z1 + r; } hit = true; } } } return hit; }
   inside(x, y, z, r = 0) { if (y < this.base(x, z) + r) return true; const H = this.hall; if (H && r >= .5 && y > H.y0 - 1 && y < H.y1 + 2 && x > H.x0 - .5 && x < H.x1 + .5 && z > H.z0 - 1.6 && z < H.z1 + 1.6) return true;   // the stork does not go into the mausoleum
     for (const o of this.near(x, z)) if (y - r < o.y && y + r > o.y0 && !o.rail && (o.r ? (x - o.x) ** 2 + (z - o.z) ** 2 < (o.r + r) ** 2 : x > o.x0 - r && x < o.x1 + r && z > o.z0 - r && z < o.z1 + r && (!o.ring || edge(o.ring, x, z)[0] < r))) return true; return y < this.roof(x, z) + r; }
   roof(x, z) { const R = this.roofs; if (!R) return -99; const i = Math.floor((x + R.half) / R.cell), j = Math.floor((z + R.half) / R.cell); return i < 0 || j < 0 || i >= R.n || j >= R.n ? -99 : R.h[j * R.n + i]; }

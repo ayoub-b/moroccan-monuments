@@ -24,5 +24,6 @@ export function settle(C) {
   on2('water', 4, .10, 'garden channel', [[-780.1, -1076.6]], .3); on2('sea', 60, .45, 'ocean shore', [[-1000, -1547, -32], [-892, -1657, -32], [-781, -1585, -32], [-690, -1557, -32], [-650, -1557, -32]], 0, { shore: 'ocean' }); on2('sea', 25, .22, 'river bank', [[-606, -1433, -32], [-583, -1390, -32], [-594, -1340, -32], [-643, -1240, -32], [-676, -1190, -32], [-709, -1097, -32]], 0, { shore: 'river' });
   on2('birds', 14, .2, 'garden trees', [[-790, -1085], [-771, -1068], [-786, -1050]], 4); on2('birds', 8, .15, 'platform tree', [[-646, -1361]], 3.5); on2('voices', 8, .12, 'cafe terrace', [[-720, -1092.5]], 1, { cafe: true, tables: C.cafe?.spots.map(([x,z]) => ({x,y:C.cafe.Y+.78,z})) }); on2('voices', 12, .10, 'square before the gate', [[-843, -1152]], 1.4); on2('voices', 10, .08, 'first square', [[-826, -1235]], 1.4); on2('voices', 14, .08, 'platform', [[-655, -1360]], 1.4);
   on2('traffic', 22, .3, 'road by the gate', [[-914, -1217], [-897, -1170], [-875, -1118]].map(([x, z]) => [x, z, C.H(x, z)]), .6);
+  g.ground = (x, z) => ['stone', 'stone', 'grass', 'earth', 'stone', 'earth', 'stone', 'stone', 'stone', 'stone', 'stone', 'grass'][F.kind(x, z)] || 'stone';
   g.green = (x, z) => { const k = F.kind(x, z); return k === 2 ? 1 : k === 5 ? .5 : 0; };
 }

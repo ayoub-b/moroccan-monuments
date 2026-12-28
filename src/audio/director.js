@@ -94,7 +94,7 @@ export class Director {
       this.mode = P.mode;
       if (P.mode !== 'cat') this.replyAt = this.caller = null;
       this.flight = P.s.state;
-      for (const id of P.mode === 'cat' ? ['meow','stone','call','claw','lap'] : ['wing','feather','flock'])
+      for (const id of P.mode === 'cat' ? ['meow','grass','call','claw','lap'] : ['wing','feather','flock'])
         m.library.load(id);
       m.library.load('tile');
       m.library.load('paper');

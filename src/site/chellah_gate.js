@@ -3,6 +3,8 @@ import { hash } from '../core/geo.js'; import { K, FRONT, BACK, FRAME, arc, crow
 // The main gate, finished in 1339: two towers, eight-sided below and square above, a carved portal between them, a passage that turns a right angle and an inner front towards the garden.
 // Frame: x along the wall (to the right for whoever arrives), z outwards, y = 0 the paving. Sizes from the frontal photographs with the mapped distance of the towers (11.3 m) as scale.
 export const TX = 5.65, TW = 2.55, TF = 4.0, TC = 1.28, PZ = .95, Y1 = 7.8, Y2 = 11.7, BX0 = -4.9, BX1 = 5.3, BZ = -10.9, IZ = -5.6;
+// the paved floor of the passage and the hall, in the gate's own frame
+export const slabs = (x, z) => (x > -1.9 && x < 1.9 && z > -3.4 && z < PZ) || (x > BX0 + 1.5 && x < BX1 + .3 && z > BZ + 1.9 && z <= -3.4);
 export function* gate(b) {
   const M = b.M, old = .35;
   yield; // ---- portal wall

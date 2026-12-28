@@ -48,6 +48,11 @@ Wings of other birds are a quarter as loud as in V1 (`near()`, `claps()`): the u
 | `src/site/landmarks.js`, `crossings.js` | V10 audio samples both blade tips at the ripple, varies the cadence and preserves service times and pier alignment. |
 | `src/site/chellah.js` | V10 adds the height of the coping above the recessed spring for sound propagation. |
 | `src/site/birds.js` | V10 attaches a bank, climb and occasional call to gulls near moving tram carriages. |
+| `src/sound.js` | Round 11: `paw()` rewritten after a report from an iPhone that the cat sounded like walking on wood. Its short noise at 700-1,340 Hz held 74 % of what a phone speaker plays of a step. Now a dull touch of the pad plus the noise of the ground. The kind comes from `src/site/underfoot.js` (`wood`, `stone`, `grass`, `earth`) and wood is heard only on boats and landing stages. Signature unchanged |
+| `src/audio/director.js` | Round 11: for the cat `grass` is loaded in advance instead of `stone` |
+| `src/core/solid.js`, `boulders.js` | Round 11: the boulders of the shore are solid (`solid.stones`), for `top()` and `slide()`. `inside()` and `near()` leave them out, so reflections, shelter and `blocked()` are as before; the cat's eye and the stork use `stuck()`. `deep(x, z, y)` = surface of water too deep to stand in. `base()` includes the rock below the Kasbah as drawn |
+| `src/player.js` | Round 11: the stork cannot go under water, beats its wings by itself just above it and wades only in shallows; the cat's head is kept out of walls as well as its body |
+| `src/site/kasbah_spots.js`, `chellah.js` | Round 11: `g.ground(x, z)` says what one treads on. The floor of Chellah's gate lies where it is drawn |
 
 ## Who changes what from now on
 - Sound work: `src/sound.js`, `src/audio/`, movement and timing of boats and tram (`crossings.js`, `passengers.js`), the sound calls in `world.js`.

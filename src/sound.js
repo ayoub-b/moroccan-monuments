@@ -4,6 +4,7 @@ import { Director } from './audio/director.js';
 import { listener, clamp, zone, between } from './audio/space.js';
 import { impact } from './audio/depth.js';
 import { controls, headphoneSetting } from './audio/controls.js';
+import { underfoot } from './site/underfoot.js';
 const FLAG = { x: 91, y: 16, z: 118 };
 export class Sound {
   constructor(world) { this.world = world; this.headphones=headphoneSetting(world); this.levels = defaults(); if (world?.ui) controls(this); this.on = false; this.gain = 1; this.basins = [{ x: .6, y: -3, z: 33, g: .34, r: 9 }]; }
@@ -116,17 +117,26 @@ export class Sound {
     this.mix?.play('hull',.105,.13,{group:'world',rate:between(.82,.93),cutoff:3700});
     this.burst(210,1.2,.26,.004,.12,'lowpass');
   }
+  // A cat puts its feet down softly: a dull touch of the pad with no note in it, and over it the little noise of what it treads on.
+  // Nothing narrow round 1 kHz here: a short knock at that height is heard as wood
   paw(leg,v) {
-    const p = this.world?.player?.c.p;
-    const kind = p && (this.world.player.ferry || this.world.land.places?.wood?.(p)) ? 'wood'
-      : p && this.world.land.green?.(p.x,p.z) > .25 ? 'grass' : 'stone';
+    const w = this.world, p = w?.player?.c.p;
+    const kind = p && w.solid ? underfoot(w,p) : 'stone', pan = leg & 1 ? -.09 : .09;
+    const k = (leg > 1 ? .8 : 1) * (.62 + .13 * Math.min(v,5)) * between(.8,1.15);
     if (this.wetSteps > 0) {
       this.burst(1700+Math.random()*800,1.3,.003*this.wetSteps--,.004,.055,'bandpass',680);
     }
-    if(kind==='wood') impact(this,'animals',leg&1 ? -.16:.16,between(143,171),.014,.09);
-    this.mix?.play(kind,.052+.011*Math.min(v,5),leg & 1 ? -.09 : .09,
-      {rate:between(1.13,1.35),cutoff:kind==='wood'?3400:8700});
-    this.burst(700 + 500 * Math.random() + (leg > 1 ? 0 : 140), 1.3, .016 + .007 * Math.min(5, v), .002, .035);
+    if (kind==='wood') {
+      impact(this,'animals',pan*1.8,between(143,171),.014,.09);
+      this.mix?.play('wood',.052*k,pan,{rate:between(1.13,1.35),cutoff:3400});
+      return;
+    }
+    this.burst(between(170,210),.5,.034*k,.007,.055,'lowpass',90);
+    if (kind==='grass') this.mix?.play('grass',.058*k,pan,{rate:between(1,1.25),cutoff:5200});
+    else if (kind==='earth') {
+      this.mix?.play('grass',.022*k,pan,{rate:between(.72,.86),cutoff:2300});
+      this.burst(between(2100,2900),.4,.0180*k,.012,.06,'bandpass',1500);
+    } else this.burst(between(3300,4300),.4,.0190*k,.005,.030,'bandpass',2500);
   }
   claw() { this.mix?.play('claw',.13); this.burst(2300 + 900 * Math.random(), 1.6, .045, .002, .05); this.burst(620, 1, .03, .003, .05); }   // claws in soft stone
   steps(dt, v) { this.st = (this.st || 0) + dt * (2.2 + v * 1.7); if (this.st > 1) { this.st = 0; this.burst(900 + Math.random() * 500, 1.2, .025, .003, .04); } }
