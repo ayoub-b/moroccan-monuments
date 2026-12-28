@@ -1,0 +1,77 @@
+# Marrakech · Commande sonore
+
+La Koutoubia, ses jardins et Jemaa el-Fna (`marrakech.html`) utilisent le moteur de Rabat, avec ses règles de distance, de murs, de priorité et de silence. Les positions, les gestes et les moments sont déjà déclarés. Il manque les prises. **Une famille sans fichier reste muette et ne provoque aucune erreur**, donc chaque famille peut arriver seule.
+
+Les 31 familles de Rabat restent disponibles. Le chat, la cigogne, les pigeons, l’eau des bassins, les pas, les voix et la circulation en viennent. Rien à refaire pour elles.
+
+## À produire
+
+Mono, sauf `square`. Niveaux et filtres sont réglés par `prepare.py`. Prises sèches : la distance, les murs et l’espace sont ajoutés par le moteur.
+
+| Famille | Variantes | Durée | Ce qu’on entend | Ce qui la déclenche |
+|---|---|---|---|---|
+| `hoof` | 8 | 0,12 à 0,25 s | **Un seul** sabot ferré sur l’asphalte, net, corne et fer. Deux nuances : quatre plus sourds (postérieurs), quatre plus clairs | Chaque patte posée, au rythme des chevaux à l’image. Au pas quatre temps, au petit trot deux. Avant l’arrivée des prises, un choc de synthèse |
+| `wheels` | 2 | 8 à 12 s | Roues de calèche : bandage de caoutchouc, moyeu, bois de la caisse qui travaille. Texture continue, sans sabots | Fond continu, hauteur et niveau selon la vitesse (2,9 m/s au plus) |
+| `jingle` | 5 | 0,3 à 0,8 s | Grelots et boucles du harnais, un petit balancement | Toutes les 0,55 à 1,5 s en marche |
+| `snort` | 3 | 0,6 à 1,4 s | Cheval au repos qui souffle, tranquille | À l’arrêt, à moins de 20 m, toutes les 14 à 48 s |
+| `moped` | 2 | 6 à 10 s | Cyclomoteur deux-temps à régime stable, sans démarrage ni freinage | Le plus proche à moins de 46 m. Le moteur règle le régime et l’effet Doppler |
+| `square` | 2, **stéréo** | 12 à 20 s | Rumeur d’une grande place le soir : foule large, aucune phrase reconnaissable, aucune musique | Fond de Jemaa el-Fna |
+| `grill` | 2 | 8 à 12 s | Braises, graisse qui crépite, soufflet au loin | Quatre étals de la place |
+| `sizzle` | 4 | 0,8 à 1,8 s | Viande posée sur le gril | Toutes les 4 à 14 s près des étals |
+| `press` | 3 | 1 à 2,2 s | Presse à levier, une orange écrasée, le jus dans le verre | Toutes les 6 à 17 s devant les charrettes |
+| `cups` | 5 | 0,6 à 1,4 s | Les gobelets et la clochette de laiton du guerrab, le porteur d’eau | Toutes les 3 à 9 s, quatre porteurs d’eau |
+| `bunting` | 5 | 0,8 à 1,8 s | Bruant du Sahara (*Emberiza sahari*, « tibibt »), chant court et grêle des toits | Toutes les 5 à 19 s de jour |
+| `gnaoua` | 3 | 16 à 30 s | Guembri grave, qraqeb métalliques, réponse d’un chœur d’hommes sans paroles distinctes | Le cercle des Gnaoua |
+| `ghaita` | 3 | 14 à 24 s | Ghaïta et bendir des charmeurs de serpents, phrase nasillarde et ronde | Le cercle des serpents |
+| `tale` | 3 | 14 à 24 s | Conteur : le ton, le suspense, un silence, le rire du public. **Pas de mots intelligibles** tant qu’un locuteur n’a pas relu le texte | Le cercle du conteur |
+| `drums` | 3 | 12 à 20 s | Bendirs et tarijas, un cercle de rythme, claquements de mains | Le cercle des percussions |
+
+### Musiques et conte
+
+`gnaoua`, `ghaita`, `tale` et `drums` sont joués **en entier**, une prise après l’autre sans fondu ni variation de hauteur. Les autres fonds sont des tranches de 4,5 à 8,5 s prises au hasard dans la prise.
+
+- Couper sur un nombre entier de mesures : première frappe à l’instant zéro, fin juste avant le temps suivant.
+- Toutes les variantes d’une famille au même tempo et au même mode, car leur ordre est tiré au sort.
+- Créations originales. Aucune reprise d’un chant existant, aucune invocation religieuse, pas d’appel à la prière.
+- Le MP3 peut ajouter quelques millisecondes de silence aux bords sur Safari. Écouter la jointure sur iPhone. Des prises longues la rendent rare.
+
+## Où cela se passe
+
+Mètres, origine au pied du minaret, x vers l’est, z vers le sud. `r` : distance où le niveau a baissé de moitié. `g` : niveau à la source.
+
+| `kind` déclaré | Famille jouée | Position (x, z) | r | g |
+|---|---|---|---|---|
+| `crowd` | `square` | 452, −44 | 55 | .20 |
+| `gnaoua` | `gnaoua` | 431, −33 | 16 | .42 |
+| `snakes` | `ghaita` | 464, −36 | 18 | .34 |
+| `tales` | `tale` | 491, −45 | 8 | .32 |
+| `drums` | `drums` | 446, −53 | 22 | .40 |
+| `grill` | `grill`, `sizzle` | 430, −115 ; 449, −96 ; 445, −84 ; 431, −76 | 9 | .26 |
+| `juice` | `press` | 402, −28 ; 452, −9 | 8 | .30 |
+| `sellers` | `cups` | 97, −10 (esplanade) ; 426, −9 ; 428, −10 ; 470, −24 | 9 | .40 |
+| `buntings` | `bunting` | −20, −6 ; 418, −70 ; 56, −50 | 18 à 24 | .18 à .22 |
+| calèches | `hoof`, `wheels`, `jingle`, `snort` | huit voitures. Celle où l’on monte attend en 114, 14 | 11 | |
+| deux-roues | `moped` | sur les avenues | 8 | |
+
+La liste complète vit dans `src/marrakech/sounds.js`, `jemaa.js`, `gardens.js` et `wild.js`. Elle se lit en jeu dans `world.places.here.ears`.
+
+## Ce que le moteur sait déjà
+
+- `src/audio/carriage.js` reçoit `{x, y, z, speed, stride, length, horses, riding}` pour chaque calèche. `stride` est la phase de la foulée de l’image. Le rythme des sabots vient d’elle, donc un son de sabot ne doit contenir qu’un seul choc.
+- Dans la calèche (`riding`), sabots et roues sont un peu en retrait, comme depuis le siège.
+- Les sons des gens (`square`, musiques, `cups`, `press`) se taisent quand le visiteur masque les passants.
+- Sous la patte du chat : `land.tread(x, z)` répond `stone`, `grass` ou `earth`. Sur la calèche, `wood`.
+- Aucune voix ni musique n’est placée au tombeau de Lalla Zohra ni à la mosquée.
+
+## Livrer
+
+1. Poser les WAV à côté des prises de Rabat et ajouter les lignes `cut('hoof','sabots',(…),…)` à `tools/audio/prepare.py`. Les familles continues et les musiques y sont déjà prévues.
+2. Lancer `python3 tools/audio/prepare.py /chemin/des/wav`. Le script réécrit `public/audio`, `cuts.json` et `src/audio/bank.js` : il lui faut donc aussi les prises de Rabat.
+3. `node --test tools/audio/check.test.mjs`, puis `node tools/marrakech/walk.mjs sound`. Le second se promène dans la ville, monte dans la calèche et affiche les familles demandées à chaque lieu.
+4. Écouter avec `marrakech.html?audioDebug` : la liste des voix actives s’affiche à l’écran.
+
+## À écouter en premier
+
+1. La calèche au départ du pied du minaret : l’accord entre les pattes et les sabots, puis le passage de l’asphalte au bruit de la place.
+2. Le cercle des Gnaoua à 3 m, puis en marchant vers les tambours : les deux musiques se croisent sans se couvrir.
+3. Le haut du minaret : il ne reste qu’une rumeur, les bruants et le vent.

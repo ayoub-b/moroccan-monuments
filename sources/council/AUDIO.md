@@ -60,6 +60,16 @@ Wings of other birds are a quarter as loud as in V1 (`near()`, `claps()`): the u
 | `src/site/rouah_traffic.js`, `rouah.js` | Round 12: cars drive on the lanes of Bab Rouah. They make no sound of their own; the sound points of the avenue are unchanged unless listed here |
 | `src/core/boulders.js`, `solid.js`, `src/player.js` | Round 12: `free()` moves a cat that ended up in a boulder out of it at once; wedged for .8 s, it springs to the nearest free stone (`wayOut`). Same paw and splash calls as other jumps |
 | `src/core/shade.js`, `lamplight.js`, `sky.js` | Round 12: only light. No position of a lamp or a sound changed |
+| `src/core/here.js`, `stage.js`, `boot.js`, `data.js` | Marrakech: new. What differs between the two cities stands in `here.js`; the parts of `world.js` both need are in `stage.js`. `world.places.here` works as before in Rabat |
+| `src/marrakech/` | Marrakech: new page `marrakech.html`. One place, always open: `here.s.id` is `marrakech`. What there is to hear: `sounds.js`. The order for the sound work: [MARRAKECH.md](../../docs/audio/MARRAKECH.md) |
+| `src/audio/carriage.js` | Marrakech: new. Hooves from the phase of the gait, wheels, harness, mopeds. Silent in Rabat, which has neither list |
+| `src/audio/director.js` | Marrakech: more kinds of beds and moments (`crowd grill gnaoua snakes tales drums sellers juice buntings`). Nothing changes for the kinds of Rabat |
+| `src/audio/mixer.js` | Marrakech: `opts.wait` starts a sound later; the four kinds of music are played whole and joined on the beat. Slices as before for all others |
+| `tools/audio/prepare.py` | Marrakech: the new continuous kinds are not trimmed, the four kinds of music neither trimmed nor faded. Cuts of Rabat unchanged |
+| `src/sound.js` | Marrakech: getting into a calèche makes no sound of a hull |
+| `src/ui.js`, `src/style.css`, `src/places.js` | Marrakech: words for getting in and down, a link from each city to the other |
+| `src/site/people.js`, `passengers.js`, `folk.js`, `rouah_traffic.js` | Marrakech: horses, figures with things in their hands, softer shoulders and lanes for its streets. Rabat is drawn as before, compared picture by picture |
+| `src/core/shade.js` | Marrakech: `tall` lamps throw a wider pool on the map of lamp light |
 
 ## Who changes what from now on
 - Sound work: `src/sound.js`, `src/audio/`, movement and timing of boats and tram (`crossings.js`, `passengers.js`), the sound calls in `world.js`.

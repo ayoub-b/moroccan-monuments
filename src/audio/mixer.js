@@ -6,6 +6,7 @@ import { Library } from './library.js';
 import { between, clamp } from './space.js';
 
 const groups = ['world', 'animals', 'people', 'interface'];
+const tunes = new Set(['gnaoua','ghaita','tale','drums']);   // the circles of Jemaa el-Fna
 export function defaults() {
   let prefs;
   try { prefs = JSON.parse(localStorage.getItem(HERE.levels)); } catch { /* private browsing */ }
@@ -194,13 +195,15 @@ export class Mixer {
       this.position(v,pan,cutoff);
       v.source.playbackRate.setTargetAtTime(rate * v.pitch,t,.25);
     }
-    if (slot.next > t && (slot.missed || this.sounding(key))) return;
-    const pitch = between(.97,1.03);
-    const v = this.play(kind,gain,pan,{ slot, group, cutoff, priority: 1, rate: rate*pitch, at, route, positional:key!=='purr',
-      length: between(4.5,8.5), fade: kind === 'roll' ? .4 : .85 });
+    // Music and stories are played whole, one take after the other on the beat; everything else in slices from anywhere in the take.
+    const whole = tunes.has(kind);
+    if (slot.next > t + (whole ? .3 : 0) && (slot.missed || this.sounding(key))) return;
+    const pitch = whole ? 1/rate : between(.97,1.03);
+    const v = this.play(kind,gain,pan,{ slot, group, cutoff, priority: whole ? 2 : 1, rate: rate*pitch, at, route, positional:key!=='purr',
+      ...(whole ? { fade: .004, wait: Math.max(0,slot.next-t) } : { length: between(4.5,8.5), fade: kind === 'roll' ? .4 : .85 }) });
     if (v) v.pitch=pitch;
     slot.missed = !v;
-    slot.next = v ? v.end - v.fade : t + .22;
+    slot.next = v ? v.end - (whole ? 0 : v.fade) : t + .22;
   }
   sounding(key) {
     const slot = this.slots.get(key);

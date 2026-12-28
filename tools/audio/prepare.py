@@ -14,13 +14,16 @@ def cut(name, take, *windows):
     a = pcm.astype(float) / 32768
     mono = a[:,0] if np.corrcoef(a.T)[0,1] < 0 else a.mean(axis=1)
     wide = name in ('river','surf','roll','voices')
+    # Music of the circles: whole bars, cut by the ear. Neither trimmed nor faded, so that takes follow on the beat.
+    tune = name in ('gnaoua','ghaita','tale','drums')
     # Preserve the original left/right field for distributed sources.
     audio = a if wide else mono
     audio = sosfilt(butter(2,29,'highpass',fs=rate,output='sos'),audio,axis=0)
     family = index.setdefault(name, [])
     for start, end in windows:
         y = audio[round(start*rate):round(end*rate)].copy()
-        if name not in ("purr","voices","whisper","jet","river","surf","road","roll","leaves","tea"):
+        if name not in ("purr","voices","whisper","jet","river","surf","road","roll","leaves","tea",
+                        "wheels","moped","square","grill") and not tune:
             frame = rate//100
             energy = np.mean(y[:len(y)//frame*frame].reshape(-1,frame)**2,axis=1)
             active = np.where(energy > energy.max()*.016)[0]
@@ -31,6 +34,7 @@ def cut(name, take, *windows):
             end = round(end,3)
         t = np.arange(len(y))/rate
         fade = np.clip(np.minimum(t/.006,(t[-1]-t)/min(.18,end*.05,len(y)/rate*.18)),0,1)
+        if tune: fade = np.clip(np.minimum(t/.002,(t[-1]-t)/.002),0,1)
         y *= fade[:,None] if wide else fade
         # Match the most active 100 ms, preserving headroom on sharp transients.
         w = min(len(y),rate//10)
