@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { docks, landing, ridingPoint } from './passengers.js'; import { craft } from './craft.js';
+import { ferry, service } from './crossings.js';
 import { Mesher, rand, hash, noise3 } from '../core/geo.js';
 import { mat, castIn } from '../core/shade.js';
 import { rgb } from './stone.js'; import { CEMETERY } from './land.js';
@@ -44,7 +46,7 @@ const CIVIL = /* glsl */`
   else if (k == 3) { float x = abs(abs(vM.x) - 1.75); float r = LINE(.05, x - .72); c *= .9 + .2 * b.r; c = mix(c, vec3(.16, .15, .14), r * mix(.6, .9, near)); c *= 1. - .10 * step(x, .72); glow = uNight * c * vec3(1., .72, .42) * (.018 + .10 * pow(.5 + .5 * cos(vM.y * .1653), 3.)); }
   else if (k == 0 || k == 11 || k == 13) { float run = nz(vec2(vM.x * .22, vM.y * .05)).a; c *= 1. - .22 * smoothstep(.5, .85, run); c *= .92 + .14 * b.r; if (k == 11) { vec3 q = blocks(vM, .4, .8, .3); c *= .84 + .3 * q.y; } if (k == 13) c = mix(c, vec3(.05, .055, .045), .7 * smoothstep(-30.7, -31.8, vWP.y)); hgt = (b.r - .5) * .01; }
   else if (k == 6) { c = mix(c, vec3(.36, .25, .15), smoothstep(.45, .8, a.a * .6 + b.r * .4)); c *= .7 + .6 * d.g; }
-  else if (k == 12) { vec2 q = vWP.xz * mat2(.78, .62, -.62, .78); float s = abs(fract(q.x / .16) - .5), j = smoothstep(.40, .47, s); c = mix(c * vec3(.92, .84, .74), c * .8, step(vWN.y, .5)) * (.76 + .5 * nz(vec2(floor(q.x / .16) * .37, q.y * .3)).r); if (vWN.y > .5) c *= 1. - .55 * j * clamp(1.3 - px * 12., 0., 1.); else c = mix(c, vec3(.05, .055, .045), smoothstep(-31.7, -31.95, vWP.y)); hgt = -j * .01; }
+  else if (k == 12) { vec2 q = vWP.xz * mat2(.78, .62, -.62, .78); float s = abs(fract(q.x / .16) - .5), j = smoothstep(.40, .47, s); c = mix(c * vec3(.92, .84, .74), c * .8, step(vWN.y, .5)) * (.76 + .5 * nz(vec2(floor(q.x / .16) * .37, q.y * .3)).r); if (vWN.y > .5) c *= 1. - .55 * j * clamp(1.3 - px * 12., 0., 1.); else c = mix(c, vec3(.05, .055, .045), smoothstep(-31.7, -31.95, vWP.y)); hgt = -j * .01 * clamp(1.2 - px * 90., 0., 1.); }
   else if (k == 8) c *= .6 + .8 * d.g; else if (k == 4) c *= .86 + .2 * b.r; else if (k == 5) c *= .82;
   else if (k == 10) glow = uNight * vec3(1., .78, .5) * 1.6; else if (k == 19 || k == 22) { rgh = .12; glow = k == 22 ? uNight * vec3(1., .85, .62) * .07 : vec3(0.); } else if (k == 17 || k == 21 || k == 23) rgh = .3; else if (k == 14 || k == 15) { c *= .85 + .25 * b.r; rgh = .55; } else if (k == 29 || k == 30) rgh = .42; else if (k == 16) c *= .6 + .7 * nz(vec2(vM.x * .3, vM.y * 3.)).r;
   alb = c;`;
@@ -139,26 +141,60 @@ export function landmarks(D, land) {
   for (const q of D.piers) { const r = ccw(ringOf(q)); code(C, OLD); prism(C, r, -36, -29.6, { base: -32 }); solid(r, -36, -29.6); perch(...mid(r).flatMap((v, i) => (i ? [-29.6, v] : [v])), 'old bridge pier'); }
   furniture(C, byName, perch);
   for (const [ring, ...q] of D.pontoons) { const r = ringOf(q); code(C2, PONTOON); if (ring) { const s = ccw(r); prism(C2, s, -32.4, -31.45, { base: -32.4 }); solid(s, -33, -31.45); } else for (let i = 0; i + 1 < r.length; i++) { const [ax, az] = r[i], [bx, bz] = r[i + 1], l = Math.hypot(bx - ax, bz - az), s = rectAt((ax + bx) / 2, (az + bz) / 2, l, 2.2, (bx - ax) / l, (bz - az) / l); prism(C2, s, -32.4, -31.5, { base: -32.4 }); solid(s, -33, -31.5); } }
+  const landings = D.cross.map((route,i) => ringOf(route).map((a,j) => {
+    const d = landing(a,docks[i][j]), h = d.length/2;
+    const ring = rectAt(d.x+d.dx*h,d.z+d.dz*h,d.length,1.56,d.dx,d.dz);
+    code(C2,PONTOON);
+    prism(C2,ring,-32.19,d.y,{base:-32.19});
+    solid(ring,-33,d.y);
+    return d;
+  }));
   gardens(garden, g, C, land); { const { p, i } = garden.E, n = p.length / 3, G = new THREE.BufferGeometry(), a = new Float32Array(n * 2); for (let k = 0; k < n; k++) a[k * 2] = 1; G.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); G.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n * 2), 2)); G.setAttribute('aSurf', new THREE.BufferAttribute(a, 2)); G.setIndex(i); G.computeVertexNormals(); const o = new THREE.Mesh(G, land.children.find((c) => c.geometry?.attributes.position.count > 20000).material); o.name = 'gate lawns'; o.receiveShadow = true; g.add(o); }
   graves(g, H, stone); { const H0 = land.heightAt, [cx, cz] = garden.P(-14, 10); land.heightAt = (x, z) => { const h = H0(x, z); return (x - cx) ** 2 + (z - cz) ** 2 > 4900 ? h : garden.level(x, z, h) ?? h; }; const G0 = land.green; land.green = (x, z) => { if ((x - cx) ** 2 + (z - cz) ** 2 < 4900 && garden.paved(x, z)) return 0; return G0(x, z); }; }
+  const TP = tramway(C, D.tram, byName.C, H, solid);
   add(C, civil, true, 'bridge'); add(C2, civil, false, 'crossings');
 
   // ---- boats and the tram
   const ashore = [[56, -462, .2], [51, -463.5, .35], [12, -477, 2.4], [2, -480, -.5], [-3, -482.5, -.7], [-52, -508, 2.7], [-101, -541, -.8], [-106, -544.5, -1.0], [-118, -554, 2.2]];
   const inst = (M, L, y, sc = () => 1, extra = 0, name = '') => { const o = new THREE.InstancedMesh(M.geometry(), civil, L.length + extra), t = new M4(), s = new V3(); L.forEach((p, i) => { const k = sc(i); t.makeRotationY(p[2] / 1000).scale(s.set(k, k, k)).setPosition(p[0] / 10, y, p[1] / 10); o.setMatrixAt(i, t); }); for (let i = 0; i < extra; i++) o.setMatrixAt(L.length + i, t.makeTranslation(0, -60, 0)); o.receiveShadow = true; o.castShadow = false; o.name = name; o.computeBoundingSphere(); if (extra) o.frustumCulled = false; g.add(o); return o; };
-  const row = inst(rowboat(), D.boats, SEA + .06, (i) => .92 + hash(i, 8) * .22, 2, 'rowing boats'); inst(yacht(), D.yachts, SEA + .05, (i) => .72 + hash(i, 4) * .42, 0, 'yachts'); const crew = inst(crewMesh(), [], 0, () => 1, 2, 'crew'), tram = inst(tramMesh(), [], 0, () => 1, 6, 'tram'), cabs = inst(tramMesh(1), [], 0, () => 1, 4, 'tram ends');
-  { const o = new THREE.InstancedMesh(rowboat().geometry(), civil, ashore.length), t = new M4(); ashore.forEach(([x, z, a], i) => { o.setMatrixAt(i, t.makeRotationY(a).multiply(new M4().makeRotationX((i % 2 ? -1 : 1) * .20)).setPosition(x, H(x, z) + .20, z)); }); o.name = 'boats ashore'; o.receiveShadow = o.castShadow = true; castIn(o, 1); g.add(o); }
-  const cross = D.cross.map((q, i) => { const [a, b] = ringOf(q); return { a, b, l: Math.hypot(b[0] - a[0], b[1] - a[1]), p: i * 41 }; }), TP = []; { let s = 0; for (let i = 0; i < D.tram.length; i += 3) { const p = [D.tram[i] / 10, D.tram[i + 2] / 10, D.tram[i + 1] / 10, 0]; if (TP.length) s += Math.hypot(p[0] - TP[TP.length - 1][0], p[2] - TP[TP.length - 1][2]); p[3] = s; TP.push(p); } }
+  inst(yacht(), D.yachts, SEA + .05, (i) => .72 + hash(i, 4) * .42, 0, 'yachts');
+  const fleet = craft(g, D.boats.map((p, i) => { const k = .92 + hash(i, 8) * .22; return new M4().makeRotationY(p[2] / 1000).scale(new V3(k, k, k)).setPosition(p[0] / 10, SEA + .06, p[1] / 10); }), ashore.map(([x, z, a], i) => new M4().makeRotationY(a).multiply(new M4().makeRotationX((i % 2 ? -1 : 1) * .20)).setPosition(x, H(x, z) + .20, z)));
+  const cross = D.cross.map((q, i) => { const [a, b] = ringOf(q); return { a, b, l: Math.hypot(b[0] - a[0], b[1] - a[1]), p: i * 41 }; });
   const TL = TP[TP.length - 1][3], t = new M4(), A = [0, 0, 0], B = [0, 0, 0], X = new V3(), Y = new V3(), Z = new V3(); let time = 20, ti = 1;
   const along = (s, o) => { s = Math.min(TL - .01, Math.max(.01, s)); while (TP[ti][3] < s) ti++; while (ti > 1 && TP[ti - 1][3] > s) ti--; const a = TP[ti - 1], b = TP[ti], k = (s - a[3]) / (b[3] - a[3]); for (let i = 0; i < 3; i++) o[i] = a[i] + (b[i] - a[i]) * k; };
-  const TRIP = (TL - 66) / 9.5 + 8, STOP = 24, ease = (u) => { const k = .06; return u < k ? u * u / (2 * k * (1 - k)) : u > 1 - k ? 1 - (1 - u) ** 2 / (2 * k * (1 - k)) : (u - k / 2) / (1 - k); };
-  const heard = Array.from({ length: 5 }, () => [0, 0, 0]); land.places = Object.assign(land.places || {}, { tram: heard });
+  const ferries = cross.slice(0,2).map((_,index)=>({index, landings:landings[index]})), motion = {};
+  for (const b of ferries) {
+    b.perch = [0,0,0,'ferry',b.index];
+    g.perches.push(b.perch);
+  }
+  const drops = [null,null];
+  // Paint the wake with the same rings that follow a paw in water.
+  const planks = landings.flat();
+  const wood = p => p.y < -31 && planks.some(d => {
+    const x = p.x-d.x, z = p.z-d.z, along = x*d.dx+z*d.dz;
+    return along>=0 && along<=d.length && Math.abs(x*d.dz-z*d.dx)<.78;
+  });
+  const ripple = (x,y,z,r) => land.places.ripple?.(x,y,z,r);
+  const heard = Array.from({ length: 5 }, () => [0, 0, 0]); land.places = Object.assign(land.places || {}, { tram: heard, motion, ferries, wood, bridge: decks.filter(d=>d.n).flatMap(d=>d.P.map(p=>[p.x,p.y,p.z])) });
   g.tick = (dt, cam) => {
-    if (cam) g.palms?.(cam); time += dt; const cyc = (time / (TRIP + STOP)) % 2, u = Math.min(1, (cyc % 1) * (TRIP + STOP) / TRIP), f = ease(u), s0 = 1 + (TL - 67) * (cyc < 1 ? f : 1 - f);
-    for (let i = 0; i < 10; i++) { const a = s0 + i * 6.5 + (i > 4 ? .8 : 0); along(a, A); along(a + 6.4, B); X.set(B[0] - A[0], B[1] - A[1], B[2] - A[2]).normalize(); Z.crossVectors(X, Y.set(0, 1, 0)).normalize(); Y.crossVectors(Z, X); t.makeBasis(X, Y, Z).setPosition((A[0] + B[0]) / 2, (A[1] + B[1]) / 2 + .05, (A[2] + B[2]) / 2); const j = i % 5, u = i > 4 ? 1 : 0; if (j === 0) t.multiply(FLIP); if (j === 0 || j === 4) cabs.setMatrixAt(u * 2 + (j ? 1 : 0), t); else tram.setMatrixAt(u * 3 + j - 1, t); }
-    for (let i = 0; i < 2; i++) { const c = cross[i], T = c.l / .85 + 14, w = ((time + c.p) / T) % 2, k = Math.min(1, (w % 1) * T / (T - 14)), e = ease(k), q = w < 1 ? e : 1 - e, dir = w < 1 ? 1 : -1, x = lerp(c.a[0], c.b[0], q), z = lerp(c.a[1], c.b[1], q), h = Math.atan2(-(c.b[1] - c.a[1]) * dir, (c.b[0] - c.a[0]) * dir); t.makeRotationY(h).setPosition(x, SEA + .06, z); row.setMatrixAt(D.boats.length + i, t); crew.setMatrixAt(i, t); }
+    if (cam) g.palms?.(cam);
+    time += dt;
+    Object.assign(motion,service(time,TL-67,9.5,24));
+    const s0 = 1 + (TL-67)*motion.progress;
+    for (let i = 0; i < 10; i++) { const a = s0 + i * 6.5 + (i > 4 ? .8 : 0); along(a, A); along(a + 6.4, B); X.set(B[0] - A[0], B[1] - A[1], B[2] - A[2]).normalize(); Z.crossVectors(X, Y.set(0, 1, 0)).normalize(); Y.crossVectors(Z, X); t.makeBasis(X, Y, Z).setPosition((A[0] + B[0]) / 2, (A[1] + B[1]) / 2 + .05, (A[2] + B[2]) / 2); const j = i % 5, u = i > 4 ? 1 : 0; if (j === 0) t.multiply(FLIP); fleet.tram(u, j, t); }
+    for (const boat of ferries) {
+      const i = boat.index, last = boat.stroke;
+      Object.assign(boat,ferry(cross[i],time,i));
+      const perch = ridingPoint(boat,2.14);
+      boat.perch[0]=perch.x; boat.perch[1]=perch.y; boat.perch[2]=perch.z;
+      const near = cam && cam.position.distanceToSquared(X.set(boat.x,boat.y,boat.z)) < 120**2, {tips,wake} = fleet.ferry(i,boat,cam,g.guests !== false);
+      if (near && boat.moving && last !== boat.stroke) for (const p of tips) ripple(p.x,SEA,p.z,.62);
+      if (near && boat.moving && time >= (drops[i] || 0)) {
+        drops[i]=time+.82;
+        ripple(wake.x,SEA,wake.z,1.22);
+      }
+    }
     for (let i = 0; i < 5; i++) along(s0 + 4 + i * 14.5, heard[i]);   // where the tram is, for the ear
-    tram.instanceMatrix.needsUpdate = cabs.instanceMatrix.needsUpdate = row.instanceMatrix.needsUpdate = crew.instanceMatrix.needsUpdate = true;
   }; g.tick(0);
   g.solidsNear = (x, z, r) => g.solids.filter((s) => s.ring.some((p) => (p[0] - x) ** 2 + (p[1] - z) ** 2 < r * r)); return g;
 }
@@ -395,6 +431,19 @@ function deck(M, d, H, solid) {
   for (let i = d.k === 'arcade' ? 0 : 1; i < n + (d.k === 'arcade' ? 1 : 0); i++) { const p = a(s0 + (s1 - s0) * i / n), g = Math.min(H(p.x, p.z), SEA + 40) - 3; code(M, d.k === 'arcade' ? ARCADE : CONC); const r = rectAt(p.x, p.z, d.k === 'arcade' ? 1.7 : 1.3, p.w * (d.k === 'arcade' ? 1.05 : .74), p.tx, p.tz); prism(M, r, g, p.y - body + .05, { base: g, cap: false }); solid(r, g, p.y - body); if (steel) { const q = rectAt(p.x, p.z, 2.6, p.w * .86, p.tx, p.tz); prism(M, q, g, Math.max(g, SEA) + 1.1, { base: g }); }
     if (d.k === 'arcade' && i < n) { const q = a(s0 + (s1 - s0) * (i + .5) / n), L = (s1 - s0) / n, R = L / 2 - .8, yb = q.y - 1.3 - R; for (const s of [-1, 1]) { M.at(turn(q.x - q.tz * s * (q.w / 2 + .15), yb, q.z + q.tx * s * (q.w / 2 + .15), -q.tx * s * -1 * 1, -q.tz * s * -1)); const h = []; for (let k = 0; k <= 8; k++) { const t = Math.PI * (1 - k / 8); h.push(Math.cos(t) * R, Math.sin(t) * R); } const F = [-L / 2, 0, ...h, L / 2, 0, L / 2, R + 1.3, -L / 2, R + 1.3]; if (s > 0) M.poly([F], 0); else { M.poly([F], 0); } if (s > 0) M.rim(h, 0, -q.w - .3, true, .8, .8); M.at(null); } } }
 }
+// The tram's line. On the bridge it is laid on the rails of the deck; beyond the deck's ends the same two tracks go on over the ground, on a slab with a kerb. Returns [x, y, z, distance] for each point
+function tramway(M, L, d, H, solid) {
+  const Q = [], AT = 1.75, half = 4; for (let i = 0; i < L.length; i += 3) Q.push({ x: L[i] / 10, z: L[i + 1] / 10, y: L[i + 2] / 10 });
+  for (const q of Q) { let best = 9; for (let i = 0; i + 1 < d.P.length; i++) { const a = d.P[i], b = d.P[i + 1], dx = b.x - a.x, dz = b.z - a.z, l2 = dx * dx + dz * dz, t = ((q.x - a.x) * dx + (q.z - a.z) * dz) / l2; if (t < -.02 || t > 1.02) continue; const tx = lerp(a.tx, b.tx, t), tz = lerp(a.tz, b.tz, t), x = lerp(a.x, b.x, t), z = lerp(a.z, b.z, t), o = Math.hypot(q.x - x, q.z - z); if (o < best) { best = o; q.on = { x: x - tz * AT * lerp(a.w, b.w, t) / 14.4, z: z + tx * AT * lerp(a.w, b.w, t) / 14.4, y: lerp(a.y, b.y, t) }; } } if (q.on) Object.assign(q, q.on); }
+  Q.forEach((q, i) => { const a = Q[Math.max(0, i - 1)], b = Q[Math.min(Q.length - 1, i + 1)], l = Math.hypot(b.x - a.x, b.z - a.z); q.tx = (b.x - a.x) / l; q.tz = (b.z - a.z) / l; });
+  const pt = (q, o, y = 0) => [q.x - q.tz * (o - AT), q.y + y, q.z + q.tx * (o - AT)], hi = (q) => Math.max(...[-half, 0, half].map((o) => { const v = pt(q, o); return H(v[0], v[2]); }));
+  for (const q of Q) if (!q.on) q.y = Math.max(q.y, hi(q) + .06);
+  let s = 0; Q.forEach((q, i) => { if (i) s += Math.hypot(q.x - Q[i - 1].x, q.z - Q[i - 1].z); q.s = s; });
+  for (let i = 0; i + 1 < Q.length; i++) { const p = Q[i], q = Q[i + 1]; if (p.on && q.on) continue;
+    const flat = (a, b, c, y = 0) => { code(M, c); M.quad(pt(p, b, y), pt(q, b, y), pt(q, a, y), pt(p, a, y), [b, p.s, b, q.s, a, q.s, a, p.s]); }; flat(-half + .3, half - .3, TRACK); for (const e of [-1, 1]) { flat(Math.min(e * half, e * (half - .3)), Math.max(e * half, e * (half - .3)), WALK, .02); code(M, CONC); const A = pt(p, e * half, -.9), B = pt(q, e * half, -.9), E = pt(q, e * half, .02), F = pt(p, e * half, .02); if (e > 0) M.quad(B, A, F, E); else M.quad(A, B, E, F); }
+    solid(ccw([pt(p, -half), pt(p, half), pt(q, half), pt(q, -half)].map((v) => [v[0], v[2]])), Math.min(p.y, q.y) - 2, (p.y + q.y) / 2); }
+  return Q.map((q) => [q.x, q.y, q.z, q.s]);
+}
 // point on a deck at distance s
 const at2 = (d) => (s) => { const P = d.P; let i = 1; s = Math.max(0, Math.min(d.len - .01, s)); while (P[i].s < s) i++; const a = P[i - 1], b = P[i], k = (s - a.s) / (b.s - a.s), o = { s }; for (const f of ['x', 'y', 'z', 'w', 'tx', 'tz']) o[f] = lerp(a[f], b[f], k); return o; };
 // ---- the Hassan II bridge: from every pier a long curved half-arch reaches one way and a straight raking strut the other; the 76 m span is two half-arches meeting
@@ -427,15 +476,4 @@ function hull(M, S, c, trim, inside, floor) {
   const [x, b, k, s] = S[0], m = lerp(k, s, .45), y = s - .10, fan = (P, nx) => { const id = P.map(([y, z], i) => M.v(x + (nx > 0 ? .07 : 0), y, z, nx, 0, 0, z, y)); for (let i = 1; i + 1 < id.length; i++) nx < 0 ? M.tri(id[0], id[i], id[i + 1]) : M.tri(id[0], id[i + 1], id[i]); }; code(M, c); fan([[k, 0], [m, b * .82], [y, b], [y, -b], [m, -b * .82]], -1); code(M, trim); fan([[y, b + .02], [s, b + .02], [s, -b - .02], [y, -b - .02]], -1);
   if (inside >= 0) { M.quad([x, s, b], [x + .07, s, b], [x + .07, s, -b], [x, s, -b]); code(M, inside); fan([[floor, b * .6], [s, b - .09], [s, .09 - b], [floor, -b * .6]], 1); }
 }
-function rowboat() { const M = new Mesher(); hull(M, [[-2.5, .52, -.10, .52], [-1.3, .80, -.20, .46], [.3, .86, -.22, .47], [1.6, .62, -.18, .58], [2.75, .02, .10, .80]], HULL, TRIM, PLANK, .02); code(M, PLANK); for (const x of [-1.5, .4]) M.box(x - .14, .30, -.66, x + .14, .35, .66, 'bew'); code(M, CLOTH); M.at(new M4().makeRotationY(.12).setPosition(-.2, .44, .3)); M.box(-1.9, -.03, -.03, 1.6, .03, .03, 'bew'); M.at(new M4().makeRotationY(-.10).setPosition(-.2, .44, -.3)); M.box(-1.9, -.03, -.03, 1.6, .03, .03, 'bew'); M.at(null); return M; }
 function yacht() { const M = new Mesher(); hull(M, [[-4.6, 1.15, -.1, 1.0], [-2.2, 1.55, -.3, .98], [1, 1.45, -.3, 1.08], [3.4, .75, -.2, 1.2], [5.1, .03, .3, 1.32]], GRP, COVER, -1); code(M, GRP); const S = [[-4.6, 1.15, 1], [-2.2, 1.55, .98], [1, 1.45, 1.08], [3.4, .75, 1.2], [5.1, .03, 1.32]]; for (let i = 0; i < 4; i++) { const [a, b, y] = S[i], [c, d, z] = S[i + 1]; M.quad([a, y, b], [c, z, d], [c, z, -d], [a, y, -b]); } M.box(-1.7, 1, -.85, 2.0, 1.55, .85, 'b'); code(M, GLASS); M.box(-1.2, 1.18, -.87, 1.7, 1.42, .87, 'tbew'); code(M, PLANK); M.box(-4.0, .99, -.7, -1.9, 1.05, .7, 'b'); code(M, MAST); M.box(.75, 1.4, -.07, .89, 13.2, .07, 'b'); M.box(.8, 8.6, -.8, .84, 8.66, .8, ''); code(M, COVER); M.box(-3.6, 2.35, -.13, .8, 2.68, .13, ''); code(M, MAST); for (const [a, b] of [[[5.0, 1.3, 0], [.85, 12.8, 0]], [[-4.5, 1.0, 0], [.8, 13, 0]]]) { M.quad([a[0], a[1], .02], [b[0], b[1], .02], [b[0] + .05, b[1], .02], [a[0] + .05, a[1], .02]); M.quad([b[0], b[1], -.02], [a[0], a[1], -.02], [a[0] + .05, a[1], -.02], [b[0] + .05, b[1], -.02]); } return M; }
-function crewMesh() { const M = new Mesher(), man = (x, z, c, s = 1) => { code(M, c); M.at(new M4().makeTranslation(x, .33, z)); M.lathe([[.18, 0], [.22, .28 * s], [.17, .55 * s], [.05, .62 * s]], 6); code(M, SKIN); M.at(new M4().makeTranslation(x, .33 + .74 * s, z)); M.lathe([[.01, -.13], [.10, 0], [.01, .13]], 6); }; man(-.2, 0, CLOTH, 1.1); man(-1.5, .3, HULL2); man(-1.5, -.3, TRIM); man(1.1, .1, TROOF); M.at(null); code(M, PLANK); for (const s of [-1, 1]) { M.at(new M4().makeRotationY(s * 1.35).setPosition(0, .55, s * .8)); M.box(-1.8, -.03, -.03, .5, .03, .03, ''); } M.at(null); return M; }
-// one 6.4 m section of a tram: white body over a dark floor, a band of dark glass, a thin red line. With nose, the forward end narrows and rakes back round the windscreen
-function tramMesh(nose = 0) {
-  const M = new Mesher(), ROW = [[.16, 1.16, TDARK], [.36, 1.20, TRED], [.52, 1.32, TRED], [1.18, 1.335, TACC], [1.25, 1.335, TGLASS], [2.46, 1.29, TRED], [2.86, 1.20, TRED], [3.12, .92, TROOF], [3.20, 0, -1]], ts = nose ? [0, .18, .4, .62, .82, .95, 1] : [], tip = (y) => (y < .95 ? 3.42 - (.95 - y) ** 2 * .35 : 3.42 - 1.25 * ((y - .95) / 2.25) ** 1.25), X0 = 1.25;
-  const pt = (r, i) => { const [y, z] = ROW[r]; if (i === 0) return [-3.15, y, z]; if (i === 1) return [nose ? X0 : 3.15, y, z]; const t = ts[i - 1]; return [lerp(X0, tip(y), Math.sin(t * Math.PI / 2) ** .9), y, z * (1 - .06 * t - .46 * t ** 5)]; }, n = nose ? ts.length + 1 : 2;
-  for (const s of [1, -1]) for (let r = 0; r + 1 < ROW.length; r++) for (let i = 0; i + 1 < n; i++) { const c = ROW[r][2], g = nose && i > 2 && r === 5; code(M, g ? TGLASS : c); const a = pt(r, i), b = pt(r, i + 1), e = pt(r + 1, i + 1), f = pt(r + 1, i), m = (p) => [p[0], p[1], p[2] * s]; if (a[0] === b[0]) continue; s > 0 ? M.quad(a, b, e, f) : M.quad(m(b), m(a), m(f), m(e)); }
-  if (nose) for (let r = 0; r + 1 < ROW.length; r++) { const a = pt(r, n - 1), b = pt(r + 1, n - 1); code(M, r === 5 ? TGLASS : ROW[r][2] === TROOF ? TRED : ROW[r][2]); M.quad([a[0], a[1], a[2]], [a[0], a[1], -a[2]], [b[0], b[1], -b[2]], [b[0], b[1], b[2]]); }
-  code(M, TDARK); M.quad([3.15, .16, -1.1], [3.15, .16, 1.1], [3.15, 3.0, .9], [3.15, 3.0, -.9]); M.quad([-3.15, .16, 1.1], [-3.15, .16, -1.1], [-3.15, 3.0, -.9], [-3.15, 3.0, .9]); if (nose) M.i.length -= 12, M.quad([-3.15, .16, 1.1], [-3.15, .16, -1.1], [-3.15, 3.0, -.9], [-3.15, 3.0, .9]);
-  code(M, TRED); for (const x of nose ? [-2.6, -.55, .95] : [-2.75, -.95, .95, 2.75]) M.box(x - .07, 1.25, -1.345, x + .07, 2.46, 1.345, 'tbew'); code(M, TDARK); for (const x of nose ? [-1.55] : [0]) M.box(x - .02, .42, -1.345, x + .02, 1.2, 1.345, 'tbew'); code(M, TROOF); M.box(-2.3, 3.12, -.82, nose ? 1.0 : 2.3, 3.44, .82, 'b'); if (nose) { code(M, LAMP); for (const s of [-1, 1]) M.box(3.30, .74, s > 0 ? .34 : -.60, 3.44, .86, s > 0 ? .60 : -.34, 'w'); } return M;
-}

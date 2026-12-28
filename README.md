@@ -1,6 +1,6 @@
 # Moroccan monuments: Hassan Tower, Rabat
 
-A browser model of the Hassan Tower esplanade as it stands today. You fly over it as a white stork, the bird of Rabat's old walls, or walk among the pillars as a calico street cat. Everything you see and hear is made in code; there are no photographs, scanned models or recordings in it.
+A browser model of the Hassan Tower esplanade as it stands today. You fly over it as a white stork, the bird of Rabat's old walls, or walk among the pillars as a calico street cat. The models are made in code. The [sound system](docs/audio/AUDIO_ARCHITECTURE.md) combines procedural Web Audio and original generated sound effects.
 
 Non-commercial. Not affiliated with any institution.
 

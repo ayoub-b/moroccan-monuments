@@ -47,7 +47,7 @@
 - West wall: the holes left by the building frames, the worn top and the colours follow photographs in kind, not hole by hole.
 - Pillars: positions are mapped. Heights, drum joints and colours vary by rule within what photographs show.
 - Trees and hedges: positions near the tower are mapped or follow the tree-height data; the kinds are read from photographs.
-- Animals: nests, pigeons, swifts and the cat are placed for the scene. The sounds are made in code, not recorded.
+- Animals: nests, pigeons, swifts and the cat are placed for the scene. The ambience and animal effects combine Web Audio synthesis and sound effects generated with OpenAI Sound, edited for this project. They are artistic interpretations of Rabat. See [the cut sheet](docs/audio/cuts.json).
 
 The principal monograph, Jacques Caillé's *La mosquée de Hassan à Rabat* (1954), has not been consulted. Measurements and carving should be checked against it.
 

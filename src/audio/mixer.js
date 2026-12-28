@@ -1,0 +1,165 @@
+import { head, incidence, spatial } from './depth.js';
+import { Library } from './library.js';
+import { between, clamp } from './space.js';
+
+const groups = ['world', 'animals', 'people', 'interface'];
+export function defaults() {
+  let prefs;
+  try { prefs = JSON.parse(localStorage.getItem('rabat.levels')); } catch { /* private browsing */ }
+  return Object.fromEntries(groups.map(k => [k, Number.isFinite(prefs?.[k]) ? clamp(prefs[k]) : 1]));
+}
+
+// A slot persists while nearby, a voice dies at the end of one excerpt.
+// Long textures use overlapping grains with different offsets and lengths.
+export class Mixer {
+  constructor(sound) {
+    this.sound = sound;
+    this.x = sound.x;
+    const world = sound.world;
+    this.library = new Library(this.x, world?.q?.get('audio') !== 'synth');
+    this.limit = world?.low ? 12 : 22;
+    this.active = new Set();
+    this.slots = new Map();
+    this.buses = {};
+    this.ambience = this.x.createGain();
+    this.ambience.connect(sound.m);
+    for (const k of groups) {
+      const bus = this.buses[k] = this.x.createGain();
+      bus.gain.value = sound.levels[k];
+      bus.connect(k==='world' || k==='people' ? this.ambience : sound.m);
+    }
+    this.stats = { played: 0, dropped: 0, high: 0 };
+    if (world?.q?.has('audioDebug')) {
+      this.debug = document.createElement('pre');
+      this.debug.style.cssText = 'position:fixed;bottom:2%;left:2%;z-index:90;font:11px monospace;pointer-events:none;background:#101b22df;color:#fff;padding:1em;max-height:40vh;overflow:hidden';
+      document.body.append(this.debug);
+    }
+  }
+  level(group, value) {
+    this.buses[group].gain.setTargetAtTime(value, this.x.currentTime, .05);
+  }
+  focus(duration) {
+    // Leave room for a nearby call without moving any of the four user faders.
+    const g = this.ambience.gain, t = this.x.currentTime;
+    g.cancelScheduledValues(t);
+    g.setTargetAtTime(.72,t,.032);
+    g.setTargetAtTime(1,t+Math.min(1.6,duration),.32);
+  }
+  stop(v) {
+    if (v.stopped) return;
+    v.stopped = true;
+    const t = this.x.currentTime;
+    v.level.gain.setTargetAtTime(0, t, .025);
+    v.source.stop(t + .14);
+  }
+  clear() {
+    this.slots.clear();
+    for (const v of this.active) this.stop(v);
+  }
+  position(v,pan,cutoff,first=false) {
+    const t=this.x.currentTime;
+    let rear=0;
+    if(v.at && this.sound.ear) {
+      const current=incidence(this.sound.ear,v.at);
+      pan=current.pan;rear=current.rear;
+      if(first) v.distance=current.d;
+      // Preserve source mixing while turning. Pull away from abandoned positions.
+      const relative=(4+v.distance)/(4+current.d);
+      if(!first && !v.slot) v.level.gain.setTargetAtTime(v.baseGain*clamp(relative,.02,1.4),t,.08);
+    }
+    const enabled=!!(this.sound.headphones && v.positional);
+    if(enabled && !v.path) v.path=spatial(this.x,v.side,this.buses[v.group]);
+    const h=head(pan,rear,enabled);
+    const set=(a,b)=>first?a.setValueAtTime(b,t):a.setTargetAtTime(b,t,.068);
+    set(v.side.pan,clamp(h.pan,-.92,.92));
+    set(v.tone.frequency,Math.min(cutoff,h.cutoff));
+    v.path?.update(h,t,first);
+  }
+  track() {
+    for(const v of this.active) if(v.at && !v.slot && !v.stopped) this.position(v,0,v.cutoff);
+  }
+  play(kind, gain, pan = 0, opts = {}) {
+    if (this.sound.off || this.sound.dark || gain < .001) return;
+    const { group = 'animals', priority = 2, cutoff = 18000, slot, rate = between(.94,1.05) } = opts;
+    let lowest;
+    if (this.active.size >= this.limit) {
+      for (const v of this.active) if (!v.stopped && v.priority < priority && (!lowest || v.priority < lowest.priority)) lowest = v;
+      if (!lowest || this.active.size >= this.limit + 3) { this.stats.dropped++; return; }
+    }
+    const take = this.library.take(kind);
+    if (!take) return;
+    if (lowest) this.stop(lowest);
+    const x = this.x, t = x.currentTime;
+    const source = x.createBufferSource(), tone = x.createBiquadFilter(), side = x.createStereoPanner();
+    const level = x.createGain(), edge = x.createGain();
+    source.buffer = take.buffer;
+    source.playbackRate.value = rate;
+    side.pan.value = clamp(pan,-.92,.92);
+    level.gain.value = gain;
+    tone.frequency.value = cutoff;
+    tone.Q.value = -.5;
+    const length = Math.min(take.buffer.duration, opts.length ?? Infinity);
+    const offset = (take.buffer.duration - length) * Math.random();
+    const duration = length / rate;
+    const fade = Math.min(opts.fade ?? .008, duration * .36);
+    edge.gain.setValueAtTime(0,t);
+    edge.gain.linearRampToValueAtTime(1,t+fade);
+    edge.gain.setValueAtTime(1,t+duration-fade);
+    edge.gain.linearRampToValueAtTime(0,t+duration);
+    source.connect(tone).connect(edge).connect(level).connect(side).connect(this.buses[group]);
+    const v = { source, tone, side, level, slot, group, priority, end: t+duration, fade, file: take.file };
+    v.at=opts.at;v.cutoff=cutoff;v.baseGain=gain;
+    v.positional=!!(opts.at || opts.positional);
+    this.position(v,pan,cutoff,true);
+    source.onended = () => {
+      for(const node of v.path?.nodes || []) node.disconnect();
+      this.active.delete(v);
+      for (const node of [source,tone,edge,level,side]) node.disconnect();
+    };
+    source.start(t,offset,length);
+    if (priority >= 3 && this.sound.levels[group] > 0) this.focus(duration);
+    this.active.add(v);
+    this.stats.played++;
+    this.stats.high = Math.max(this.stats.high,this.active.size);
+    return v;
+  }
+  bed(key, kind, gain, pan, cutoff, group = 'world', rate = 1, at) {
+    if (gain < .003) return;
+    let slot = this.slots.get(key);
+    if (!slot) { slot = { next: 0 }; this.slots.set(key,slot); }
+    slot.used = true;
+    const t = this.x.currentTime;
+    for (const v of this.active) if (v.slot === slot && !v.stopped) {
+      v.level.gain.setTargetAtTime(gain,t,.14);
+      v.at=at;
+      this.position(v,pan,cutoff);
+      v.source.playbackRate.setTargetAtTime(rate * v.pitch,t,.25);
+    }
+    if (slot.next > t && this.sounding(key)) return;
+    const pitch = between(.97,1.03);
+    const v = this.play(kind,gain,pan,{ slot, group, cutoff, priority: 1, rate: rate*pitch, at, positional:key!=='purr',
+      length: between(4.5,8.5), fade: kind === 'roll' ? .4 : .85 });
+    if (v) v.pitch=pitch;
+    slot.next = v ? v.end - v.fade : t + .22;
+  }
+  sounding(key) {
+    const slot = this.slots.get(key);
+    if (slot) for (const v of this.active) if (v.slot === slot && !v.stopped) return true;
+    return false;
+  }
+  sweep() {
+    for (const [k,s] of this.slots) {
+      if (!s.used) {
+        this.slots.delete(k);
+        for (const v of this.active) if (v.slot === s) this.stop(v);
+      } else s.used = false;
+    }
+  }
+  report(zone, district) {
+    if (!this.debug) return;
+    this.debug.textContent = [
+      [zone, district, this.active.size + '/' + this.limit, 'failed ' + this.library.failures.size].join('  '),
+      ...Array.from(this.active, v => v.file.padEnd(14) + v.side.pan.value.toFixed(2) + '  ×' + v.level.gain.value.toFixed(2))
+    ].join('\n');
+  }
+}

@@ -10,7 +10,7 @@ Two pieces of work run side by side: the places (Chellah, Kasbah of the Udayas, 
 
 ## What happens to it today (`src/site/districts.js`)
 - One place is open at a time: `world.places.here` is null or `{ s, g, ears }`. `s.id` is `chellah`, `kasbah` or `rouah`; **`ears` is the whole list, of every kind, with defaults filled in.**
-- **Only `fountain` and `water` are heard**, with the same sound: those entries are pushed into `sound.basins` on opening and filtered out on leaving, which makes a new array. Every other kind is there, but silent until the new engine reads `world.places.here?.ears`.
+- The loader puts `fountain` and `water` into `sound.basins` and filters them out on leaving. The director reads all eight kinds from `world.places.here?.ears`, skipping objects already present by reference. Optional `shore` and `cafe` hints are described in [the handoff](../../docs/audio/HANDOFF.md).
 - `world.sound` may be missing (picture mode), and a place can open before `sound.start()`.
 
 ## Names other files call
@@ -33,8 +33,20 @@ Wings of other birds are a quarter as loud as in V1 (`near()`, `claps()`): the u
 | `src/ui.js`, `index.html`, `src/style.css` | Round 10: named loading stages, small bar while the city is built, list of places jumps at once |
 | `src/site/land.js`, `people.js`, `tower.js`, `royal.js` | Round 10: builders are generators (`src/core/steps.js`); the plain functions remain |
 | `src/core/solid.js` | Round 10: `town()` makes far houses solid when the cat comes near; `reach()` lists walkable ground |
+| `src/world.js` | Audio branch passes scene time, shares water rings and gates sound during the curtain. |
+| `src/player.js` | Audio branch adds boarding, bow landing, perch tracking and duration of the meow pose. |
+| `src/ui.js` | Audio branch reuses the climb hint and jump button for boarding and disembarking. |
+| `src/site/landmarks.js` | Audio branch updates only the crossings, four pier extensions, moving perches and transport state. |
+| `src/sound.js` | Optional fourth argument to update for the vegetation clock. Existing entry points retained. |
+| `src/site/craft.js` | Joint branch: new. Draws the two ferries with rower and passengers, the moored boats and the tram. It decides nothing: positions, timing and state still come from `crossings.js` and `landmarks.js` |
+| `src/site/crossings.js` | Joint branch: `ferry()` also returns `bob`, `roll` and `lean` (movement of the hull and of the rower's back). Durations, `cycle`, `stroke`, `sweep`, `dip` and `moving` unchanged |
+| `src/site/passengers.js` | Joint branch: riding heights .555 (bow) and .472 (stern) are now real decks, and follow `bob` |
+| `src/site/landmarks.js` | Joint branch: the tram's line lies on the rails (it was up to 65 cm beside them) and has a track on the ground in Salé; total length changes by a few metres, `motion` keeps its meaning. Water rings start at the real tips of the blades |
+| `src/site/kasbah_spots.js` | Joint branch: `shore: 'river'` / `'ocean'` on the shore points, `cafe: true` on the cafe terrace |
+| `src/site/detail.js` | Joint branch: lamp reflections on the river no longer add up to white when seen from a boat at night |
+| `tools/walk.mjs` | Resolve Playwright from the project, accept CHROMIUM and allow slow software rendering. |
 
 ## Who changes what from now on
-- Sound work: `src/sound.js`, boats and tram in `landmarks.js`, the sound calls in `world.js`.
-- Places: `src/site/{chellah,kasbah,rouah,life}*.js`, `districts.js`, `ui.js`, `places.js`, the rest of `landmarks.js`.
+- Sound work: `src/sound.js`, `src/audio/`, movement and timing of boats and tram (`crossings.js`, `passengers.js`), the sound calls in `world.js`.
+- Places: `src/site/{chellah,kasbah,rouah,life}*.js`, `districts.js`, `ui.js`, `places.js`, the look of boats and tram (`craft.js`), the rest of `landmarks.js`.
 - Anything else in a shared file: small commits, and one line in the table above.
