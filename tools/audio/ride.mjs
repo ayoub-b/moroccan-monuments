@@ -8,7 +8,7 @@ const browser=await chromium.launch({executablePath:process.env.CHROMIUM || unde
 try {
   const page=await browser.newPage({viewport:{width:520,height:340}});
   page.on('pageerror',console.error);
-  await page.goto(server.resolvedUrls.local[0]+'?shot&q=low&only=city&cam=-247,-29,-592&to=-242,-31,-597');
+  await page.goto(server.resolvedUrls.local[0]+'?shot&q=low&only=city,birds&cam=-247,-29,-592&to=-242,-31,-597');
   await page.waitForFunction(()=>window.__ready || window.__bad,null,{timeout:110000});
   const result=await page.evaluate(()=>{
     const w=window.__world, P=w.player, a=w.land.places, S=w.solid;
@@ -44,10 +44,25 @@ try {
     w.input.hit.add('KeyE');run(15);
     const ride=s.ferry===boat && s.state==='stand' && Math.hypot(s.p.x-marker[0],s.p.z-marker[2])<.2;
     w.input.hit.add('Space');run(1.5);
-    return {results,ride,flew:s.state==='fly' && !s.ferry};
+    // Follow the centre carriage with the listener over several passes.
+    const calls = [];
+    w.birds.night(0);
+    w.sound.gull = (gain,bird) => {
+      const railDistance = Math.min(...a.tram.map(([x,y,z])=>Math.hypot(x-bird.x,y-bird.y,z-bird.z)));
+      calls.push({railDistance,speed:a.motion.speed,gain});
+    };
+    for(let i=0;i<3200;i++) {
+      w.marks.tick(.2,w.cam);
+      const [x,y,z] = a.tram[2];
+      w.sound.ear = {x,y,z,rx:1,rz:0};
+      w.birds.tick(.2,w.cam);
+    }
+    return {results,ride,flew:s.state==='fly' && !s.ferry,calls};
   });
   console.log(result);
   assert.equal(result.results.length,4);
   for(const r of result.results) assert(r.boarded && r.jump<1.6 && r.worst<.001 && r.landed && r.position[1]>-32 && Math.abs(r.top+31.45)<.01);
   assert(result.ride && result.flew);
+  assert(result.calls.length>0);
+  for (const c of result.calls) assert(c.speed>3.5 && c.railDistance<48 && c.gain>0);
 } finally { await browser.close(); await server.close(); }

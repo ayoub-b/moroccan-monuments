@@ -3,6 +3,7 @@
 import { createServer } from 'vite';
 import { createRequire } from 'node:module';
 import { spawnSync } from 'node:child_process';
+import { counts } from '../../src/audio/bank.js';
 import assert from 'node:assert/strict';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const server = await createServer({base:'/review/', server:{host:'127.0.0.1',hmr:false},logLevel:'error'});
@@ -28,7 +29,8 @@ try {
     window.AudioContext=class { constructor(){return ctx;} };
     const q=new URLSearchParams({headphones:phones}), land={places:{}};
     const P={mode:'cat',s:{state:'stand',v:0},c:{still:0,ground:true},solid:{},crowd:[]};
-    const world={q,land,player:P,hourNow:9,places:{}};
+    const neighbour = {clip:'sit',p:{x:3,y:.35,z:-1}};
+    const world={q,land,player:P,hourNow:9,places:{here:{s:{id:'demo'},ears:[],g:{life:{cats:[neighbour]}}}}};
     const s=new Sound(world);
     s.places=land.places;
     s.start();
@@ -44,7 +46,7 @@ try {
     ]};
     s.basins=[{x:3,y:0,z:0,r:5,g:.20}];
     const bird={clacks:0,throat:.7}, boat={};
-    const route={a:[96,-300],b:[140,-366],p:41,l:Math.hypot(44,66)};
+    const route={a:[96,-300],b:[140,-366],p:Math.hypot(44,66)/.85-17,l:Math.hypot(44,66)};
     const timings=[], captured={walls:0,tracked:0,skim:0,axles:0};
     const check=()=>{
       captured.walls=Math.max(captured.walls,s.walls.cover);
@@ -73,7 +75,11 @@ try {
           at(P.s.p.x,h+1,-311);
         }
         if (i<20 && i%4===0) s.paw(i/4,1.3);
-        if (i===21) s.meow();
+        if (i===21) {
+          s.meow();
+          // Cue the optional reply for this listening take.
+          s.director.caller=neighbour; s.director.replyAt=4.2;
+        }
         if (i>35 && i<58 && i%5===0) s.lap();
         if (i===60) P.mode='stork';
         if (i>=64 && i<84) {bird.clacks++;s.clatter(.1,{x:-1,y:1,z:0},P.camP,bird);}
@@ -91,6 +97,7 @@ try {
         at(0,-24,0);
         s.places.bridge=[[0,-16,0]];
         s.places.tram=Array.from({length:5},(_,k)=>[(t-32)*9.5+(k-2)*14.5,-16,-4]);
+        if (i===303) s.gull(.48,{x:-19,y:-6,z:-6});
         s.places.motion={speed:9.5,departure:0,direction:1,sinceStart:t};
       } else {
         orbit(-724.6,-18.5,-1092.4,1.96*Math.sin((t-39)*.58));
@@ -123,9 +130,9 @@ try {
   assert(result.captured.walls>.4 && result.captured.skim>5 && result.captured.axles===5);
   assert.equal(result.captured.tracked>0,result.phones==='on');
   assert.deepEqual(errors,[]);
-  assert.equal(result.decoded,85);
+  assert.equal(result.decoded,Object.values(counts).reduce((a,b)=>a+b));
   assert(result.left>.001 && result.right>.001 && result.diff>.001 && result.peak<1 && result.tail<.001);
-  for(const k of ['meow','wing','river','row','roll','glass','whisper','tea']) assert(result.heard.includes(k),k);
+  for(const k of ['meow','wing','river','row','moor','roll','glass','whisper','tea']) assert(result.heard.includes(k),k);
   if (process.argv[2]) {
     const data=[];
     for (let n=0;n<result.length;n+=524288) {

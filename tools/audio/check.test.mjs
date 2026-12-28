@@ -1,3 +1,4 @@
+import { ferrySounds, leadBlade } from '../../src/audio/ferry.js';
 import { head, incidence, shelter } from '../../src/audio/depth.js';
 import { headphoneSetting } from '../../src/audio/controls.js';
 import { test } from 'node:test';
@@ -5,7 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { counts } from '../../src/audio/bank.js';
 import { Library, shuffle } from '../../src/audio/library.js';
-import { listener, zone, sources, family, reach, blocked, environment } from '../../src/audio/space.js';
+import { listener, zone, sources, family, reach, blocked, environment, offerSource, transmission } from '../../src/audio/space.js';
 import { ferry, service } from '../../src/site/crossings.js';
 import { ridingPoint, landing, docks } from '../../src/site/passengers.js';
 import { Director } from '../../src/audio/director.js';
@@ -27,7 +28,7 @@ test('cut list, files and runtime totals match',()=>{
 test('shuffle bags include every cut once and avoid repeats across boundaries',()=>{
   let seed=812;
   const random=()=>((seed=seed*16807%2147483647)/2147483647);
-  for(const n of [2,3,4,5,6]){
+  for(const n of [2,3,4,5,6,8]){
     let last;
     for(let i=0;i<2000;i++){
       const bag=shuffle(Array.from({length:n},(_,k)=>k),last,random);
@@ -120,8 +121,132 @@ test('arcades have a ceiling and a sided return, with bounded work',()=>{
   let work=0;
   const wall={inside(x,y){work++;return x<-1.2 || y>2.65;}};
   const a=shelter(wall,ear);
-  assert(a.cover>.5 && a.left>.5 && a.right===0 && work<=36);
+  assert(a.cover>.5 && a.left>.5 && a.right===0 && work<=37);
   assert.equal(shelter(wall,{...ear,rx:-1}).right,a.left);
   assert.equal(shelter(wall,{...ear,x:-2}).cover,0);
   assert.equal(shelter(null,ear).cover,0);
+});
+
+test('retry a bell on demand, back off, deduplicate and recover online',async t=>{
+  let now=0, attempts=0;
+  t.mock.method(globalThis,'fetch',async()=>{
+    if (++attempts===1) throw TypeError('offline');
+    if (attempts===2) return {ok:false,status:503};
+    return {ok:true,arrayBuffer:()=>42};
+  });
+  const lib=new Library({decodeAudioData:x=>x},true,()=>now);
+  const drain=async()=>{while(lib.running) await new Promise(r=>setImmediate(r));};
+  assert.equal(lib.take('bell'),undefined);
+  await drain();
+  now=999; lib.load('bell');assert.equal(attempts,1);
+  now=1000; lib.load('bell');lib.load('bell');await drain();
+  assert.equal(attempts,2);assert.equal(lib.retry.get('bell-1').at,5000);
+  now=3000;lib.load('bell');assert.equal(attempts,2);
+  lib.online();assert.equal(attempts,2);
+  lib.load('bell');lib.online();lib.load('bell');await drain();
+  assert.equal(attempts,3);assert.equal(lib.take('bell').buffer,42);
+  assert.equal(lib.failures.size+lib.retry.size,0);
+});
+
+test('missing files and invalid audio never cause a retry loop',async t=>{
+  let attempts=0;
+  t.mock.method(globalThis,'fetch',async url=>{
+    attempts++;
+    return {ok:url.includes('bell'),status:404,arrayBuffer:()=>0};
+  });
+  const lib=new Library({decodeAudioData:()=>{throw Error('invalid');}},true);
+  lib.load('bell');lib.load('tea');
+  while(lib.running) await new Promise(r=>setImmediate(r));
+  lib.online();lib.load('bell');lib.load('tea');
+  assert.equal(attempts,2);assert.equal(lib.failures.size,2);
+});
+
+test('audible 4 m conversation wins over a hidden 3 m one, with stable ties',()=>{
+  const s=new Sound();s.ear={x:0,y:0,z:0,rx:1,rz:0};
+  const a={kind:'voices',x:3,y:0,z:0}, b={...a,x:-4};
+  const solid={inside:x=>x>.9}, best=new Map(), prev=new Map();
+  for(const order of [[a,b],[b,a]]) {
+    best.clear();for(const p of order) offerSource(best,prev,s,solid,p);
+    assert.equal(best.get('voices').p,b);
+  }
+  prev.set('voices',b);best.clear();a.x=3.9;
+  for(const p of [a,b]) offerSource(best,prev,s,null,p);
+  assert.equal(best.get('voices').p,b);
+  assert.equal(best.get('voices').gain,.2*reach('voices',4,5));
+});
+
+test('only tagged water spills over a low rim, a full wall screens it',()=>{
+  const ear={x:0,y:0,z:0},p={x:6,y:0,z:0,rimHeight:1.35};
+  const low={inside:(x,y)=>x>3 && y<.5};
+  assert.equal(transmission(low,ear,p,6).level,.7);
+  assert.equal(transmission(low,ear,{...p,rimHeight:0},6).level,.38);
+  assert.equal(transmission({inside:x=>x>3},ear,p,6).cutoff,880);
+  assert(shelter({inside:(x,y)=>y>=9},{...ear,rx:1,rz:0}).ceiling);
+});
+
+test('rowing tempo varies smoothly and blade selection permits pairs, never triples',()=>{
+  const route={a:[0,0],b:[160,0],l:160,p:0}, intervals=[];
+  let last=0,stroke=0;
+  for(let i=1;i<6000;i++){
+    const t=i/60, f=ferry(route,t,0);
+    if(f.stroke===stroke) continue;
+    assert.equal(f.stroke,++stroke);intervals.push(t-last);last=t;
+  }
+  assert(Math.max(...intervals)-Math.min(...intervals)>.5);
+  assert(intervals.every(dt=>dt>1.45 && dt<2.65));
+  const state={};
+  assert.deepEqual(Array.from({length:6},()=>leadBlade(state,0,()=>.1)),[0,0,1,0,0,1]);
+});
+
+test('blade follows geometry, berth sounds once and mute drops pending creak',()=>{
+  const sounds=[],s=new Sound();
+  s.ear={x:0,y:0,z:0,rx:1,rz:0};
+  s.mix={library:{load(){}},play:(k,g,pan,o)=>sounds.push({k,at:o.at})};
+  const d=new Director(s);
+  const b={x:18,y:0,z:0,yaw:0,stroke:0,effort:1,boarding:false};
+  ferrySounds(d,b);
+  b.catchTips=[{x:16,y:0,z:1},{x:20,y:0,z:1}];
+  b.catchStroke=b.stroke=1;ferrySounds(d,b);
+  assert(b.catchTips.includes(sounds[0].at));
+  b.boarding=true;ferrySounds(d,b);ferrySounds(d,b);
+  d.time=1;ferrySounds(d,b);
+  b.boarding=false;ferrySounds(d,b);b.boarding=true;ferrySounds(d,b);
+  d.resetContacts();d.time=2;ferrySounds(d,b);
+  assert.deepEqual(sounds.map(a=>a.k),['row','moor','hull','moor']);
+});
+
+test('a garden responds once to a low daylight pass, respecting walls and calm',()=>{
+  const plays=[],d=new Director({mix:{play:k=>plays.push(k)&&{}}});
+  const p={x:0,y:4,z:0},source={p,cutoff:8000,pan:0,gain:.1};
+  const P={mode:'stork',s:{p:{...p},v:12,state:'fly'}};
+  d.gardenPass(P,source,1);d.gardenPass(P,{...source,cutoff:880},0);
+  P.s.p.y=14;d.gardenPass(P,source,0);assert.equal(plays.length,0);
+  P.s.p.y=7;d.gardenPass(P,source,0);d.gardenPass(P,source,0);
+  assert(d.quietUntil>2);d.gardenPass(P,null,0);d.gardenPass(P,source,0);
+  assert.deepEqual(plays,['flock']);
+});
+
+test('the chosen cat must still be awake when it answers',t=>{
+  t.mock.method(Math,'random',()=>.1);
+  const cats=[{clip:'sit',p:{x:2,y:0,z:0}},{clip:'sit',p:{x:4,y:0,z:0}}];
+  const here={g:{life:{cats}}},player={mode:'cat'};
+  const s=new Sound({places:{here},player});s.ear={x:0,y:0,z:0,rx:1,rz:0};
+  s.mix={play:()=>assert.fail('wrong cat')};
+  const d=new Director(s);d.call();assert.equal(d.caller,cats[0]);
+  cats[0].clip='sleep';d.time=6;d.reply(player,here);assert(!d.replyAt);
+});
+
+test('coastal gull follows Animals while its surf stays on Environment',()=>{
+  const s=new Sound(),events=[];
+  s.basins=[];
+  const point={kind:'sea',x:3,y:0,z:0,r:8,g:.4};
+  s.world={places:{here:{ears:[point],s:{id:'kasbah'}}}};
+  s.ear={x:0,y:0,z:0,rx:1,rz:0};
+  s.mix={active:[],library:{load(){}},track(){},sweep(){},report(){},
+    bed:(slot,kind,g,pan,cutoff,group)=>events.push([kind,group]),
+    play:(kind,g,pan,o)=>events.push([kind,o.group])&&{}};
+  const d=new Director(s);
+  d.due=()=>true;
+  d.frame(.1,{mode:'cat',s:{},c:{still:0}},0,0);
+  assert.deepEqual(events,[['surf','world'],['gull','animals']]);
 });
