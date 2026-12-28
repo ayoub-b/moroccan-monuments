@@ -4,6 +4,8 @@ La Koutoubia, ses jardins et Jemaa el-Fna (`marrakech.html`) utilisent le moteur
 
 Les 31 familles de Rabat restent disponibles. Le chat, la cigogne, les pigeons, l’eau des bassins, les pas, les voix et la circulation en viennent. Rien à refaire pour elles.
 
+La suite, en une page : [MARRAKECH_NEXT.md](MARRAKECH_NEXT.md) (quoi changer, et où).
+
 ## À produire
 
 Mono, sauf `square`. Niveaux et filtres sont réglés par `prepare.py`. Prises sèches : la distance, les murs et l’espace sont ajoutés par le moteur.
