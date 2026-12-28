@@ -85,6 +85,7 @@ Wings of other birds are a quarter as loud as in V1 (`near()`, `claps()`): the u
 | `src/ui.js`, `src/core/here.js`, `src/style.css` | Marrakech, fourth round: the arrow to the next place skips what lies more than 40 m above the cat; the night light on the minaret grows towards the top; the lines of the phone app |
 | `src/site/people.js`, `folk.js`, `plants.js` | Marrakech, fourth round: shoulders that fall away from the neck, elbows that stay whole when bent, hair without furrows, denser date palms from afar. Gestures and their clock are untouched; Rabat is drawn as before |
 | `src/core/pocket.js` (new) | the Koutoubia as an app on a phone, offline. Only `src/marrakech/main.js` calls it. Sound files are part of `pack.json`, which `tools/offline.mjs` writes at each deployment: a new cut needs nothing else |
+| `src/core/shade.js`, `src/site/plants.js`, `people.js` | Marrakech, fifth round: the pool of a `big` lamp falls off sooner; thicker forked trunks for its loose orange trees; the reins of the draught horses end on their backs, the rest hangs on the carriage. Gestures and clock untouched, Rabat drawn as before |
 
 ## Who changes what from now on
 - Sound work: `src/sound.js`, `src/audio/`, movement and timing of boats and tram (`crossings.js`, `passengers.js`), the sound calls in `world.js`.
