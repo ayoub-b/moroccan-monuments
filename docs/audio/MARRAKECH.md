@@ -1,14 +1,14 @@
 # Marrakech · Commande sonore
 
-La Koutoubia, ses jardins et Jemaa el-Fna (`marrakech.html`) utilisent le moteur de Rabat, avec ses règles de distance, de murs, de priorité et de silence. La banque contient 111 coupes de Marrakech dans 31 familles, dont les trois gestes supplémentaires. Les sources sont des créations Sound montées pour cette scène. Les MP3 sont livrés dans `public/audio`. Les WAV source restent hors du dépôt.
+La Koutoubia, ses jardins et Jemaa el-Fna (`marrakech.html`) utilisent le moteur de Rabat, avec ses règles de distance, de murs, de priorité et de silence. La banque contient 129 coupes de Marrakech dans 33 familles, dont les trois gestes supplémentaires. Les sources sont des créations Sound montées pour cette scène. Les MP3 sont livrés dans `public/audio`. Les WAV source restent hors du dépôt.
 
-**À compléter** — `gnaoua` est en attente. Sound a bloqué cette prise. Le moteur demande le cercle à 104 BPM, mais il reste silencieux et ne masque pas ses voisins. Une demande signalée par le test de promenade ne prouve pas qu’un fichier a été décodé.
+**À compléter** — Sound a bloqué la prise musicale `gnaoua`. Les mains et les pas se font entendre séparément à 104 BPM, sans atténuer les musiciens voisins. Une demande signalée par le test de promenade ne prouve pas qu’un fichier a été décodé.
 
 Les 31 familles de Rabat restent disponibles. Les deux dernières variations de bruant assemblent les deux cris courts en ordre inverse. Le conteur joue par souffles, sifflements et imitations, avec les rires du public.
 
 ## Prises et déclenchements
 
-Les sources `square`, `fronds`, `soar` et `nightfall` sont stéréo. Les autres sont mono. Niveaux et filtres sont réglés par `prepare.py`. Prises sèches : la distance, les murs et l’espace sont ajoutés par le moteur.
+Les sources `square`, `fronds`, `soar`, `avenue` et `nightfall` sont stéréo. Les autres sont mono. Niveaux et filtres sont réglés par `prepare.py`. Prises sèches : la distance, les murs et l’espace sont ajoutés par le moteur.
 
 | Famille | Variantes | Durée | Ce qu’on entend | Ce qui la déclenche |
 |---|---|---|---|---|
@@ -23,6 +23,8 @@ Les sources `square`, `fronds`, `soar` et `nightfall` sont stéréo. Les autres 
 | `press` | 3 | 1 à 2,2 s | Presse à levier, une orange écrasée, le jus dans le verre | Toutes les 6 à 17 s devant les charrettes |
 | `cups` | 5 | 0,6 à 1,4 s | Les gobelets et la clochette de laiton du guerrab, le porteur d’eau | Toutes les 3 à 9 s, quatre porteurs d’eau |
 | `bunting` | 5 | 0,8 à 1,8 s | Bruant du Sahara (*Emberiza sahari*, « tibibt »), chant court et grêle des toits | Toutes les 5 à 19 s de jour |
+| `palm` | 9 | 0,18 à 0,19 s | Mains des spectateurs autour du danseur | Au contact des paumes du premier rang. En mode léger, seules les mains du danseur sont animées dans ce groupe. |
+| `slipper` | 9 | 0,53 s | Cuir qui frotte et retombe sur une dalle | Le danseur repose le pied après avoir tourné |
 | `gnaoua` | 0 sur 3 | 16 à 30 s | Guembri grave, qraqeb métalliques, réponse d’un chœur d’hommes sans paroles distinctes | Le cercle des Gnaoua |
 | `ghaita` | 3 | 14 à 24 s | Ghaïta et bendir des charmeurs de serpents, phrase nasillarde et ronde | Le cercle des serpents |
 | `tale` | 3 | 14 à 24 s | Conteur : le ton, le suspense, un silence, le rire du public. **Pas de mots intelligibles** tant qu’un locuteur n’a pas relu le texte | Le cercle du conteur |
@@ -52,7 +54,13 @@ Les sources `square`, `fronds`, `soar` et `nightfall` sont stéréo. Les autres 
 
 Au pied du minaret et sur la place, le chat suit du regard les pigeons posés. Les oiseaux anticipent son approche quand il court. Chaque pigeon garde sa position sonore pendant le vol. Au décollage le roucoulement cesse et on entend les premières ailes. Les départs simultanés partagent une prise. Une plume froisse à la pose. Une cigogne éveillée au nid peut répondre de jour à un claquement de bec après la dernière frappe du joueur.
 
- Les treize jets du canal se partagent une voix. La même règle vaut pour les palmiers et les étals de chaque famille. Les terrasses du café placent les verres, le thé et les murmures à la hauteur des tables, au sol et sur le toit.
+Les treize jets du canal se partagent une voix. La même règle vaut pour les palmiers et les étals de chaque famille. Les terrasses du café placent les verres, le thé et les murmures à la hauteur des tables, au sol et sur le toit.
+
+### Au bord de la halqa
+
+Sur la place, à (431, −33), le danseur retombe un temps sur deux et les mains du premier rang se ferment au quart du temps suivant. Les appels `palm` et `slipper` suivent les gestes de `crowd.js`. Ils disparaissent quand on masque les passants. Les enregistrements bruts sont `palmsfx.wav` et `dancefx.wav`.
+
+Pour compléter la scène musicale, privilégier une prise originale autorisée par les interprètes, sans répertoire repris. Prévoir trois variantes instrumentales de huit mesures à 104 BPM en 4/4 (18,462 s chacune), prises sèches, avec une mesure de décompte séparée et sans applaudissements. Enregistrer si possible le guembri et les qraqeb sur deux pistes distinctes. Les bruitages du public restent pilotés par le jeu.
 
 ### Musiques et conte
 
@@ -113,5 +121,5 @@ Avec `marrakech.html?audioDebug`, comparer haut-parleurs et casque, puis le mode
 ## À écouter en premier
 
 1. La calèche au départ du pied du minaret : l’accord entre les pattes et les sabots, puis le passage de l’asphalte au bruit de la place.
-2. Passer de la ghaïta aux tambours au crépuscule. Comparer les attaques dans chaque cercle et vérifier que le cercle des Gnaoua, encore muet, ne baisse pas le niveau des autres.
+2. Passer de la ghaïta aux tambours au crépuscule. Comparer les attaques dans chaque cercle et vérifier que les mains et les pas du cercle ne baissent pas le niveau des musiciens voisins.
 3. Le haut du minaret : il ne reste qu’une rumeur, les bruants et le vent.

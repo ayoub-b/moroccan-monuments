@@ -43,6 +43,7 @@ export class Director {
     this.caller = this.replyAt = this.garden = this.axial = this.distance = undefined;
     this.service = this.lastWhisper = this.terraceState = null;
     this.gestures = new WeakMap();
+    this.lastContact = {};
     this.departure = this.s.places?.motion?.departure;
     this.quietUntil = 0;
   }
@@ -186,6 +187,36 @@ export class Director {
         perch.coo=play('coo',perch,.21*env.birds,between(.9,1.07));
     }
   }
+  // The dancer lands as the positive half of the vertical sine ends.
+  // The front row closes its palms at the crest of beatK, a quarter beat later.
+  circleFoley(crowd) {
+    const {dancer, listeners} = this.s.places;
+    const time=this.world.many?.folk?.time;
+    if (!dancer || !Number.isFinite(time)) return;
+    const beat=60/104, m=this.mix;
+    const last=this.lastContact ||= {};
+    const cue=(kind,period,phase,at,gain,spread) => {
+      const {d,pan}=this.s.from(at);
+      if (d>=14) return;
+      m.library.load(kind);
+      const n=Math.ceil((time/beat-phase)/period);
+      const wait=(n*period+phase)*beat-time;
+      if (wait>.16 || last[kind]===n) return;
+      last[kind]=n;
+      const level=gain*attenuation(d,4.6)*clamp((14-d)/5);
+      m.play(kind,level,pan,{at,wait:Math.max(0,wait-.01+between(-spread,spread)),
+        group:'people',priority:1,fade:.003,cutoff:13500/(1+d/9)});
+    };
+    cue('slipper',2,1,dancer,.215,.004);
+    // In low detail the front row isn't drawn. The dancer still claps.
+    if (!listeners?.length) {
+      cue('palm',1,0,{x:dancer.x,y:dancer.y+1.16,z:dancer.z},.21,.006);
+      return;
+    }
+    const n=Math.ceil(time/beat-.25);
+    const at=listeners[((n%listeners.length)+listeners.length)%listeners.length];
+    cue('palm',1,.25,at,.22+.15*crowd,.014);
+  }
   frame(dt,P,night,sceneTime) {
     const s = this.s, w = this.world, m = this.mix, ear = s.ear;
     this.time += dt;
@@ -279,8 +310,11 @@ export class Director {
         const source = best.get(k);
         if (source && source.d < 16 && m.sounding(k)) inside = Math.max(inside,clamp((16-source.d)/10));
       }
+      const byDancer = marrakech && guests && best.get('gnaoua')?.d<18;
       this.previous.clear();
       for (const [k,{p,d,pan,gain:g,cutoff,route}] of best) {
+        // Leave headroom for the nearby contacts on a twelve-voice device.
+        if (w?.low && byDancer && (k==='avenue' || (k==='tales' && d>40) || (k==='grill' && d>24))) continue;
         if (crowds.includes(k) && !guests) continue;
         this.previous.set(k,p);
         if (p === this.terrace) this.cafeGain = g/.18;
@@ -361,6 +395,7 @@ export class Director {
             break;
         }
       }
+      if (byDancer) this.circleFoley(crowd);
       this.nearby(P,env,guests,best);
     }
     m.sweep();

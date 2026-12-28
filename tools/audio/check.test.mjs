@@ -392,3 +392,25 @@ test('the distant avenue stays stereo on both sides of the listener',()=>{
   assert.equal((a.x+b.x)/2,3);
   assert.equal(Math.abs(a.x-b.x),86);
 });
+
+test('the dancer lands on alternate beats and palms close at the pose maximum',t=>{
+  t.mock.method(Math,'random',()=>.5);
+  const dancer={x:2,y:.02,z:0}, row=[{x:3,y:1,z:0},{x:-3,y:1,z:0}];
+  const folk={time:0}, contacts=[];
+  const s=new Sound({many:{folk}});
+  s.places={dancer,listeners:row};s.ear={x:0,y:.6,z:0,rx:1,rz:0};
+  s.mix={library:{load(){}},play:(k,g,pan,o)=>contacts.push({k,g,pan,...o})};
+  const d=new Director(s), beat=60/104;
+  for (const phase of [.05,.1,.84,.9,1.14,1.19,1.93]) {
+    folk.time=phase*beat; d.circleFoley(.98);
+  }
+  assert.deepEqual(contacts.map(c=>c.k),['palm','slipper','palm']);
+  assert.equal(contacts[0].at,row[0]);assert.equal(contacts[1].at,dancer);
+  assert.equal(contacts[2].at,row[1]);
+  assert(Math.abs(contacts[0].wait+.01-.2*beat)<.001);
+  assert(contacts.every(c=>c.group==='people' && c.priority===1 && c.g>0));
+  s.places.listeners=[];d.circleFoley(.4);
+  assert.equal(contacts.length,4);assert.equal(contacts[3].at.x,dancer.x);
+  s.ear.x=50;folk.time=2.95*beat;d.circleFoley(1);
+  assert.equal(contacts.length,4);
+});

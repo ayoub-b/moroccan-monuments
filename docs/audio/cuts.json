@@ -1358,5 +1358,117 @@
       "in": 9.62,
       "out": 9.93
     }
+  ],
+  "palm": [
+    {
+      "file": "palm-1",
+      "take": "palmsfx",
+      "in": 0.22,
+      "out": 0.4
+    },
+    {
+      "file": "palm-2",
+      "take": "palmsfx",
+      "in": 1.6,
+      "out": 1.79
+    },
+    {
+      "file": "palm-3",
+      "take": "palmsfx",
+      "in": 2.86,
+      "out": 3.05
+    },
+    {
+      "file": "palm-4",
+      "take": "palmsfx",
+      "in": 4.18,
+      "out": 4.37
+    },
+    {
+      "file": "palm-5",
+      "take": "palmsfx",
+      "in": 5.5,
+      "out": 5.69
+    },
+    {
+      "file": "palm-6",
+      "take": "palmsfx",
+      "in": 6.68,
+      "out": 6.87
+    },
+    {
+      "file": "palm-7",
+      "take": "palmsfx",
+      "in": 7.87,
+      "out": 8.06
+    },
+    {
+      "file": "palm-8",
+      "take": "palmsfx",
+      "in": 9.03,
+      "out": 9.22
+    },
+    {
+      "file": "palm-9",
+      "take": "palmsfx",
+      "in": 10.2,
+      "out": 10.39
+    }
+  ],
+  "slipper": [
+    {
+      "file": "slipper-1",
+      "take": "dancefx",
+      "in": 0.33,
+      "out": 0.86
+    },
+    {
+      "file": "slipper-2",
+      "take": "dancefx",
+      "in": 1.35,
+      "out": 1.88
+    },
+    {
+      "file": "slipper-3",
+      "take": "dancefx",
+      "in": 2.51,
+      "out": 3.04
+    },
+    {
+      "file": "slipper-4",
+      "take": "dancefx",
+      "in": 3.79,
+      "out": 4.32
+    },
+    {
+      "file": "slipper-5",
+      "take": "dancefx",
+      "in": 4.82,
+      "out": 5.35
+    },
+    {
+      "file": "slipper-6",
+      "take": "dancefx",
+      "in": 5.89,
+      "out": 6.42
+    },
+    {
+      "file": "slipper-7",
+      "take": "dancefx",
+      "in": 7.04,
+      "out": 7.57
+    },
+    {
+      "file": "slipper-8",
+      "take": "dancefx",
+      "in": 8.17,
+      "out": 8.7
+    },
+    {
+      "file": "slipper-9",
+      "take": "dancefx",
+      "in": 9.44,
+      "out": 9.97
+    }
   ]
 }

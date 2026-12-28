@@ -61,5 +61,7 @@ export const counts = {
   "ripple": 2,
   "nightfall": 2,
   "avenue": 2,
-  "bark": 5
+  "bark": 5,
+  "palm": 9,
+  "slipper": 9
 };

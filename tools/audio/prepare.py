@@ -53,7 +53,7 @@ def cut(name, take, *windows):
 
     for start, end in windows:
         y = audio[round(start*rate):round(end*rate)].copy()
-        if name not in ("bark","avenue","trill","dust","pad","splash","bill","soar","fronds","nightfall","swift","ripple","silk","twig",
+        if name not in ("palm","slipper","bark","avenue","trill","dust","pad","splash","bill","soar","fronds","nightfall","swift","ripple","silk","twig",
                         "hoof","jingle","snort","sizzle","cups","press","bunting","horn","click","applause","purr","voices","whisper","jet","river","surf","road","roll","leaves","tea",
                         "wheels","moped","square","grill") and not tune:
             frame = rate//100
@@ -161,6 +161,11 @@ if city != 'rabat':
     cut('nightfall','nightfall',(.35,11.8),(11.91,23.72))
     # Keep the wash before the isolated horn on the source reel.
     cut('avenue','avenue',(.2,9.7),(9.8,19.5))
+    # Hands and leather soles, separate from the music. Keep the attack at +10 ms.
+    cut('palm','palmsfx',(.22,.40),(1.60,1.79),(2.86,3.05),(4.18,4.37),
+        (5.50,5.69),(6.68,6.87),(7.87,8.06),(9.03,9.22),(10.20,10.39))
+    cut('slipper','dancefx',(.33,.86),(1.35,1.88),(2.51,3.04),(3.79,4.32),
+        (4.82,5.35),(5.89,6.42),(7.04,7.57),(8.17,8.7),(9.44,9.97))
     cut('bark','bark',(.26,.46),(2.61,2.88),(4.9,5.16),(7.24,7.56),(9.62,9.93))
 
 sheet.write_text(json.dumps(index,indent=2)+'\n')

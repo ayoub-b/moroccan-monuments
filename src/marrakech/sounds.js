@@ -65,7 +65,10 @@ export function sounds(W) {
       for (const g of [W.gardens, W.square, W.wild]) take(g); Object.assign(life, W.wild?.life || {});
       if (W.gardens) gardens(W.gardens);
       if (W.square) market(W.square);
-      for (const f of W.folk?.figures || []) if (f.bell) put('sellers', f.x, f.z, 1.3, 9, .4, 'water seller', { of: f });
+      const cast = W.folk?.figures || [];
+      this.dancer = cast.find(f=>f.dance);
+      this.listeners = cast.filter(f=>f.claps==='gnaoua').map(f=>({ x:f.x,y:f.y+1.16,z:f.z }));
+      for (const f of cast) if (f.bell) put('sellers', f.x, f.z, 1.3, 9, .4, 'water seller', { of: f });
       put('traffic', 128, -14, .6, 26, .22, 'crossing by the gardens'); put('traffic', 330, 22, .6, 24, .20, 'avenue to the square'); put('traffic', -100, 210, .6, 24, .18, 'road south of the gardens');
       // Traffic beyond the gardens, with just one stereo image at a time.
       for (const [x,z] of [[128,-14],[-100,210],[-305,131],[275,27]])
