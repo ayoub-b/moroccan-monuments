@@ -1,6 +1,8 @@
 # V10 · Revue audio avant publication
 
-La branche [feat/v10-audio](https://github.com/ayoub-b/moroccan-monuments/tree/feat/v10-audio) part de `review/scenes-audio` au commit `b7084a2`. Le moteur V2 et les nouvelles scènes sont déjà présents. Pour la revue commune, comparer les [changements audio](https://github.com/ayoub-b/moroccan-monuments/compare/b7084a25f69f97046fc28a5b9869e89a22d01730...feat/v10-audio) et suivre le [guide](AUDIO_INTEGRATION.md) sur une branche de travail.
+La V10 réunit les scènes de `review/scenes-audio`, les interactions sonores et le [rendu Immersion](IMMERSION.md). Sur une copie à jour de `main` qui contient cette intégration, la banque et le moteur font déjà partie du jeu. Avant de publier, vérifier les 95 MP3 dans `dist/audio`, dont huit stéréo. La compilation conserve les chemins relatifs pour la publication sous `round-10/`.
+
+Le mode écouteurs s’active dans le panneau de mixage ou avec `?headphones=on`. Le parcours de démonstration déplace un groupe de visiteurs pour les besoins de l’écoute. En jeu, le groupe reste devant la porte de Bab Rouah.
 
 ## À préserver dans les scènes
 

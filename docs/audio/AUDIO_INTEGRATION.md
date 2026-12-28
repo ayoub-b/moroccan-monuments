@@ -1,6 +1,8 @@
-# Intégrer sans toucher à la branche de production
+# Intégration de l’audio V10
 
-## Depuis GitHub
+Le moteur, les 95 MP3 et les tests font partie de la version intégrée. Pour une branche issue de cette version, suivre la [fiche de passation](HANDOFF.md) et les [contrôles Immersion](IMMERSION.md). La publication sur GitHub Pages est une opération distincte, gérée par `tools/pages.sh`.
+
+## Import dans une ancienne branche de scènes
 
 La [branche audio V10](https://github.com/ayoub-b/moroccan-monuments/tree/feat/v10-audio) inclut les 95 MP3, le moteur, les interactions et les tests. La base de référence est `review/scenes-audio` au commit `b7084a2`, avec les trois nouveaux quartiers et le son V2 déjà intégrés. Vérifier que `origin` désigne `ayoub-b/moroccan-monuments`.
 
@@ -34,6 +36,7 @@ Pour rapprocher une version plus récente, travailler sur une branche dédiée e
 | ui.js | Actions 6 et 7 sur les contrôles de saut existants |
 | site/landmarks.js | État stable des barques, cinq positions du tram, pontons, perchoirs et copie de `catchTips` lors du changement de `stroke` |
 | site/birds.js et chellah.js | Réaction des mouettes au passage du tram et champ `rimHeight` de la source |
+| site/kasbah_spots.js | Positions des tables du café pour les voix, le verre et le thé |
 | site/districts.js et life.js | Contrat existant conservé, y compris les appels de bec et la suppression des bassins |
 
 Le build Vite copie `public/audio` vers `dist/audio`. Servir les MP3 au même niveau que le répertoire `data`. Un site dans un sous-répertoire doit conserver le slash final de sa racine. Aucune dépendance audio d’exécution supplémentaire. Le navigateur a besoin d’un geste utilisateur pour déverrouiller le son. Pour isoler le synthétiseur, ouvrir `?audio=synth`. Voir [les essais](AUDIO_TESTING.md) avant toute publication.

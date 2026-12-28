@@ -17,14 +17,14 @@ try {
   await page.goto(url);
   const errors=[];
   page.on('pageerror',e=>errors.push(e.message));
-  const result=await page.evaluate(async phones => {
+  const result=await page.evaluate(async ({phones,endurance}) => {
     // Match scheduling, excerpts, synthesis and gestures between A and B.
     let seed=63871;
     Math.random=()=>((seed=seed*16807%2147483647)/2147483647);
     const { Sound }=await import('./src/sound.js');
     const { counts }=await import('./src/audio/bank.js');
     const { ferry }=await import('./src/site/crossings.js');
-    const rate=48000, seconds=52;
+    const rate=endurance?24000:48000, seconds=endurance?600:52;
     const ctx=new OfflineAudioContext(2,rate*seconds,rate);
     window.AudioContext=class { constructor(){return ctx;} };
     const q=new URLSearchParams({headphones:phones}), land={places:{}};
@@ -35,13 +35,21 @@ try {
     s.places=land.places;
     s.start();
     const m=s.mix, lib=m.library;
+    const tables=[],whispers=[];
     const heard=new Set(), play=m.play.bind(m);
-    m.play=(kind,...args)=>{const v=play(kind,...args);if(v)heard.add(kind);return v;};
+    m.play=(kind,...args)=>{const v=play(kind,...args);if(v) {
+      heard.add(kind);
+      if(kind==='glass'||kind==='tea') tables.push([kind,ctx.currentTime.toFixed(1),v.at.x]);
+      if(kind==='whisper') whispers.push(v.at.x);
+      if (['glass','tea','whisper'].includes(kind)) captured[kind]=[v.at.x,v.at.z];
+    }return v;};
     for (const k in counts) lib.load(k);
     while (lib.running) await new Promise(resolve=>setTimeout(resolve,10));
     const at=(x,y,z)=>{P.camP={x,y,z:z+1.48};P.camT=P.c.p={x,y,z:z-.52};};
     const place={s:{id:'kasbah'},ears:[
-      {kind:'voices',name:'cafe terrace',x:-720,y:-18,z:-1092.5,g:.12,r:8},
+      {kind:'voices',name:'cafe terrace',cafe:true,
+       tables:[[-716.308, -1089.5], [-715.786, -1094.069], [-723.195, -1095.588], [-722.086, -1092.713], [-717.141, -1091.217], [-716.758, -1095.624], [-720.606, -1095.441], [-714.953, -1091.141], [-719.789, -1092.92]].map(([x,z])=>({x,y:-17.973,z})),
+       x:-720,y:-18,z:-1092.5,g:.12,r:8},
       {kind:'sea',name:'river bank 6',x:-709,y:-32,z:-1097,g:.22,r:25}
     ]};
     s.basins=[{x:3,y:0,z:0,r:5,g:.20}];
@@ -52,7 +60,7 @@ try {
       captured.walls=Math.max(captured.walls,s.walls.cover);
       if(m.sounding('skim')) captured.skim++;
       if(lastAxle!==s.director.nextAxle) {lastAxle=s.director.nextAxle;captured.axles++;}
-      if([...m.active].some(v=>v.path))captured.tracked++;
+      if([...m.active].some(v=>v.path || v.hrtf))captured.tracked++;
     };
     let lastAxle;
     const orbit=(x,y,z,angle)=>{
@@ -62,6 +70,13 @@ try {
     };
     const step=(i)=>{
       const t=i/10;
+      if (endurance) {
+        orbit(-724.6,-18.5,-1092.4,.9*Math.sin(t*.21));
+        world.places.here=place;
+        s.update(.1,P,0,t);
+        if(i===5985) s.mute(true);
+        return;
+      }
       if (i<120) {
         orbit(0,.35,0,Math.sin(t*.75)*1.65);
         // A short arcade opens onto the fountain. The head turns before lift-off.
@@ -123,10 +138,28 @@ try {
       if(n>a.length-rate*.12) tail=Math.max(tail,Math.abs(a[n]),Math.abs(b[n]));
       bytes[2*n]=Math.round(32767*a[n]);bytes[2*n+1]=Math.round(32767*b[n]);
     }
+    if(endurance){
+      const windows=[];
+      for(let j=0;j<seconds-5;j+=5){
+        let e=0;
+        for(let i=j*rate;i<(j+5)*rate;i++)e+=a[i]**2+b[i]**2;
+        windows.push(Math.sqrt(e/(10*rate)));
+      }
+      return {phones,peak,tail,min:Math.min(...windows),failures:lib.failures.size,stats:m.stats,remaining:m.active.size,
+        glass:tables.filter(a=>a[0]==='glass').length,tea:tables.filter(a=>a[0]==='tea').length,
+        tables:new Set(tables.map(a=>a[2])).size,whispers:whispers.length,groups:new Set(whispers).size};
+    }
     return {phones,captured,decoded:lib.files.size-lib.failures.size,failed:[...lib.failures],heard:[...heard],stats:m.stats,
       peak,tail,left:Math.sqrt(l/a.length),right:Math.sqrt(r/a.length),diff:Math.sqrt(d/a.length),length:bytes.byteLength};
-  },process.env.PHONES==='off'?'off':'on');
+  },{phones:process.env.PHONES==='off'?'off':'on',endurance:process.env.ENDURANCE==='1'});
   console.log(result);
+  if(process.env.ENDURANCE==='1') {
+    assert.deepEqual(errors,[]);
+    assert(result.peak<1 && result.tail<.001 && result.min>.0005 && !result.remaining && !result.failures);
+    assert(result.tables>=2 && result.groups>=2);
+  } else {
+  assert.deepEqual(result.captured.glass,result.captured.tea);
+  assert.notDeepEqual(result.captured.whisper,result.captured.tea);
   assert(result.captured.walls>.4 && result.captured.skim>5 && result.captured.axles===5);
   assert.equal(result.captured.tracked>0,result.phones==='on');
   assert.deepEqual(errors,[]);
@@ -145,5 +178,6 @@ try {
     }
     const job=spawnSync('ffmpeg',['-v','error','-y','-f','s16le','-ar','48000','-ac','2','-i','-',process.argv[2]],{input:Buffer.concat(data)});
     assert.equal(job.status,0,job.stderr?.toString());
+  }
   }
 } finally { await browser?.close(); await server.close(); }

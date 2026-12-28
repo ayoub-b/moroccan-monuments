@@ -29,7 +29,11 @@ PHONES=off node tools/audio/listen.mjs /tmp/rabat-stereo.wav
 - Le test de transport suit le tram pendant 640 s simulées. La passe de référence a déclenché 10 réactions sonores de mouettes à 25–32 m de la voiture la plus proche. Ce test contrôle les déclenchements avec une oreille qui suit la rame. Les profils de jeu sont mesurés séparément dans la page.
 - Les contrôles utilisent Chromium de bureau. Un avertissement concerne la requête automatique pour `favicon.ico`, absent du projet. Les autres erreurs de console font échouer le parcours.
 
-## Résultats de la revue
+## Validation de la V10 avec Immersion
+
+Les [commandes et le trajet de 52 s](IMMERSION.md) permettent de rejouer le test des ouvertures, du survol et du tram. Les 28 tests Node couvrent aussi les réflexions, les piliers fins, les murs fermés, l’inclinaison de la caméra et le repli stéréo. Les mesures ci-dessous décrivent les passes antérieures.
+
+## Résultats de la revue précédente
 
 | Essai | Observation |
 |---|---|
@@ -42,7 +46,7 @@ PHONES=off node tools/audio/listen.mjs /tmp/rabat-stereo.wav
 
 La revue indépendante a aussi essayé le mode synthèse seule, l’indisponibilité des fichiers et l’absence de contexte audio. Le partenaire a signalé un saut à travers l’équipage et la présence du ressac dans les salles. Les correctifs ont été vérifiés sur les quatre accès et les dix points concernés.
 
-## Écoute proposée
+## Écoute de la version précédente
 
 La démo de 52 s est un scénario hors ligne utilisant les modules du jeu et des positions scriptées. Le mix de diffusion a été relevé uniformément de 6 dB, soit −25,2 LUFS sur les deux profils. La réponse du chat et le cri près du tram sont programmés pour cette démonstration. Les délais de service au café ont été raccourcis pour rendre ces gestes audibles dans l’extrait.
 

@@ -1,6 +1,6 @@
 # Banque de Rabat
 
-95 extraits mono issus de 33 prises générées avec OpenAI Sound. Les 31 familles couvrent 182,39 s de coupes avant les variations du moteur et pèsent 2 704 828 octets en MP3. Les sources sont des créations sonores. Elles ne constituent ni un relevé documentaire de Rabat ni une validation linguistique de la darija. Aucune musique incluse.
+95 extraits (87 mono et 8 stéréo) issus de 33 prises générées avec OpenAI Sound. Les 31 familles couvrent 182,39 s de coupes avant les variations du moteur et pèsent 3 642 388 octets en MP3. Les sources sont des créations sonores. Elles ne constituent ni un relevé documentaire de Rabat ni une validation linguistique de la darija. Aucune musique incluse.
 
 | Domaine | Familles et nombre de variantes |
 |---|---|
@@ -13,6 +13,8 @@
 | Interface | tile 3, paper 2 |
 
 Le moteur épuise les variantes prêtes avant de remélanger. Avec au moins deux variantes disponibles, la jonction évite le doublon immédiat. Avec deux, l’ordre peut alterner de façon prévisible. Les cinq familles à prise unique restent les plus reconnaissables. Les différences de point de départ, d’intervalle, de hauteur, de distance et de masquage aident à varier leur présence.
+
+Les deux extraits de chacune des familles `river`, `surf`, `voices` et `roll` conservent leurs deux canaux. Vérifier leur présence dans `dist/audio` après compilation.
 
 ## Maintenance
 

@@ -1,3 +1,5 @@
+import { locate, reflections } from './binaural.js';
+import { stereoField } from './field.js';
 import { head, incidence, spatial } from './depth.js';
 import { Library } from './library.js';
 import { between, clamp } from './space.js';
@@ -58,14 +60,31 @@ export class Mixer {
   }
   position(v,pan,cutoff,first=false) {
     const t=this.x.currentTime;
+    v.cutoff=cutoff;
+    const at=v.route?.via || v.at;
+    if(v.delay) {
+      const dt=v.route?.delay || 0;
+      if(first) v.delay.delayTime.value=dt;
+      else v.delay.delayTime.setTargetAtTime(dt,t,.13);
+    }
+    if(v.field) {
+      v.field.update(v.at,cutoff,first,v.route);
+      return;
+    }
     let rear=0;
     if(v.at && this.sound.ear) {
-      const current=incidence(this.sound.ear,v.at);
+      const current=incidence(this.sound.ear,at);
       pan=current.pan;rear=current.rear;
-      if(first) v.distance=current.d;
+      if(first) v.distance=this.sound.from(v.at).d;
       // Preserve source mixing while turning. Pull away from abandoned positions.
-      const relative=(4+v.distance)/(4+current.d);
+      const relative=(4+v.distance)/(4+this.sound.from(v.at).d);
       if(!first && !v.slot) v.level.gain.setTargetAtTime(v.baseGain*clamp(relative,.02,1.4),t,.08);
+    }
+    for(const tap of v.taps || []) tap.move();
+    if(locate(this.sound,v,v.output,this.buses[v.group],at,first)) {
+      if(first) v.tone.frequency.value=cutoff;
+      else v.tone.frequency.setTargetAtTime(cutoff,t,.05);
+      return;
     }
     const enabled=!!(this.sound.headphones && v.positional);
     if(enabled && !v.path) v.path=spatial(this.x,v.side,this.buses[v.group]);
@@ -80,6 +99,13 @@ export class Mixer {
   }
   play(kind, gain, pan = 0, opts = {}) {
     if (this.sound.off || this.sound.dark || gain < .001) return;
+    // Ambient slots and their associated cues have already been routed.
+    const {ear,paths}=this.sound;
+    if (opts.at && ear && !opts.slot && !('route' in opts) && paths?.screened(ear,opts.at)) {
+      const route=paths.route(ear,opts.at);
+      opts={...opts,route,cutoff:Math.min(opts.cutoff ?? 18000,route?.cutoff ?? 880)};
+      gain*=route?.level ?? .38;
+    }
     const { group = 'animals', priority = 2, cutoff = 18000, slot, rate = between(.94,1.05) } = opts;
     let lowest;
     if (this.active.size >= this.limit) {
@@ -106,15 +132,43 @@ export class Mixer {
     edge.gain.linearRampToValueAtTime(1,t+fade);
     edge.gain.setValueAtTime(1,t+duration-fade);
     edge.gain.linearRampToValueAtTime(0,t+duration);
-    source.connect(tone).connect(edge).connect(level).connect(side).connect(this.buses[group]);
+    const wide = slot && take.buffer.numberOfChannels===2 && ['river','surf','roll','voices'].includes(kind);
+    const delay = opts.route || (slot && opts.at) ? x.createDelay(.1) : null;
+    const output=delay || level;
+    if (delay) level.connect(delay);
+    if (wide) source.connect(edge).connect(level);
+    else {
+      source.connect(tone).connect(edge).connect(level);
+      output.connect(side).connect(this.buses[group]);
+    }
     const v = { source, tone, side, level, slot, group, priority, end: t+duration, fade, file: take.file };
+    v.output=output; v.delay=delay; v.route=opts.route;
+    if(wide) v.field=stereoField(this.sound,output,this.buses[group],kind);
+    if(!slot && group!=='interface' && !opts.route && cutoff>1500 && this.sound.ear && this.sound.paths) {
+      const s=this.sound;
+      const hits=s.paths.reflect(s.ear,opts.at || s.ear);
+      v.taps=reflections(s,v,hits,this.buses[group]);
+    }
     v.at=opts.at;v.cutoff=cutoff;v.baseGain=gain;
     v.positional=!!(opts.at || opts.positional);
     this.position(v,pan,cutoff,true);
-    source.onended = () => {
+    const dispose = () => {
+      v.delay?.disconnect();
+      for(const tap of v.taps || []) for(const n of tap.nodes) n.disconnect();
+      for(const n of v.hrtf?.nodes || []) n.disconnect();
+      v.field?.disconnect();
       for(const node of v.path?.nodes || []) node.disconnect();
       this.active.delete(v);
       for (const node of [source,tone,edge,level,side]) node.disconnect();
+    };
+    source.onended=()=>{
+      // Leave enough audio time for the last ray and the HRTF filter tail.
+      this.active.delete(v);
+      if(!v.taps?.length && !v.delay && !v.hrtf) return dispose();
+      const tail=x.createConstantSource();
+      tail.offset.value=0;
+      tail.connect(this.buses[group]);tail.onended=()=>{tail.disconnect();dispose();};
+      tail.start(); tail.stop(x.currentTime+.12);
     };
     source.start(t,offset,length);
     if (priority >= 3 && this.sound.levels[group] > 0) this.focus(duration);
@@ -123,7 +177,7 @@ export class Mixer {
     this.stats.high = Math.max(this.stats.high,this.active.size);
     return v;
   }
-  bed(key, kind, gain, pan, cutoff, group = 'world', rate = 1, at) {
+  bed(key, kind, gain, pan, cutoff, group = 'world', rate = 1, at, route) {
     if (gain < .003) return;
     let slot = this.slots.get(key);
     if (slot && slot.kind !== kind) {
@@ -135,13 +189,13 @@ export class Mixer {
     const t = this.x.currentTime;
     for (const v of this.active) if (v.slot === slot && !v.stopped) {
       v.level.gain.setTargetAtTime(gain,t,.14);
-      v.at=at;
+      v.at=at; v.route=route;
       this.position(v,pan,cutoff);
       v.source.playbackRate.setTargetAtTime(rate * v.pitch,t,.25);
     }
     if (slot.next > t && (slot.missed || this.sounding(key))) return;
     const pitch = between(.97,1.03);
-    const v = this.play(kind,gain,pan,{ slot, group, cutoff, priority: 1, rate: rate*pitch, at, positional:key!=='purr',
+    const v = this.play(kind,gain,pan,{ slot, group, cutoff, priority: 1, rate: rate*pitch, at, route, positional:key!=='purr',
       length: between(4.5,8.5), fade: kind === 'roll' ? .4 : .85 });
     if (v) v.pitch=pitch;
     slot.missed = !v;

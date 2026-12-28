@@ -1,3 +1,4 @@
+import { ScenePaths } from './audio/geometry.js';
 import { Mixer, defaults } from './audio/mixer.js';
 import { Director } from './audio/director.js';
 import { listener, clamp, zone, between } from './audio/space.js';
@@ -11,6 +12,7 @@ export class Sound {
     try { this.x = new AudioContext(); } catch { return; }
     const x = this.x, M = this.m = x.createGain();
     M.gain.value = 0;
+    this.paths = new ScenePaths(this.world?.low);
     this.mix = new Mixer(this);
     this.director = new Director(this);
     this.off ??= !!this.world?.ui?.quiet;
@@ -47,8 +49,10 @@ export class Sound {
     this.returns = [-.67,.67].map((pan) => {
       const d = x.createDelay(.3), side = x.createStereoPanner(), gain = x.createGain();
       side.pan.value = pan; gain.gain.value = 0;
-      H.connect(d).connect(gain).connect(side).connect(to);
-      return {d,gain};
+      const tone=x.createBiquadFilter();
+      tone.frequency.value=12000;
+      H.connect(d).connect(tone).connect(gain).connect(side).connect(to);
+      return {d,gain,side,tone};
     });
   }
   // crickets in the gardens after sunset: each one keeps its own pitch, place and rhythm
@@ -193,7 +197,16 @@ export class Sound {
     if (room !== this.lastRoom || walls !== this.lastWalls) {
       this.lastRoom = room;
       this.lastWalls = walls;
-      this.returns.forEach(({d,gain},i) => {
+      const faces=this.paths.reflect(c,c);
+      this.returns.forEach(({d,gain,side,tone},i) => {
+        const h=faces[i];
+        s(side.pan,h ? this.from(h.hit).pan : i ? .67 : -.67);
+        s(tone.frequency,h?.cutoff ?? 12000);
+        if(h) {
+          s(d.delayTime,h.delay);
+          s(gain.gain,h.strength*.48);
+          return;
+        }
         const wall=i ? walls.right : walls.left;
         s(d.delayTime,delay*(1+.37*i)*(1-.51*wall));
         s(gain.gain,wet*(i ? .19 : .28)+.19*wall);

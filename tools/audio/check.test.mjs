@@ -250,3 +250,102 @@ test('coastal gull follows Animals while its surf stays on Environment',()=>{
   d.frame(.1,{mode:'cat',s:{},c:{still:0}},0,0);
   assert.deepEqual(events,[['surf','world'],['gull','animals']]);
 });
+
+import { railEnds,fieldEnds } from '../../src/audio/field.js';
+import { tableEvent } from '../../src/audio/encounters.js';
+
+test('tram halves straddle the listener, their direction swaps with the camera',()=>{
+  const tram = [-29,-14.5,0,14.5,29].map(x=>[x,8,-4]);
+  const e={x:0,y:0,z:0,rx:1,rz:0}, [a,b]=railEnds(tram,e);
+  assert.equal(a.power,b.power);
+  assert(incidence(e,a).pan<-.5 && incidence(e,b).pan>.5);
+  assert(incidence({...e,rx:-1},a).pan>.5);
+  const [c,d]=railEnds(tram,{...e,x:-28});
+  assert(c.power>3*d.power);
+});
+
+test('both river directions stay world-locked when looking back',()=>{
+  const e={x:0,y:0,z:0,rx:1,rz:0},p={x:0,y:-1,z:-5};
+  const ends=fieldEnds('river',e,p);
+  assert.deepEqual(ends,fieldEnds('river',{...e,rx:-1},p));
+  assert(ends[0].x<0 && ends[1].x>0);
+});
+
+test('service follows the same table, other patrons keep their distance',()=>{
+  const s=new Sound();s.ear={x:0,y:0,z:0,rx:1,rz:0};
+  const d={s,time:0}, cafe={tables:[-3,3].map(x=>({x,y:.7,z:0}))};
+  const a=tableEvent(d,{},cafe,'glass'); d.time+=3;
+  const b=tableEvent(d,{},cafe,'whisper'); d.time+=2;
+  const c=tableEvent(d,{},cafe,'tea');
+  assert.equal(a.table,c.table);assert.notEqual(a.table,b.table);
+  assert.equal(tableEvent(d,{solid:{inside:()=>true}},cafe,'glass'),undefined);
+  d.time+=20;assert.notEqual(tableEvent(d,{},cafe,'glass').table,a.table);
+});
+
+import { terraceActivity } from '../../src/audio/encounters.js';
+test('the terrace leaves real pauses, resets only its own cues and keeps the background',()=>{
+  const d=new Director({}),p={};
+  assert(terraceActivity(d,p).active);
+  d.time=16;
+  for(const key of ['glass','tea','voices','traffic']) d.scoped.set(key,5);
+  assert(!terraceActivity(d,p).active);
+  assert.deepEqual([...d.scoped.keys()],['traffic']);
+  d.time+=5;
+  assert(terraceActivity(d,p).gain>.5);
+  d.time=80;assert(terraceActivity(d,p).active);
+});
+
+import { ScenePaths, clear } from '../../src/audio/geometry.js';
+import { localVector, locate } from '../../src/audio/binaural.js';
+import { solidOf } from './fixture.js';
+
+const origin={x:0,y:1,z:0,rx:1,rz:0};
+const pier={x0:3,x1:4,z0:-1.3,z1:1.3,y0:-1,y:4};
+function scene(...boxes){
+  const paths=new ScenePaths();
+  paths.refresh(solidOf({boxes}),origin,null,0);
+  return paths;
+}
+test('image source uses the visible face and the round trip in metres',()=>{
+  const g=scene(pier), [hit,...others]=g.reflect(origin,origin);
+  assert.deepEqual(hit.hit,{x:3,y:1,z:0});
+  assert.equal(hit.delay,6/343);
+  assert.equal(others.length,0);
+  assert.equal(g.reflect(origin,{...origin,x:7}).length,0);
+  assert.equal(scene({...pier,z0:2,z1:6}).reflect(origin,origin).length,0);
+});
+test('a sound follows the near edge of a thick pier and opens at the doorway',()=>{
+  const g=scene(pier), at={...origin,x:7};
+  const path=g.route(origin,at);
+  assert.equal(path.turns,2);
+  assert(path.length>7 && path.level<1 && path.cutoff<4000);
+  assert(Math.abs(path.via.z)>1.3 && path.via.x<3);
+  assert(clear(g.edges,origin,path.via));
+  assert.equal(path.delay,(path.length-7)/343);
+  assert.equal(g.route({...origin,z:4},at),undefined);
+  assert.equal(g.screened({...origin,y:6},{...at,y:6}),false);
+});
+test('no detour through a sealed wall or the back of a long facade',()=>{
+  const g=scene({...pier,z0:-40,z1:40}), at={...origin,x:7};
+  assert(g.screened(origin,at));
+  assert.equal(g.route(origin,at),undefined);
+});
+test('a thin pier blocks a voice even when sampled points miss the obstacle',()=>{
+  const g=scene({...pier,x0:3.1,x1:3.14}),p={...origin,x:7,kind:'voices'};
+  const best=new Map();
+  assert(!blocked(g.solid,origin,p,7));
+  offerSource(best,new Map(),{ear:origin,paths:g,from:()=>({d:7,pan:1})},g.solid,p);
+  assert(best.get('voices').cutoff<5000);
+});
+test('binaural vector accounts for pitch and heading and stays finite at zero',()=>{
+  assert.deepEqual(localVector(origin,origin),[0,0,-1]);
+  assert.deepEqual(localVector(origin,{...origin,y:3}),[0,1,0]);
+  const [x,y,z]=localVector({...origin,pitch:Math.PI/4},{x:0,y:3,z:-2});
+  assert(Math.hypot(x,y,z+1)<1e-6);
+  assert.equal(localVector({...origin,rx:0,rz:1},{...origin,z:2})[0],1);
+});
+test('unsupported HRTF leaves the stereo graph connected',()=>{
+  const v={}, sound={headphones:true,ear:origin,x:{createPanner(){throw Error('unsupported')}}};
+  assert.equal(locate(sound,v,{},null,origin,true),false);
+  assert.equal(v.unsupported,true);
+});

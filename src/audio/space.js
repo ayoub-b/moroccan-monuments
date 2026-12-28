@@ -11,6 +11,7 @@ export function listener(player, previous) {
   const k = player.mode === 'cat' ? .74 : .44;
   return {
     x: a.x + k * (b.x - a.x), y: a.y + k * (b.y - a.y), z: a.z + k * (b.z - a.z),
+    pitch: Math.atan2(b.y-a.y,length),
     rx: length > .01 ? (a.z - b.z) / length : previous?.rx ?? 1,
     rz: length > .01 ? (b.x - a.x) / length : previous?.rz ?? 0
   };
@@ -78,8 +79,15 @@ export function offerSource(best, previous, sound, solid, p) {
   const bias = previous.get(k) === p ? 1.10 : 1;
   const target = best.get(k)?.score ?? 0;
   if (raw < .003 || raw*bias <= target) return;
-  const {level,cutoff} = transmission(solid,sound.ear,p,d);
+  let {level,cutoff} = transmission(solid,sound.ear,p,d);
+  // Catch thin piers between samples, keeping the basin spill model intact.
+  let route;
+  if (!p.rimHeight && sound.paths?.screened(sound.ear,p)) {
+    route=sound.paths.route(sound.ear,p);
+    if (!route) { level=.38; cutoff=880; }
+  }
+  if (route) { level=route.level; cutoff=route.cutoff; }
   const gain = raw*level;
   // Hysteresis affects selection only, never the audible level.
-  if (gain*bias > target) best.set(k,{p,d,pan,gain,cutoff,score:gain*bias});
+  if (gain*bias > target) best.set(k,{p,d,pan,gain,cutoff,route,score:gain*bias});
 }

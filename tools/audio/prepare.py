@@ -13,10 +13,13 @@ def cut(name, take, *windows):
     # Some stereo takes cancel substantially when summed.
     a = pcm.astype(float) / 32768
     mono = a[:,0] if np.corrcoef(a.T)[0,1] < 0 else a.mean(axis=1)
-    mono = sosfilt(butter(2, 29, 'highpass', fs=rate, output='sos'), mono)
+    wide = name in ('river','surf','roll','voices')
+    # Preserve the original left/right field for distributed sources.
+    audio = a if wide else mono
+    audio = sosfilt(butter(2,29,'highpass',fs=rate,output='sos'),audio,axis=0)
     family = index.setdefault(name, [])
     for start, end in windows:
-        y = mono[round(start*rate):round(end*rate)].copy()
+        y = audio[round(start*rate):round(end*rate)].copy()
         if name not in ("purr","voices","whisper","jet","river","surf","road","roll","leaves","tea"):
             frame = rate//100
             energy = np.mean(y[:len(y)//frame*frame].reshape(-1,frame)**2,axis=1)
@@ -27,14 +30,16 @@ def cut(name, take, *windows):
             start = round(start+first/rate,3)
             end = round(end,3)
         t = np.arange(len(y))/rate
-        y *= np.clip(np.minimum(t/.006,(t[-1]-t)/min(.18,end*.05,len(y)/rate*.18)),0,1)
+        fade = np.clip(np.minimum(t/.006,(t[-1]-t)/min(.18,end*.05,len(y)/rate*.18)),0,1)
+        y *= fade[:,None] if wide else fade
         # Match the most active 100 ms, preserving headroom on sharp transients.
         w = min(len(y),rate//10)
-        peak = np.sqrt(np.mean(y[:len(y)//w*w].reshape(-1,w)**2,axis=1).max())
+        ref = y.mean(axis=1) if wide else y
+        peak = np.sqrt(np.mean(ref[:len(y)//w*w].reshape(-1,w)**2,axis=1).max())
         y *= min(.59/np.max(np.abs(y)),.105/peak)
         key = name + '-' + str(len(family)+1)
         subprocess.run(['ffmpeg','-loglevel','error','-y','-f','f32le','-ar',str(rate),
-                        '-ac','1','-i','-','-map_metadata','-1','-codec:a','libmp3lame','-q:a','1',
+                        '-ac','2' if wide else '1','-i','-','-map_metadata','-1','-codec:a','libmp3lame','-q:a','1',
                         str(root/'public/audio'/f'{key}.mp3')],input=y.astype('<f4').tobytes(),check=True)
         family.append({'file':key,'take':take,'in':start,'out':end})
 

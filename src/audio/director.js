@@ -1,3 +1,4 @@
+import { terraceActivity, deckResponse, tableEvent } from './encounters.js';
 import { ferrySounds } from './ferry.js';
 import { impact, shelter } from './depth.js';
 import { attenuation, between, blocked, clamp, environment, offerSource, point, sources, zone } from './space.js';
@@ -30,6 +31,7 @@ export class Director {
   resetContacts() {
     this.ferries = new WeakMap();
     this.caller = this.replyAt = this.garden = this.axial = this.distance = undefined;
+    this.service = this.lastWhisper = this.terraceState = null;
     this.departure = this.s.places?.motion?.departure;
     this.quietUntil = 0;
   }
@@ -63,7 +65,9 @@ export class Director {
     for (const cat of here?.g?.life?.cats || []) {
       if ((chosen && chosen !== cat) || cat.clip === 'sleep' || P.hush?.(cat.p)) continue;
       const {d} = this.s.from(cat.p);
-      if (d>=nearest || blocked(P.solid,this.s.ear,cat.p,d)) continue;
+      if (d>=nearest) continue;
+      const {ear,paths}=this.s;
+      if ((blocked(P.solid,ear,cat.p,d) || paths?.screened(ear,cat.p)) && !paths?.route(ear,cat.p)) continue;
       nearest=d; candidate=cat;
     }
     return candidate;
@@ -108,6 +112,7 @@ export class Director {
     }
     if ((this.phase -= dt) > 0) return;
     this.phase = .10;
+    s.paths?.refresh(P.solid,ear,here,this.time);
     m.track();
     if (this.time >= (this.nextProbe ?? 0)) {
       this.nextProbe=this.time+(w?.low ? .25 : .16);
@@ -139,7 +144,7 @@ export class Director {
     this.basinGain = this.bankGain = 0;
     this.cafeGain = 0;
     if (!indoors) {
-      this.transport(P,env);
+      this.transport(P,room);
       const best = new Map();
       const offer = p => offerSource(best,this.previous,s,P.solid,p);
       for (const p of sources(s.basins,here?.ears)) offer(p);
@@ -153,18 +158,27 @@ export class Director {
       }
       this.gardenPass(P,best.get('birds'),night);
       this.previous.clear();
-      for (const [k,{p,d,pan,gain:g,cutoff}] of best) {
+      for (const [k,{p,d,pan,gain:g,cutoff,route}] of best) {
         if (k === 'voices' && !guests) continue;
         this.previous.set(k,p);
         if (p === this.terrace) this.cafeGain = g/.18;
         if (s.basins.includes(p)) this.basinGain = Math.max(this.basinGain,g);
         const group = k === 'voices' ? 'people' : ['storks','birds'].includes(k) ? 'animals' : 'world';
-        if (beds[k]) m.bed(k,beds[k],g * (k === 'voices' ? .94*env.traffic : .98),pan,cutoff,group,1,p);
+        const activity = p.tables?.length ? terraceActivity(this,p) : null;
+        if (beds[k]) m.bed(k,beds[k],g * (k === 'voices' ? .94*env.traffic*(activity?.gain ?? 1) : .98),pan,cutoff,group,1,p,route);
         const event = (id,kind,min,max,amount) => {
           if (amount*g < .004) return;
           m.library.load(kind);
           if (this.time < this.quietUntil || !this.due(id,min,max,this.scoped)) return;
-          const v = m.play(kind,amount*g,pan,{group:kind==='gull'?'animals':group,cutoff,priority:1,at:p});
+          let at=p, level=g, direction=pan, tone=cutoff;
+          if (p.tables?.length && k==='voices') {
+            const target = tableEvent(this,P,p,kind);
+            if (!target) return;
+            at=target.at; direction=target.pan;
+            level=(p.g ?? .12)*attenuation(target.d,6);
+            tone=15000/(1+target.d/20);
+          }
+          const v = m.play(kind,amount*level,direction,{group:kind==='gull'?'animals':group,cutoff:tone,priority:1,at,route:at===p ? route : null});
           if (v) v.district = true;
         };
         switch (k) {
@@ -181,6 +195,7 @@ export class Director {
           case 'birds': event(k,'coo',6,18,env.birds); break;
           case 'sea': event(k,'gull',16,40,.72*(1-night)); break;
           case 'voices':
+            if (activity && !activity.active) break;
             event(k,'whisper',10,24,.52*env.traffic);
             if (!p.cafe && !p.name?.startsWith('cafe terrace') && (!cafe || p.x !== cafe[0])) break;
             event('glass','glass',5,20,.78);
@@ -198,20 +213,20 @@ export class Director {
     this.bankGain = 0;
     // Sample the height map around the ear to locate the river edge.
     if (!this.skimming && e.y < 5 && e.y > -45 && w?.land?.heightAt && !best.has('sea') && !best.has('water')) {
-      let nearest = Infinity, pan = 0;
+      let nearest = Infinity, pan = 0, bank;
       for (const r of [0,7,17,34]) {
         for (let i=0;i<(r ? 8 : 1);i++) {
           const a = i*Math.PI/4, x=e.x+r*Math.cos(a), z=e.z+r*Math.sin(a);
           if (w.land.heightAt(x,z) > -31.97) continue;
           const p = s.from({x,y:-32,z});
-          if (p.d < nearest) { nearest=p.d; pan=p.pan; }
+          if (p.d < nearest) { nearest=p.d; pan=p.pan; bank={x,y:-32,z}; }
         }
         if (nearest < Infinity) break;
       }
       if (nearest < 41) {
         this.bankGain = attenuation(nearest,21);
         const ocean = e.z < -1270 && e.x < -480;
-        m.bed('bank',ocean?'surf':'river',.27*attenuation(nearest,10),pan*.76,13500);
+        m.bed('bank',ocean?'surf':'river',.27*attenuation(nearest,10),pan*.76,13500,'world',1,bank);
       }
     }
     if (this.time < this.quietUntil) return;
@@ -231,7 +246,7 @@ export class Director {
       }
     }
   }
-  transport(P,env) {
+  transport(P,room) {
     const s = this.s, m = this.mix, p = s.places;
     if (!p) return;
     let dist = Infinity, train;
@@ -262,16 +277,17 @@ export class Director {
           if((this.axial+offset<0)===(axial+offset<0)) continue;
           if(this.time<(this.nextAxle||0)) break;
           this.nextAxle=this.time+.42;
+          if (room==='bridge') deckResponse(s,g*speed,s.from(train).pan,offset);
           impact(s,'world',s.from(train).pan,between(75,93),.115*g*speed,.25);
           impact(s,'world',s.from(train).pan,124,.048*g*speed,.11,.115);
         }
       }
       this.axial=axial;
       if (speed>.35 && this.due('joint',1.8/speed,4.7/speed))
-        m.play('joint',.57*g*speed,s.from(train).pan,{group:'world',cutoff:cut?800:8800});
+        m.play('joint',.57*g*speed,s.from(train).pan,{group:'world',cutoff:cut?800:8800,at:train});
       if (motion && motion.departure !== this.departure && motion.sinceStart < 1.2 && this.time-this.lastBell>40) {
-        const head = s.from(point(p.tram[motion.direction>0 ? p.tram.length-1 : 0]));
-        m.play('bell',.26*attenuation(head.d,26),head.pan,{group:'world',cutoff:cut?900:12000});
+        const at = point(p.tram[motion.direction>0 ? p.tram.length-1 : 0]), head = s.from(at);
+        m.play('bell',.26*attenuation(head.d,26),head.pan,{group:'world',at,cutoff:cut?900:12000});
         this.lastBell=this.time;
       }
     }
