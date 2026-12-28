@@ -1,4 +1,4 @@
-import { release } from './geo.js'; import * as THREE from 'three';
+import { release } from './geo.js'; import * as THREE from 'three'; import { HERE } from './here.js';
 import { CSM } from 'three/addons/csm/CSM.js';
 import { U, EYE, makeNoise, setCSM, light } from './shade.js';
 import { Sky } from './sky.js'; import { lampOn } from './lamplight.js'; import { Post } from './post.js'; import { rest, breath } from './steps.js'; import { LOD } from './lod.js';
@@ -43,7 +43,8 @@ export class Stage {
   frusta() { const F = this.cam.fov; this.cam.fov = Math.max(F, this.shot ? 0 : 72); this.cam.updateProjectionMatrix(); this.csm.updateFrustums(); this.cam.fov = F; this.cam.updateProjectionMatrix(); this.csm.lights.forEach((l, i) => { if (!i) return; const c = l.shadow.camera; for (const k of ['left', 'right', 'top', 'bottom']) c[k] *= i === 1 ? 1.08 : 1.15; c.updateProjectionMatrix(); }); this.fresh = true; }
   setHour(h, soft) { if (!soft) this.fresh = true; this.hourNow = h;
     this.sky.set(h, this.scene, soft); const s = this.sky, y = s.sun.y; if (this.player) this.player.warm = THREE.MathUtils.clamp(.12 + y * 1.5, .12, 1); this.csm.lightDirection.copy(s.dir).negate(); for (const l of this.csm.lights) { l.color.copy(s.power); l.intensity = 1; }
-    U.uBounce.value.set(s.power.r * .50, s.power.g * .42, s.power.b * .34).multiplyScalar(Math.max(0, y) * .55); this.exposure = THREE.MathUtils.lerp(.50, 1.05, THREE.MathUtils.smoothstep(.35 - y, 0, .35)) * THREE.MathUtils.lerp(1, 5.2, THREE.MathUtils.smoothstep(-y, -.07, .12)); U.uLamp.value = s.lamp * Math.min(2.6, 5.4 / this.exposure); if (this.q.get('ev')) this.exposure *= 2 ** +this.q.get('ev'); for (const o of this.tick) o.night?.(U.uNight.value);
+    U.uBounce.value.set(s.power.r * .50, s.power.g * .42, s.power.b * .34).multiplyScalar(Math.max(0, y) * (HERE.id === 'marrakech' ? 1.05 : .55));   // rose walls and pale ground all round: in Marrakech the shade is warm and never deep
+    this.exposure = THREE.MathUtils.lerp(.50, 1.05, THREE.MathUtils.smoothstep(.35 - y, 0, .35)) * THREE.MathUtils.lerp(1, 5.2, THREE.MathUtils.smoothstep(-y, -.07, .12)); U.uLamp.value = s.lamp * Math.min(2.6, 5.4 / this.exposure); if (this.q.get('ev')) this.exposure *= 2 ** +this.q.get('ev'); for (const o of this.tick) o.night?.(U.uNight.value);
   }
   // resolution follows the frame rate: down when slow, one careful step up when steady, and back again if a step down bought nothing (a capped screen)
   pace(dt) { const p = this.pc ||= { n: 0, s: 0, up: 0, wait: 5, tried: 0 }; p.n++; p.s += dt; if (p.n < 45 && !(p.s > .9 && p.n > 5)) return; const ms = p.s / p.n * 1000; p.n = p.s = 0; if (!p.warm) { p.warm = 1; return; }
