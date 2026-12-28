@@ -39,7 +39,7 @@
 | The holes in the west wall held the formwork timbers | How rammed-earth walls of this kind are built; the rows can be seen in the photographs. Not a finding about this wall in particular |
 | Kasbah: square rampart tower right of the great gate | Two of the private reference photographs; it is not on the map, so its place and size are estimated |
 | Chellah: pattern of the fields outside the walls | Invented; not mapped |
-| Hassan Tower: water in the six great star fountains | Our choice, so that the cat wades in them; whether and how high they are filled is not checked |
+| Hassan Tower: water in the six great star fountains | Our choice, so that the cat wades in them; the one in `esplanade-fountain.jpg` is dry |
 | The river about two kilometres from the ocean | Read off the map: 1.5 km from the tower to the Kasbah, and the open sea just beyond it |
 | Mohammed VI Tower, 250 m | Wikipedia, "Mohammed VI Tower" |
 | Royal Theatre by Zaha Hadid, open to the public since April 2026 | Wikipedia, "Royal Theatre of Rabat"; Médias24, 23 April 2026 |
