@@ -5,9 +5,11 @@ import { carriageSounds, mopedSounds } from './carriage.js';
 import { impact, shelter } from './depth.js';
 import { attenuation, between, blocked, clamp, environment, offerSource, point, sources, zone } from './space.js';
 
+const marrakech = HERE.id === 'marrakech';
 const SEA = HERE.id === 'rabat' ? -32 : -1e9;   // level of the river; none in Marrakech
 // The second line is Marrakech: kinds without a recording stay silent until the bank has one.
 const beds = { fountain: 'jet', water: 'river', sea: 'surf', voices: 'voices',
+  fronds: 'fronds', nightfall: 'nightfall', ripple: 'ripple',
   crowd: 'square', grill: 'grill', gnaoua: 'gnaoua', snakes: 'ghaita', tales: 'tale', drums: 'drums' };
 const circles = ['gnaoua','snakes','tales','drums'];
 const crowds = ['voices','crowd',...circles,'sellers','juice'];   // gone when the visitors are hidden
@@ -39,6 +41,7 @@ export class Director {
     this.ferries = new WeakMap();
     this.caller = this.replyAt = this.garden = this.axial = this.distance = undefined;
     this.service = this.lastWhisper = this.terraceState = null;
+    this.gestures = new WeakMap();
     this.departure = this.s.places?.motion?.departure;
     this.quietUntil = 0;
   }
@@ -89,6 +92,70 @@ export class Director {
     const voice = this.mix.play('meow',.24*attenuation(nearest,5),side,{rate:between(.82,.92),cutoff:6500,at});
     if (voice) { voice.district=true; this.restUntil=this.time+between(55,100); }
   }
+  // Read the same gesture clocks as the models. No timer should finish a
+  // grooming movement that was interrupted by a jump or a call.
+  wildlife(P,life,env) {
+    const m = this.mix, s = this.s, states = this.gestures ||= new WeakMap();
+    const clean = (cat,t,at) => {
+      const phase = t >= 0 && t < 8.3 ? Math.floor(t/1.35) : -1;
+      const last = states.get(cat);
+      states.set(cat,phase);
+      if (phase < 0 || last === phase || t%1.35 > .25) return;
+      const {d,pan} = at ? s.from(at) : {d:0,pan:P.cat.wash.leg ? .13 : -.13};
+      const wipe = phase%2 === 1;
+      const gain = at ? .09*attenuation(d,2) : .094;
+      if (d < 5) m.play('silk',wipe ? gain*.53 : gain,pan,
+        {at,priority:at ? 1 : 2,rate:wipe ? between(.82,.94) : between(1.08,1.23),cutoff:wipe ? 4600 : 12500});
+    };
+    if (P.mode === 'cat' && P.cat?.wash) clean(P.cat,P.cat.wash.t);
+    for (const cat of life?.cats || []) {
+      if (s.from(cat.p).d < 6) clean(cat,cat.clip==='wash' ? cat.t : -1,cat.p);
+    }
+    for (const b of life?.storks || []) {
+      const last = states.get(b);
+      states.set(b,b.state);
+      const {d,pan} = s.from(b.p);
+      if (d > 25) continue;
+      if (b.state==='back') m.library.load('twig');
+      if (last==='back' && b.state==='home')
+        m.play('twig',.27*attenuation(d,7),pan,{at:b.p});
+      if (last==='home' && b.state==='off')
+        m.play('wing',.24*attenuation(d,7),pan,{at:b.p});
+    }
+    if (P.mode==='stork' && P.s.state!=='stand') {
+      const {bank=0,v,brake=0} = P.s, speed = clamp((v-4)/18);
+      // The wind travels with the head. It banks with the bird, even when
+      // the camera looks back towards the square.
+      m.bed('soar','soar',(.043+.10*speed)*clamp(v/7)*(.68+.32*env.wind),clamp(bank*.5,-.6,.6),
+        3100+8800*speed,'world',.94+.10*speed);
+      if (brake>.45 && !this.braking) m.play('feather',.10+.07*speed,-.22*bank,{rate:.78});
+      this.braking = brake>.45;
+    } else this.braking = false;
+
+    // iB.y is the folded-wing value of each rendered pigeon. Group birds
+    // taking off together into one voice at the closest departing bird.
+    for (const flock of this.world.wild?.flocks || []) {
+      if (!flock.visible) { states.delete(flock); continue; }
+      const folded = flock.geometry.attributes.iB, xyz = flock.instanceMatrix.array;
+      const old = states.get(flock) || new Uint8Array(flock.count);
+      let nearest = 16, at, n = 0;
+      for (let i=0;i<flock.count;i++) {
+        const closed = folded.getY(i)>.5;
+        if (old[i] && !closed) {
+          const j = 16*i+12, p = {x:xyz[j],y:xyz[j+1],z:xyz[j+2]};
+          const {d} = s.from(p);
+          if (d<16) n++;
+          if (d<nearest) { at=p; nearest=d; }
+        }
+        old[i] = closed;
+      }
+      states.set(flock,old);
+      if (!at || this.time < (this.nextFlock ?? 0)) continue;
+      const group = n>1;
+      m.play(group ? 'flock' : 'wing',(group ? .23 : .15)*attenuation(nearest,6),s.from(at).pan,{at});
+      this.nextFlock = this.time + (group ? 2.6 : .45);
+    }
+  }
   frame(dt,P,night,sceneTime) {
     const s = this.s, w = this.world, m = this.mix, ear = s.ear;
     this.time += dt;
@@ -103,6 +170,12 @@ export class Director {
       this.flight = P.s.state;
       for (const id of P.mode === 'cat' ? ['meow','grass','call','claw','lap'] : ['wing','feather','flock'])
         m.library.load(id);
+      if (marrakech) {
+        const close = P.mode === 'cat' ? ['pad','dust','splash','trill','silk','flock','wing']
+          : ['bill','stone','dust','soar'];
+        for (const id of close) m.library.load(id);
+        m.library.load('swift');
+      }
       m.library.load('tile');
       m.library.load('paper');
       if (this.time > .2 && !P.hush?.(ear)) m.play('feather',.14,jitter(),{rate:P.mode === 'cat' ? .85 : 1.17});
@@ -127,6 +200,7 @@ export class Director {
     }
     const env = environment(sceneTime ?? this.time,w?.hourNow ?? 8,night,ear);
     this.reply(P,here);
+    if (marrakech) this.wildlife(P,here?.g?.life,env);
     if(P.mode==='stork' && P.s.state==='fly' && P.s.p && P.s.v>7 && w?.land?.heightAt) {
       const a=P.s.p;
       // The camera trails the bird. Use the actual feet for a low pass.
@@ -147,7 +221,9 @@ export class Director {
     const crowd = s.places?.crowdLevel ?? env.traffic;
     if (!guests) for (const v of m.active) if (v.group === 'people') m.stop(v);
     if (P.mode === 'cat' && P.c.still > 6 && P.c.ground && !P.c.pose?.drink && !P.hush?.(P.c.p)) {
-      m.bed('purr','purr',.19 + .025*Math.sin(this.time*.73),.02,3400,'animals');
+      const washing = marrakech && P.cat?.wash?.t >= 0;
+      if (!marrakech || !P.c.meow)
+        m.bed('purr','purr',(.19 + .025*Math.sin(this.time*.73))*(washing ? .47 : 1),.02,3400,'animals');
     }
     this.basinGain = this.bankGain = 0;
     this.cafeGain = 0;
@@ -164,7 +240,8 @@ export class Director {
         }
         offer(this.terrace);
       }
-      this.gardenPass(P,best.get('birds'),night);
+      const birds = best.get('birds');
+      if (!marrakech || birds?.p.name === 'doves in the palms') this.gardenPass(P,birds,night);
       // Only a circle that is actually sounding can draw the ear away from its neighbours.
       let inside = 0;
       if (guests) for (const k of circles) {
@@ -177,12 +254,15 @@ export class Director {
         this.previous.set(k,p);
         if (p === this.terrace) this.cafeGain = g/.18;
         if (s.basins.includes(p)) this.basinGain = Math.max(this.basinGain,g);
-        const group = crowds.includes(k) ? 'people' : ['storks','birds'].includes(k) ? 'animals' : 'world';
+        const group = crowds.includes(k) ? 'people' : ['storks','birds','buntings','nightfall'].includes(k) ? 'animals' : 'world';
         const activity = p.tables?.length ? terraceActivity(this,p) : null;
         if (beds[k]) {
           let level = .98, tone = cutoff;
           if (k === 'voices') level = .94*crowd*(activity?.gain ?? 1);
           if (k === 'crowd') level *= crowd;
+          if (k === 'nightfall') level *= clamp((night-.23)/.63);
+          if (k === 'fronds') level *= .22+.54*env.wind;
+          if (['fronds','ripple','nightfall'].includes(k) && g*level<.009) continue;
           // The ring of listeners screens the edge of the drums and reeds.
           // Keep the crossing between circles gradual, with the closest one clear.
           const circle = circles.includes(k);

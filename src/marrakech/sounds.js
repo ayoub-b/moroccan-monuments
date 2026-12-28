@@ -3,6 +3,53 @@ import { strideOf } from '../site/people.js';
 export function sounds(W) {
   const life = { cats: [], storks: [] }, ears = [], here = { s: { id: 'marrakech' }, g: { life, spots: [], shine: null, ground: (x, z) => W.land.tread(x, z) }, in: () => true, ears: null }, T = () => W.traffic?.T, cars = [], carriages = [], mopeds = [], seen = new Set();
   const take = (g) => { for (const p of g?.sounds || []) if (!seen.has(p)) { seen.add(p); ears.push(p); } }, put = (kind, x, z, y, r, g, name, more) => ears.push({ kind, x, y: y + (W.solid?.base(x, z) || 0), z, r, g, name, ...more });
+  function gardens(g) {
+    // All thirteen sprays share one fountain slot. The original source already
+    // covers the spray at the east end of the canal nearest the minaret.
+    const canal = g.sounds.find(p => p.name === 'canal');
+    for (const [x,y,z] of g.jets) {
+      if (x > -200 || !canal || Math.hypot(x-canal.x,z-canal.z) < 2) continue;
+      ears.push({ ...canal, x, y:y+.3, z });
+    }
+    // Quiet basins west of the gardens, away from the dry basin and the jets.
+    for (const [x,z] of [[-317,66.7],[-239.3,91.4],[-151,125.8]])
+      put('ripple',x,z,.35,6,.11,'park pool',{ rimHeight:.32 });
+    for (const [x,z] of [[-38,160],[-58,110],[-15,173],[-130,36],[-173,129],[-267,74]])
+      put('nightfall',x,z,.35,21,.10,'crickets in the grass');
+
+    // One crown per grove. Keep the rustle above the cat and below a high flight.
+    const groves = [];
+    for (const [kind,x,z,h] of g.trees) {
+      if (!['fan','date','date2'].includes(kind) || h < 7 || Math.hypot(x,z) > 370) continue;
+      if (groves.some(([a,b]) => Math.hypot(a-x,b-z) < 32)) continue;
+      groves.push([x,z]);
+      put('fronds',x,z,h*.85,16,.15,'palm crown');
+    }
+  }
+  function market(square) {
+    put('voices',440,-28,1.5,34,.20,'the square');
+    put('voices',446,-88,1.4,22,.30,'tables of the food stalls',{ cafe:true });
+    // The first four grills come from square.sounds. Follow the remaining
+    // plumes too, and place the presses at the actual carts in both rows.
+    for (const [x,y,z] of square.fires.slice(4))
+      ears.push({ kind:'grill', x,y,z, r:9, g:.26, name:'grill' });
+    for (const [x,z,a,kind] of square.vendors) if (kind === 'juice')
+      put('juice',x+.82*Math.sin(a),z+.82*Math.cos(a),1.2,8,.30,'juice cart');
+
+    // Café chairs face their tables, 64 cm away. Reunite chairs of the same
+    // table, then keep the service on the terrace and floor it belongs to.
+    const terraces = [];
+    for (const [sx,sz,,a,y] of square.seats) {
+      if (y === undefined) continue; // food stalls
+      const x = sx+.64*Math.sin(a), z = sz+.64*Math.cos(a);
+      let cafe = terraces.find(p => Math.abs(p.y-y-1.3)<.4 && Math.hypot(p.x-x,p.z-z)<9);
+      if (!cafe) {
+        cafe = { kind:'voices', x,y:y+1.3,z, r:9, g:.22, name:'cafe terrace', cafe:true, tables:[] };
+        terraces.push(cafe); ears.push(cafe);
+      }
+      if (!cafe.tables.some(t => Math.hypot(t.x-x,t.z-z)<.1)) cafe.tables.push({ x,y:y+.82,z });
+    }
+  }
   const places = { here, spots: [], has: () => false, floor: () => null, carriages, mopeds, cars: () => cars,
     // Keep even passing voices away from the prayer hall and Lalla Zohra.
     // Above the roofs the distant square carries to the lantern.
@@ -11,8 +58,10 @@ export function sounds(W) {
     },
     // called once when the whole town is there
     settle() {
+      ears.length = 0; seen.clear();
       for (const g of [W.gardens, W.square, W.wild]) take(g); Object.assign(life, W.wild?.life || {});
-      if (W.square) { put('voices', 440, -28, 1.5, 34, .20, 'the square'); put('voices', 446, -88, 1.4, 22, .30, 'tables of the food stalls', { cafe: true }); put('juice', 402, -28, 1.2, 8, .3, 'juice carts, west row'); put('juice', 452, -9, 1.2, 8, .3, 'juice carts, south row'); }
+      if (W.gardens) gardens(W.gardens);
+      if (W.square) market(W.square);
       for (const f of W.folk?.figures || []) if (f.bell) put('sellers', f.x, f.z, 1.3, 9, .4, 'water seller', { of: f });
       put('traffic', 128, -14, .6, 26, .22, 'crossing by the gardens'); put('traffic', 330, 22, .6, 24, .20, 'avenue to the square'); put('traffic', -100, 210, .6, 24, .18, 'road south of the gardens');
       put('birds', 27, -47, .5, 12, .24, 'pigeons at the minaret'); put('birds', 424, -19.5, .5, 11, .20, 'pigeons of the square'); put('birds', -30, 118, 7, 26, .20, 'doves in the palms'); put('buntings', -20, -6, 8, 24, .22, 'house buntings on the old wall'); put('buntings', 418, -70, 7, 22, .18, 'house buntings on the roofs of the square'); put('buntings', 56, -50, 5, 18, .20, 'house buntings by the tomb');

@@ -47,5 +47,17 @@ export const counts = {
   "tale": 3,
   "horn": 3,
   "click": 4,
-  "applause": 1
+  "applause": 1,
+  "trill": 4,
+  "pad": 8,
+  "dust": 3,
+  "splash": 3,
+  "silk": 5,
+  "bill": 8,
+  "twig": 4,
+  "swift": 3,
+  "soar": 2,
+  "fronds": 2,
+  "ripple": 2,
+  "nightfall": 2
 };

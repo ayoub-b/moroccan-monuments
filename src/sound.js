@@ -6,7 +6,8 @@ import { impact } from './audio/depth.js';
 import { controls, headphoneSetting } from './audio/controls.js';
 import { underfoot } from './site/underfoot.js';
 import { HERE } from './core/here.js';
-const AT = HERE.sound;
+const AT = HERE.sound, marrakech = HERE.id === 'marrakech';
+const pawSound = { stone:'pad', earth:'dust', wood:'wood', grass:'grass' };
 export class Sound {
   constructor(world) { this.world = world; this.headphones=headphoneSetting(world); this.levels = defaults(); if (world?.ui) controls(this); this.on = false; this.gain = 1; this.basins = AT.basin ? [AT.basin] : []; }
   start() {
@@ -61,6 +62,7 @@ export class Sound {
   }
   // crickets in the gardens after sunset: each one keeps its own pitch, place and rhythm
   crickets(dt, night, P) {
+    if (marrakech && this.mix.sounding('nightfall')) return;
     this.bugs ||= Array.from({ length: 2 }, (_, i) => ({ x: AT.bugs[i][0], y: 0, z: AT.bugs[i][1], f: 3900 + 210 * i + 90 * Math.random(), r: .62 + .09 * i, t: Math.random() * 2 }));
     if (night < .35) return; for (const b of this.bugs) { if ((b.t -= dt) > 0) continue; b.t = b.r * (.92 + .16 * Math.random()) * (Math.random() < .06 ? 6 : 1); const { d, pan } = this.from(b), g = .013 * Math.min(1, (night - .35) * 2) / (1 + (d / 22) ** 2); if (g < .0012) continue; const x = this.x, o = this.side(pan, 1.2, 'animals'), t = x.currentTime + .01, s = x.createOscillator(), G = x.createGain(); s.frequency.value = b.f; G.gain.setValueAtTime(0, t); for (let k = 0; k < 4; k++) { G.gain.linearRampToValueAtTime(g, t + k * .034 + .010); G.gain.linearRampToValueAtTime(g * .05, t + k * .034 + .030); } G.gain.linearRampToValueAtTime(0, t + .15); s.connect(G).connect(o); s.start(t); s.stop(t + .17); }
   }
@@ -74,7 +76,19 @@ export class Sound {
     if ((this.cup = (this.cup ?? 1) - dt) < 0) { this.cup = 1.4 + Math.random() * 6; const x = this.x, w = this.side(pan + (Math.random() - .5) * .3, 2, 'people'), f = 2700 + 1500 * Math.random(); for (const [k, m] of [[1, .05], [2.41, .022]]) { const o = x.createOscillator(), G = x.createGain(); o.frequency.value = f * k; G.gain.setValueAtTime(0, t); G.gain.linearRampToValueAtTime(m * g, t + .003); G.gain.exponentialRampToValueAtTime(.00005, t + .16); o.connect(G).connect(w); o.start(t); o.stop(t + .2); } }
   }
   // swifts screaming round the tower in the warm hours: a thin, falling, trembling note that passes over
-  swift(p) { const { d } = this.from(p), g = .020 / (1 + (d / 40) ** 2); if (g < .0015) return; const x = this.x, t = x.currentTime + .01, l = .55 + .5 * Math.random(), o = this.side(0, 3), s = x.createOscillator(), m = x.createOscillator(), M = x.createGain(), G = x.createGain(), a = Math.random() < .5 ? -1 : 1; o.pan.setValueAtTime(-.8 * a, t); o.pan.linearRampToValueAtTime(.8 * a, t + l); s.type = 'triangle'; s.frequency.setValueAtTime(5200, t); s.frequency.linearRampToValueAtTime(5700, t + l * .3); s.frequency.linearRampToValueAtTime(4300, t + l); m.frequency.value = 34; M.gain.value = 420; m.connect(M).connect(s.frequency); G.gain.setValueAtTime(0, t); G.gain.linearRampToValueAtTime(g, t + l * .35); G.gain.linearRampToValueAtTime(0, t + l); s.connect(G).connect(o); s.start(t); m.start(t); s.stop(t + l); m.stop(t + l); }
+  swift(p) {
+    const { d } = this.from(p), g = .020 / (1 + (d / 40) ** 2);
+    if (g < .0015) return;
+    if (marrakech) {
+      // Fly around the tower in world space so turning the head still works.
+      const angle = between(0,2*Math.PI), at = { x:p.x+11*Math.sin(angle), y:p.y, z:p.z+11*Math.cos(angle) };
+      const v = this.mix.play('swift',5*g,this.from(at).pan,{at,cutoff:14500/(1+d/68),priority:1});
+      if (v) {
+        this.swiftPass = {at,p,angle,turn:Math.random()<.5 ? -1.6 : 1.6,start:this.x.currentTime,end:v.end};
+        return;
+      }
+    }
+    const x = this.x, t = x.currentTime + .01, l = .55 + .5 * Math.random(), o = this.side(0, 3), s = x.createOscillator(), m = x.createOscillator(), M = x.createGain(), G = x.createGain(), a = Math.random() < .5 ? -1 : 1; o.pan.setValueAtTime(-.8 * a, t); o.pan.linearRampToValueAtTime(.8 * a, t + l); s.type = 'triangle'; s.frequency.setValueAtTime(5200, t); s.frequency.linearRampToValueAtTime(5700, t + l * .3); s.frequency.linearRampToValueAtTime(4300, t + l); m.frequency.value = 34; M.gain.value = 420; m.connect(M).connect(s.frequency); G.gain.setValueAtTime(0, t); G.gain.linearRampToValueAtTime(g, t + l * .35); G.gain.linearRampToValueAtTime(0, t + l); s.connect(G).connect(o); s.start(t); m.start(t); s.stop(t + l); m.stop(t + l); }
   // the flag on its mast cracks when the breeze takes it
   flap(p) { const { d, pan } = this.from(p), g = .30 / (1 + (d / 7) ** 2); if (g < .004) return; const o = this.side(pan, 2, 'world'), n = 2 + (Math.random() * 3 | 0); for (let i = 0; i < n; i++) this.burst(420 + 260 * Math.random(), .9, g * (.5 + .5 * Math.random()), .006, .07, 'bandpass', 190, o, i * .13 + Math.random() * .04); }
   level(group,value) {
@@ -105,13 +119,52 @@ export class Sound {
   side(pan, life, group = 'animals') { const o = this.x.createStereoPanner(); o.pan.value = clamp(pan,-1,1); o.connect(this.mix.buses[group]); if (life) setTimeout(() => o.disconnect(), life * 1000); return o; }
   // the stork's own noises: at full strength for whoever flies it, otherwise fading with the distance from the listener
   near(p) { if (!p) return .8; const g = 1 / (1 + (this.from(p).d / 3.5) ** 2); return g < .03 ? 0 : g * .24; }   // someone else's wings stay in the background
-  whoosh(p) { const g = this.near(p); if (g) this.mix?.play('feather',g*.36,p ? this.from(p).pan : 0,{at:p}); if (g) this.burst(260, .7, .9 * g, .09, .32, 'bandpass', 120); } thump(p) { const g = this.near(p); if (g) impact(this,'animals',p ? this.from(p).pan : 0,118,.071*g,.19); if (g) this.mix?.play(this.world?.player?.s.ferry ? 'wood' : 'stone',g*.33,p ? this.from(p).pan : 0,{rate:.76}); if (g) this.burst(150, .8, .7 * g, .01, .16, 'lowpass'); } pat() { this.burst(520, .8, .16, .005, .06, 'lowpass'); }
+  whoosh(p) { const g = this.near(p); if (g) this.mix?.play('feather',g*.36,p ? this.from(p).pan : 0,{at:p}); if (g) this.burst(260, .7, .9 * g, .09, .32, 'bandpass', 120); }
+  storkTread() {
+    const w = this.world, P = w?.player, p = P?.s.base;
+    if (P?.s.ferry) return 'wood';
+    if (!p || p.y-P.stork.footOffset > w.solid.base(p.x,p.z)+.1) return 'stone';
+    const kind = w.land.tread(p.x,p.z);
+    return kind === 'earth' ? 'dust' : kind;
+  }
+  storkStep(leg) {
+    const P = this.world.player;
+    if (P.mode !== 'stork' || P.s.state !== 'stand' || this.off || this.dark) return;
+    const strength = clamp((P.s.gv || 0)/P.stork.walkSpeed);
+    if (strength < .04) return;
+    this.mix.play(this.storkTread(),.055+.065*strength,leg ? -.1 : .1,
+      {rate:between(1.02,1.18),cutoff:7800,fade:.003});
+  }
+  thump(p) {
+    const g = this.near(p);
+    if (!g) return;
+    const pan = p ? this.from(p).pan : 0;
+    impact(this,'animals',pan,118,.071*g,.19);
+    const kind = marrakech ? this.storkTread() : this.world?.player?.s.ferry ? 'wood' : 'stone';
+    this.mix?.play(kind,g*.33,pan,{rate:.76});
+    this.burst(150,.8,.7*g,.01,.16,'lowpass');
+  }
+  pat() {
+    if (marrakech && this.mix) {
+      const w = this.world, c = w.player.c;
+      if (w.player.mode !== 'cat') return;
+      // The launch is a light push. The heavier landing follows the new surface.
+      const kind = c.hold ? 'claw' : pawSound[underfoot(w,c.p)];
+      if (this.mix.play(kind,c.ground ? .19 : .095,0,{rate:c.ground ? .88 : 1.16,cutoff:6500,fade:.004})) return;
+    }
+    this.burst(520,.8,.16,.005,.06,'lowpass');
+  }
   wing(k = 1, p) { const g = this.near(p); if (g) this.mix?.play('wing',g*(.14+.13*k),p ? this.from(p).pan : clamp((this.world?.player?.s.bank||0)*.46,-.55,.55),{rate:between(.88,.96)+.12*clamp(k),at:p}); if (g) this.burst(230 + 60 * k, .7, (.35 + .5 * Math.min(1.3, k)) * g, .08, .30, 'bandpass', 115); }   // one beat
-  splash(v) { this.wetSteps = 7; const k = Math.min(1, .35 + v * .25); this.burst(900 + 900 * Math.random(), 1.1, .030 * k, .004, .09, 'bandpass', 420); this.burst(2600 + 1500 * Math.random(), 1.6, .013 * k, .012, .13, 'bandpass', 1500, undefined, .03); }
+  splash(v) {
+    this.wetSteps = 7;
+    const k = Math.min(1, .35 + v * .25);
+    if (marrakech && this.mix?.play('splash',.18*k,between(-.12,.12),{rate:v ? between(.93,1.15) : 1.28})) return;
+    this.burst(900 + 900 * Math.random(), 1.1, .030 * k, .004, .09, 'bandpass', 420); this.burst(2600 + 1500 * Math.random(), 1.6, .013 * k, .012, .13, 'bandpass', 1500, undefined, .03); }
   lap() {
     if (this.x && !(this.lastLap > this.x.currentTime)) {
       this.lastLap = this.x.currentTime + .32;
-      this.mix.play('lap',.21);
+      if (marrakech) this.mix.play('lap',.17,0,{rate:between(1.15,1.26)});
+      else this.mix.play('lap',.21);
     } this.burst(1500 + 500 * Math.random(), 3.2, .020, .003, .030, 'bandpass', 800); this.burst(620 + 160 * Math.random(), 4, .012, .002, .028, 'bandpass', 330, undefined, .035); }
   deck() {
     impact(this,'animals',-.08,between(93,112),.073,.245);
@@ -129,6 +182,9 @@ export class Sound {
     if (this.wetSteps > 0) {
       this.burst(1700+Math.random()*800,1.3,.003*this.wetSteps--,.004,.055,'bandpass',680);
     }
+    if (marrakech && (kind === 'earth' || kind === 'stone')) {
+      if (this.mix?.play(pawSound[kind],(kind==='earth' ? .072 : .056)*k,pan,{rate:between(.97,1.13),cutoff:kind==='earth' ? 7600 : 4000,fade:.003})) return;
+    }
     if (kind==='wood') {
       impact(this,'animals',pan*1.8,between(143,171),.014,.09);
       this.mix?.play('wood',.052*k,pan,{rate:between(1.13,1.35),cutoff:3400});
@@ -145,8 +201,14 @@ export class Sound {
   steps(dt, v) { this.st = (this.st || 0) + dt * (2.2 + v * 1.7); if (this.st > 1) { this.st = 0; this.burst(900 + Math.random() * 500, 1.2, .025, .003, .04); } }
   // one knock for every time the mandibles really meet (stork.clacks). With the head right back the throat pouch rings: louder, lower and longer; as it comes forward the sound turns dry and slows down
   clatter(dt, p, c, stork = this.mine) {
-    if (!stork) return; const n = stork.clacks || 0, h = stork.throat || 0, k = this.heard ||= new WeakMap(); let e = k.get(stork); if (!e) k.set(stork, e = { n }); const m = Math.min(3, n - e.n); e.n = n; if (!this.x || this.off || this.dark || m < 1) return; const { d, pan } = this.from(p); e.out = this.side(pan,.55); const g = 1.35 * (.5 + .5 * h) / (1 + d * .11);
-    for (let i = 0; i < m; i++) { const w = i * dt / m + Math.random() * .006, j = .94 + .12 * Math.random(); this.burst((1720 - 640 * h) * j, 5 + 5 * h, g, .001, .022 + .030 * h, 'bandpass', 0, e.out, w); this.burst(2900 * j, 4, g * (.55 - .25 * h), .0008, .014, 'bandpass', 0, e.out, w); this.burst(520 * j, 6, g * .55 * h, .002, .05, 'bandpass', 0, e.out, w); }
+    if (!stork) return; const n = stork.clacks || 0, h = stork.throat || 0, k = this.heard ||= new WeakMap(); let e = k.get(stork); if (!e) k.set(stork, e = { n }); const m = Math.min(3, n - e.n); e.n = n; if (!this.x || this.off || this.dark || m < 1) return; const { d, pan } = this.from(p); let out; const g = 1.35 * (.5 + .5 * h) / (1 + d * .11);
+    for (let i = 0; i < m; i++) {
+      const w = i * dt / m + Math.random() * .006, j = .94 + .12 * Math.random();
+      // One strike per animated contact. The throat lowers the contact tone.
+      if (marrakech && this.mix.play('bill',.24*g,pan,{at:p,wait:w,rate:j*(1.09-.22*h),
+        priority:stork===this.mine ? 2 : 1,fade:.002,cutoff:13000/(1+d/32)})) continue;
+      out ||= this.side(pan,.55);
+      this.burst((1720 - 640 * h) * j, 5 + 5 * h, g, .001, .022 + .030 * h, 'bandpass', 0, out, w); this.burst(2900 * j, 4, g * (.55 - .25 * h), .0008, .014, 'bandpass', 0, out, w); this.burst(520 * j, 6, g * .55 * h, .002, .05, 'bandpass', 0, out, w); }
   }
   // a flock going up: the wings strike each other above the back for the first few beats, then only whirr
   claps(p, n = 20) {
@@ -178,7 +240,9 @@ export class Sound {
     this.calls = now - this.lastCall < 3 ? this.calls + 1 : 0;
     this.lastCall = now;
     if (this.calls > 4 && Math.random() < .55) return;
-    const voice = this.mix.play(this.calls === 2 ? 'call' : 'meow',.45,0,{priority:3,rate:between(.97,1.05)});
+    const opts = {priority:3,rate:between(.97,1.05)};
+    const trill = marrakech && this.calls === 1 && this.mix.play('trill',.38,0,opts);
+    const voice = trill || this.mix.play(this.calls === 2 ? 'call' : 'meow',.45,0,opts);
     this.voiceUntil = voice?.end ?? now + .71;
     if (voice) { this.director.call(); return this.voiceUntil-now; }
     const x = this.x, t = x.currentTime, o = x.createOscillator(), G = x.createGain(), F = x.createBiquadFilter(), F2 = x.createBiquadFilter(); o.type = 'sawtooth'; o.frequency.setValueAtTime(430, t); o.frequency.linearRampToValueAtTime(690, t + .16); o.frequency.linearRampToValueAtTime(610, t + .38); o.frequency.linearRampToValueAtTime(400, t + .68); F.type = 'bandpass'; F.Q.value = 3.2; F.frequency.setValueAtTime(700, t); F.frequency.linearRampToValueAtTime(1750, t + .2); F.frequency.linearRampToValueAtTime(800, t + .65); F2.type = 'lowpass'; F2.frequency.value = 3200; G.gain.setValueAtTime(0, t); G.gain.linearRampToValueAtTime(.2, t + .07); G.gain.setValueAtTime(.2, t + .4); G.gain.linearRampToValueAtTime(0, t + .7); o.connect(F).connect(F2).connect(G).connect(this.mix.buses.animals); o.start(); o.stop(t + .75); }
@@ -187,6 +251,15 @@ export class Sound {
     this.mine = P.stork;
     this.ear = listener(P,this.ear);
     if (!this.x || this.off || this.dark) return;
+    if (marrakech) {
+      if (P.stork) P.stork.onStep ??= leg => this.storkStep(leg);
+      const f = this.swiftPass;
+      if (f && f.end > this.x.currentTime) {
+        const angle = f.angle + (this.x.currentTime-f.start)*f.turn;
+        f.at.x = f.p.x + 11*Math.sin(angle);
+        f.at.z = f.p.z + 11*Math.cos(angle);
+      } else this.swiftPass = null;
+    }
     this.director.frame(dt,P,night,sceneTime);
     const t = this.x.currentTime, st = P.mode === 'stork' && P.s.state !== 'stand',
       v = st ? P.s.v : 0, c = this.ear, y = c.y, s = (a,b) => a.setTargetAtTime(b,t,.25);
@@ -198,7 +271,8 @@ export class Sound {
     s(this.rush.F.frequency,2350-1370*brake+350*Math.abs(bank));
     s(this.wind.G.gain,(1-.65*walls.cover)*(.011 + Math.min(.11,v*v*.00028) + clamp(y,0,120)*.0004 + this.environment.wind*.012));
     s(this.wind.F.frequency,260+v*26);
-    s(this.rush.G.gain,Math.max(0,v-10)*.0017+brake*.026);
+    const soaring = marrakech && this.mix.sounding('soar');
+    s(this.rush.G.gain,(Math.max(0,v-10)*.0017+brake*.026)*(soaring ? .24 : 1));
     s(this.city.G.gain,(1-.69*walls.cover)*.038*this.environment.traffic*Math.max(.25,1-Math.max(0,y)/260));
     const g = this.director.basinGain;
     s(this.fount.G.gain,g*(1-.58*walls.cover)*(this.mix.sounding('fountain') || this.mix.sounding('water') ? .28 : 1));

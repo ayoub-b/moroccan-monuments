@@ -1012,5 +1012,305 @@
       "in": 7.1,
       "out": 10.86
     }
+  ],
+  "trill": [
+    {
+      "file": "trill-1",
+      "take": "trill",
+      "in": 0.57,
+      "out": 1.43
+    },
+    {
+      "file": "trill-2",
+      "take": "trill",
+      "in": 2.28,
+      "out": 3.54
+    },
+    {
+      "file": "trill-3",
+      "take": "trill",
+      "in": 4.68,
+      "out": 5.63
+    },
+    {
+      "file": "trill-4",
+      "take": "trill",
+      "in": 7.35,
+      "out": 8.4
+    }
+  ],
+  "pad": [
+    {
+      "file": "pad-1",
+      "take": "pad",
+      "in": 0.12,
+      "out": 0.29
+    },
+    {
+      "file": "pad-2",
+      "take": "pad",
+      "in": 0.68,
+      "out": 0.85
+    },
+    {
+      "file": "pad-3",
+      "take": "pad",
+      "in": 1.54,
+      "out": 1.72
+    },
+    {
+      "file": "pad-4",
+      "take": "pad",
+      "in": 2.18,
+      "out": 2.38
+    },
+    {
+      "file": "pad-5",
+      "take": "pad",
+      "in": 3.53,
+      "out": 3.72
+    },
+    {
+      "file": "pad-6",
+      "take": "pad",
+      "in": 4.49,
+      "out": 4.7
+    },
+    {
+      "file": "pad-7",
+      "take": "pad",
+      "in": 5.49,
+      "out": 5.69
+    },
+    {
+      "file": "pad-8",
+      "take": "pad",
+      "in": 6.33,
+      "out": 6.53
+    }
+  ],
+  "dust": [
+    {
+      "file": "dust-1",
+      "take": "dust",
+      "in": 2.075,
+      "out": 2.33
+    },
+    {
+      "file": "dust-2",
+      "take": "dust",
+      "in": 4.05,
+      "out": 4.33
+    },
+    {
+      "file": "dust-3",
+      "take": "dust",
+      "in": 5.78,
+      "out": 6.03
+    }
+  ],
+  "splash": [
+    {
+      "file": "splash-1",
+      "take": "splash",
+      "in": 0.36,
+      "out": 1.07
+    },
+    {
+      "file": "splash-2",
+      "take": "splash",
+      "in": 3,
+      "out": 3.66
+    },
+    {
+      "file": "splash-3",
+      "take": "splash",
+      "in": 5.96,
+      "out": 6.53
+    }
+  ],
+  "silk": [
+    {
+      "file": "silk-1",
+      "take": "silk",
+      "in": 1.97,
+      "out": 2.57
+    },
+    {
+      "file": "silk-2",
+      "take": "silk",
+      "in": 2.86,
+      "out": 3.47
+    },
+    {
+      "file": "silk-3",
+      "take": "silk",
+      "in": 3.7,
+      "out": 4.4
+    },
+    {
+      "file": "silk-4",
+      "take": "silk",
+      "in": 4.67,
+      "out": 5.26
+    },
+    {
+      "file": "silk-5",
+      "take": "silk",
+      "in": 5.5,
+      "out": 6.11
+    }
+  ],
+  "bill": [
+    {
+      "file": "bill-1",
+      "take": "bill",
+      "in": 3.419,
+      "out": 3.503
+    },
+    {
+      "file": "bill-2",
+      "take": "bill",
+      "in": 3.67,
+      "out": 3.75
+    },
+    {
+      "file": "bill-3",
+      "take": "bill",
+      "in": 3.96,
+      "out": 4.048
+    },
+    {
+      "file": "bill-4",
+      "take": "bill",
+      "in": 4.436,
+      "out": 4.52
+    },
+    {
+      "file": "bill-5",
+      "take": "bill",
+      "in": 4.709,
+      "out": 4.8
+    },
+    {
+      "file": "bill-6",
+      "take": "bill",
+      "in": 4.811,
+      "out": 4.896
+    },
+    {
+      "file": "bill-7",
+      "take": "bill",
+      "in": 5.646,
+      "out": 5.735
+    },
+    {
+      "file": "bill-8",
+      "take": "bill",
+      "in": 5.765,
+      "out": 5.86
+    }
+  ],
+  "twig": [
+    {
+      "file": "twig-1",
+      "take": "twig",
+      "in": 1.41,
+      "out": 2.13
+    },
+    {
+      "file": "twig-2",
+      "take": "twig",
+      "in": 2.35,
+      "out": 3.62
+    },
+    {
+      "file": "twig-3",
+      "take": "twig",
+      "in": 4.5,
+      "out": 5.14
+    },
+    {
+      "file": "twig-4",
+      "take": "twig",
+      "in": 6.49,
+      "out": 7.27
+    }
+  ],
+  "swift": [
+    {
+      "file": "swift-1",
+      "take": "scree",
+      "in": 1.4,
+      "out": 3.35
+    },
+    {
+      "file": "swift-2",
+      "take": "scree",
+      "in": 3.42,
+      "out": 5.24
+    },
+    {
+      "file": "swift-3",
+      "take": "scree",
+      "in": 7.4,
+      "out": 9.52
+    }
+  ],
+  "soar": [
+    {
+      "file": "soar-1",
+      "take": "soar",
+      "in": 1,
+      "out": 11.3
+    },
+    {
+      "file": "soar-2",
+      "take": "soar",
+      "in": 11.4,
+      "out": 21.8
+    }
+  ],
+  "fronds": [
+    {
+      "file": "fronds-1",
+      "take": "palm",
+      "in": 0.28,
+      "out": 9.6
+    },
+    {
+      "file": "fronds-2",
+      "take": "palm",
+      "in": 10.2,
+      "out": 20.56
+    }
+  ],
+  "ripple": [
+    {
+      "file": "ripple-1",
+      "take": "pool",
+      "in": 0.2,
+      "out": 10.48
+    },
+    {
+      "file": "ripple-2",
+      "take": "pool",
+      "in": 10.58,
+      "out": 20.82
+    }
+  ],
+  "nightfall": [
+    {
+      "file": "nightfall-1",
+      "take": "nightfall",
+      "in": 0.35,
+      "out": 11.8
+    },
+    {
+      "file": "nightfall-2",
+      "take": "nightfall",
+      "in": 11.91,
+      "out": 23.72
+    }
   ]
 }

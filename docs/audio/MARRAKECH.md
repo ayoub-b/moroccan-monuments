@@ -1,6 +1,6 @@
 # Marrakech · Commande sonore
 
-La Koutoubia, ses jardins et Jemaa el-Fna (`marrakech.html`) utilisent le moteur de Rabat, avec ses règles de distance, de murs, de priorité et de silence. La banque contient 58 coupes de Marrakech dans 17 familles, dont les trois gestes supplémentaires. Les sources sont des créations Sound montées pour cette scène. Les MP3 sont livrés dans `public/audio`. Les WAV source restent hors du dépôt.
+La Koutoubia, ses jardins et Jemaa el-Fna (`marrakech.html`) utilisent le moteur de Rabat, avec ses règles de distance, de murs, de priorité et de silence. La banque contient 104 coupes de Marrakech dans 29 familles, dont les trois gestes supplémentaires. Les sources sont des créations Sound montées pour cette scène. Les MP3 sont livrés dans `public/audio`. Les WAV source restent hors du dépôt.
 
 **À compléter** — `gnaoua` est en attente. Sound a bloqué cette prise. Le moteur demande le cercle à 104 BPM, mais il reste silencieux et ne masque pas ses voisins. Une demande signalée par le test de promenade ne prouve pas qu’un fichier a été décodé.
 
@@ -8,7 +8,7 @@ Les 31 familles de Rabat restent disponibles. Les deux dernières variations de 
 
 ## Prises et déclenchements
 
-Mono, sauf `square`. Niveaux et filtres sont réglés par `prepare.py`. Prises sèches : la distance, les murs et l’espace sont ajoutés par le moteur.
+Les sources `square`, `fronds`, `soar` et `nightfall` sont stéréo. Les autres sont mono. Niveaux et filtres sont réglés par `prepare.py`. Prises sèches : la distance, les murs et l’espace sont ajoutés par le moteur.
 
 | Famille | Variantes | Durée | Ce qu’on entend | Ce qui la déclenche |
 |---|---|---|---|---|
@@ -18,7 +18,7 @@ Mono, sauf `square`. Niveaux et filtres sont réglés par `prepare.py`. Prises s
 | `snort` | 3 | 0,6 à 1,4 s | Cheval au repos qui souffle, tranquille | À l’arrêt, à moins de 20 m, toutes les 14 à 48 s |
 | `moped` | 2 | 6 à 10 s | Cyclomoteur deux-temps à régime stable, sans démarrage ni freinage | Les trois plus proches à moins de 46 m, un seul en qualité basse. Le moteur règle le régime et l’effet Doppler |
 | `square` | 2, **stéréo** | 12 à 20 s | Rumeur d’une grande place le soir : foule large, aucune phrase reconnaissable, aucune musique | Fond de Jemaa el-Fna |
-| `grill` | 2 | 8 à 12 s | Braises, graisse qui crépite, soufflet au loin | Quatre étals de la place |
+| `grill` | 2 | 8 à 12 s | Braises, graisse qui crépite, soufflet au loin | Onze étals de la place |
 | `sizzle` | 4 | 0,8 à 1,8 s | Viande posée sur le gril | Toutes les 4 à 14 s près des étals |
 | `press` | 3 | 1 à 2,2 s | Presse à levier, une orange écrasée, le jus dans le verre | Toutes les 6 à 17 s devant les charrettes |
 | `cups` | 5 | 0,6 à 1,4 s | Les gobelets et la clochette de laiton du guerrab, le porteur d’eau | Toutes les 3 à 9 s, quatre porteurs d’eau |
@@ -30,6 +30,25 @@ Mono, sauf `square`. Niveaux et filtres sont réglés par `prepare.py`. Prises s
 | `horn` | 3 | 0,68 à 1,33 s | Avertisseur de deux-roues | À moins de 18 m en approche, toutes les 35 à 75 s |
 | `click` | 4 | 0,46 à 0,76 s | Appel de langue du cocher | Départ après plus d’une seconde d’arrêt, à moins de 14 m |
 | `applause` | 1 | 3,76 s | Quelques mains répondent au cercle | À une jonction sur deux en moyenne, à moins de 16 m, avec 40 à 80 s de repos |
+
+### Du sol aux remparts
+
+| Famille | Variantes | Ce qu’on entend et quand |
+|---|---|---|
+| `trill` | 4 | Trille du chat au deuxième appel rapproché. Un chat éveillé à proximité peut lui répondre. |
+| `pad` | 8 | Coussinet sur dalle à chaque appui. L’impulsion et la réception d’un saut ont des intensités différentes. |
+| `dust` | 3 | Pas sur la terre fine des allées, pour le chat et la cigogne. |
+| `splash` | 3 | Petites éclaboussures dans les passages à gué. |
+| `silk` | 5 | Le chat lèche sa patte puis se frotte la joue au milieu du cycle de toilette de 2,7 s. Son ronron se fait plus discret. On entend aussi les autres chats à moins de 5 m. |
+| `bill` | 8 | Un choc de bec par contact des mandibules. La gorge déployée donne un son plus grave. |
+| `twig` | 4 | Les brindilles plient sous les cigognes qui reviennent au nid. |
+| `swift` | 3 | Cris mobiles des martinets autour du minaret, de jour. |
+| `soar` | 2 | Souffle en vol modulé par la vitesse, le vent et l’inclinaison. Au freinage, les plumes froissent. |
+| `fronds` | 2 | Palmes au-dessus des allées, modulées par les rafales, sur une largeur de 8 m. |
+| `ripple` | 2 | Clapot des trois bassins calmes à l’ouest. |
+| `nightfall` | 2 | Grillons au crépuscule dans six parcelles. Les prises remplacent les grillons de synthèse quand elles sont audibles. |
+
+Les pigeons déclenchent un battement ou un envol groupé à l’ouverture des ailes. La position du premier plan sonore vient de l’oiseau le plus proche. Les treize jets du canal se partagent une voix. La même règle vaut pour les palmiers et les étals de chaque famille. Les terrasses du café placent les verres, le thé et les murmures à la hauteur des tables, au sol et sur le toit.
 
 ### Musiques et conte
 
@@ -53,8 +72,8 @@ Mètres, origine au pied du minaret, x vers l’est, z vers le sud. `r` : distan
 | `snakes` | `ghaita` | 464, −36 | 18 | .34 |
 | `tales` | `tale` | 491, −45 | 8 | .32 |
 | `drums` | `drums` | 446, −53 | 22 | .40 |
-| `grill` | `grill`, `sizzle` | 430, −115 ; 449, −96 ; 445, −84 ; 431, −76 | 9 | .26 |
-| `juice` | `press` | 402, −28 ; 452, −9 | 8 | .30 |
+| `grill` | `grill`, `sizzle` | 11 foyers de la place | 9 | .26 |
+| `juice` | `press` | 16 charrettes des deux rangées | 8 | .30 |
 | `sellers` | `cups` | 97, −10 (esplanade) ; 426, −9 ; 428, −10 ; 470, −24 | 9 | .40 |
 | `buntings` | `bunting` | −20, −6 ; 418, −70 ; 56, −50 | 18 à 24 | .18 à .22 |
 | calèches | `hoof`, `wheels`, `jingle`, `snort` | treize voitures, dont trois devant l’esplanade de la Koutoubia. Celle où l’on monte attend en 113,8 ; 5,6 | 11 | |
@@ -76,6 +95,14 @@ La liste complète vit dans `src/marrakech/sounds.js`, `jemaa.js`, `gardens.js` 
 2. Lancer `python3 tools/audio/prepare.py /chemin/des/wav marrakech` pour conserver les coupes de Rabat. Le dernier argument accepte aussi `rabat`. L’omettre pour reconstruire les deux villes ensemble.
 3. `node --test tools/audio/check.test.mjs`, puis `node tools/marrakech/walk.mjs sound`. Le second se promène dans la ville, monte dans la calèche et affiche les familles demandées à chaque lieu.
 4. Écouter avec `marrakech.html?audioDebug` : la liste des voix actives s’affiche à l’écran.
+
+## Parcours des animaux
+
+Avec `marrakech.html?audioDebug`, comparer haut-parleurs et casque, puis le mode `q=low` limité à douze voix.
+
+- Chat, matin. Approcher les pigeons en (27, −47), passer de la pierre à la terre puis se poser près du bassin en (83,3, −8,6). Laisser le chat boire, ronronner et se laver. Appeler deux fois à moins de trois secondes d’intervalle.
+- Cigogne. Sur les remparts, faire claquer le bec, décoller, incliner les ailes, freiner et se poser. En haut de la tour, vérifier le retour discret des tambours et des martinets de jour.
+- Jardins. Comparer midi et nuit en (−151, 125,8) au bord de l’eau, puis en (−38, 160) au milieu des grillons. Finir en terrasse vers (505, −7,5) au-dessus de la place.
 
 ## À écouter en premier
 

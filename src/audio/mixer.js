@@ -166,7 +166,7 @@ export class Mixer {
     edge.gain.linearRampToValueAtTime(1,t+fade);
     edge.gain.setValueAtTime(1,t+duration-fade);
     edge.gain.linearRampToValueAtTime(0,t+duration);
-    const wide = slot && take.buffer.numberOfChannels===2 && ['river','surf','roll','voices','square'].includes(kind);
+    const wide = slot && take.buffer.numberOfChannels===2 && ['river','surf','roll','voices','square','fronds','nightfall'].includes(kind);
     const delay = opts.route || (slot && opts.at) ? x.createDelay(.1) : null;
     const output=delay || level;
     if (delay) level.connect(delay);
@@ -242,7 +242,7 @@ export class Mixer {
     const pitch = whole ? 1/rate : between(.97,1.03);
     // Keep the join on the audio clock, even after a voice-limit retry.
     const start = playing ? Math.max(t,slot.next) : nextBeat(kind,this.sound.world?.many?.folk?.time,t);
-    const v = this.play(kind,gain,pan,{ slot, group, cutoff, priority, rate: rate*pitch, at, route, positional:key!=='purr',
+    const v = this.play(kind,gain,pan,{ slot, group, cutoff, priority, rate: rate*pitch, at, route, positional:key!=='purr' && key!=='soar',
       ...(whole ? { fade: .004, start } : { length: between(4.5,8.5), fade: kind === 'roll' ? .4 : .85 }) });
     if (!v) { slot.retry = t + (whole && playing ? .08 : .22); return; }
     v.pitch = pitch;
