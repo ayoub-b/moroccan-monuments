@@ -50,10 +50,19 @@ def great(F, foot, spring, apex, hw, frame, top_win, inner_top, wins, dark):
     F.dig(1.6, U([box(-.52, top_win[0], .52, top_win[1] - .42), box(-.42, top_win[0], .42, top_win[1] - .12), box(-.24, top_win[0], .24, top_win[1])]))
     F.dig(.38, box(-2.66, foot, 2.66, inner_top)); ys = foot + (inner_top - foot) * .50
     for i, x in enumerate((-1.62, 0, 1.62)): hollow(F, .50, lobed(.46, ys, ys + 1.18, 2, .17, foot), .46, ys, ys + 1.18, 2, .17, foot, .12, None, x); F.dig(1.6 if i == 1 else .56, at(horse(.62, foot, ys + .70), x))
+def crescents(hw, y0, apex, k, r, path, fat=.50):
+    """the hollows of the lobes alone, without slits between them: neighbours meet at the cusp"""
+    p = LineString(path); L = p.length; out = []
+    for t in [(i + .5) * L / (k + .5) for i in range(k)] + [None]:
+        if t is None: x, y, nx, ny = 0, apex - r * .15, 0, 1
+        else:
+            a, b, q = p.interpolate(max(0, t - .02)), p.interpolate(min(L, t + .02)), p.interpolate(t); dx, dy = b.x - a.x, b.y - a.y; n = math.hypot(dx, dy); x, y, nx, ny = q.x, q.y, dy / n, -dx / n
+        c = Point(x, y).buffer(r * .985, 14).difference(Point(x - nx * r * fat, y - ny * r * fat).buffer(r * 1.0, 14)); out += [c] if x == 0 else [c, scale(c, -1, 1, origin=(0, 0))]
+    return U(out)
 def stepped(F, foot, frame, wins, apex):
-    """pointed arch with a stepped, scalloped head and five small spikes"""
-    a = apex; h = [(0, a), (.13, a - .12), (.13, a - .42), (.26, a - .42), (.30, a - .52)] + bez((.30, a - .52), (.62, a - .62), (.74, a - 1.10), 5) + [(.80, a - 1.10), (.80, a - 1.0), (.98, a - .78), (1.12, a - 1.0), (1.12, a - 1.42), (1.24, a - 1.42)] + bez((1.24, a - 1.42), (1.58, a - 1.55), (1.72, a - 2.10), 5) + [(1.80, a - 2.10), (1.80, a - 2.0), (1.96, a - 1.80), (2.10, a - 2.0), (2.10, a - 2.42), (2.2, a - 2.42)] + bez((2.2, a - 2.42), (2.58, a - 2.62), (2.66, a - 3.2), 5) + [(2.78, a - 3.2), (2.78, a - 3.45)] + bez((2.78, a - 3.45), (2.96, a - 3.7), (2.68, a - 3.98), 5) + [(2.84, a - 4.05), (2.84, foot)]
-    o = mirror(h); fx, f0, f1 = frame; F.dig(.06, box(-fx, f0, fx, f1)); F.dig(.09, o.buffer(.10, join_style=1).intersection(box(-9, foot + 1.6, 9, 60))); F.dig(.42, o)
+    """pointed arch with a scalloped edge: every lobe a deep hollow with its own shadow, joined at the cusps, and one thin groove that follows them all without a break, as on the photograph of the lowest stage of the west side"""
+    k, r = 5, .37; sp = apex - 3.75; path = arch_path(2.62, sp, apex - .15); o = U([lobed(2.62, sp, apex - .15, k, r, foot, path), box(-2.70, foot, 2.70, sp + .1)]); fx, f0, f1 = frame; F.dig(.06, box(-fx, f0, fx, f1))
+    line = o.buffer(.27, join_style=1); F.dig(.10, line.buffer(.035).difference(line).intersection(box(-9, sp - .1, 9, 60))); F.dig(.30, o); F.dig(.62, crescents(2.62, sp, apex - .15, k, r, path).intersection(box(-9, sp - .25, 9, 60)))
     for x in (-2.2, 2.2): F.dig(1.5, at(U([box(-.25, wins[0], .25, wins[1] - .25), Point(0, wins[1] - .25).buffer(.25)]), x))
     y1 = wins[2]
     for x in (-.93, .97): F.dig(.47, box(x - .72, y1 - 1.45, x + .72, y1 + .72)); F.dig(1.6, at(horse(.92, foot, y1), x))
@@ -97,7 +106,7 @@ def build(name):
         F.dig(.07, box(-.75, 13.3, 1.55, 17.6)); hollow(F, .30, lobed(.52, 15.0, 16.5, 2, .19, 13.3), .52, 15.0, 16.5, 2, .19, 13.3, .15, None, .35); F.dig(1.6, at(horse(.74, 13.3, 15.6), .35)); slit(F, -2.4, 10.7, 11.5)
     if lan:                                                                     # alike on the four sides of the lantern
         F.dig(.07, box(-2.18, L0, 2.18, 60.82)); K = 1.0; A0 = lobed(.60, 56.6, 57.72, 3, .16, 53.7); A = U([at(A0, x) for x in (-K, K)]); F.dig(.26, A); F.dig(.44, U([at(scoops(.60, 56.6, 57.72, 3, .16, None, False, 1.0, .5), x) for x in (-K, K)]))
-        lattice(F, lambda s=1: scale(cell_step(s), 1.0, 1.0, origin=(0, 0)), -2.06, 2.06, 58.0, 60.72, .97, .62, .98, .08, .15, .38, keep=U([A.buffer(.24, join_style=1), box(-9, 50, 9, 57.2)]))
+        lattice(F, lambda s=1: scale(cell_step(s), 1.0, 1.0, origin=(0, 0)), -2.06, 2.06, 56.4, 60.72, .97, .62, .98, .08, .15, .38, keep=U([A.buffer(.24, join_style=1), U([box(x - .74, 50, x + .74, 57.3) for x in (-K, K)] + [box(-9, 50, 9, 56.4)])]))
         for x in (-K, K): F.dig(.34, at(horse(.92, 53.95, 57.06).buffer(.08), x)); F.dig(1.4, at(horse(.88, 53.95, 57.0), x))
         for x in (-1.95, -.0, 1.95): F.col(x, 53.0, 56.55, .10, 'stone', .3, -.10)
     hw, y0, y1 = (LH, L0, L1) if lan else (HW, -.5, TOP); D = sorted({round(d, 2) for d, _ in F.cut}); full = box(-hw, y0, hw, y1); regs = []

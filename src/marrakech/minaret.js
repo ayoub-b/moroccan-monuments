@@ -7,7 +7,7 @@ export const PARAPET = WALK, TURN = [['south', 0], ['east', Math.PI / 2], ['nort
 function carve(M, f, up = 0) {                          // nested cuts -> front faces at each depth and the sides between them
   const D = f.depths, ao = (d) => (d > 1.2 ? .12 : d > .7 ? .5 : d > .45 ? .72 : .9);
   f.caps.forEach((ps, k) => { const d = D[k]; for (const p of ps) { let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; const r = p[0]; for (let i = 0; i < r.length; i += 2) { x0 = Math.min(x0, r[i]); x1 = Math.max(x1, r[i]); y0 = Math.min(y0, r[i + 1]); y1 = Math.max(y1, r[i + 1]); } const small = Math.max(x1 - x0, y1 - y0) < (d > .1 ? 3.6 : 1.4), sd = M.seed; if (d > .04 && d < 1.2 && (small || y1 > 43.5 && d < .4 || up)) M.seed = 9; M.poly(p, -d, ao(d)); M.seed = sd; } });
-  f.rims.forEach((ps, k) => { const a = D[k], b = D[k + 1], sd = M.seed; M.seed = 9; for (const p of ps) for (let i = 0; i < p.length; i++) M.rim(p[i], -a, -b, i === 0, 1 - Math.min(.55, a * .6), 1 - Math.min(.84, b * 1.1)); M.seed = sd; });
+  f.rims.forEach((ps, k) => { const a = D[k], b = D[k + 1], sd = M.seed; M.seed = 9; for (const p of ps) for (let i = 0; i < p.length; i++) M.rim(p[i], -a, -b, i === 0, 1 - Math.min(.66, a * 1.5), 1 - Math.min(.90, b * 1.8));   /* a hollow is darkest at its back */ M.seed = sd; });
 }
 // a merlon with steps, as they stand on every Almohad wall; a: which halves are there
 const teeth = (n, b, t, h) => { const o = []; for (let i = 0; i < n; i++) { const w = b + (t - b) * i / (n - 1); o.push([w, h * i / n], [w, h * (i + 1) / n]); } return o; };
