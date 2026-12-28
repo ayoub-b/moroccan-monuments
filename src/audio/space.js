@@ -1,3 +1,5 @@
+import { HERE } from '../core/here.js';
+const rabat = HERE.id === 'rabat';
 export const clamp = (x, min = 0, max = 1) => Math.min(max, Math.max(min, x));
 export const attenuation = (d, radius) => 1 / (1 + (d / Math.max(.1, radius)) ** 2);
 export const between = (lo, hi) => lo + Math.random() * (hi - lo);
@@ -56,8 +58,8 @@ export function reach(k,d,r) {
 
 export function zone(player, eye, bridge) {
   if (player.hall?.(eye)) return 'hall';
-  if (eye.x > -34 && eye.x < 38.6 && eye.z > 22.2 && eye.z < 47.6 && eye.y < 0) return 'court';
-  if (Math.abs(eye.x + 44.9) < 12 && Math.abs(eye.z - 202) < 12 && eye.y < 11) return 'pavilion';
+  if (rabat && eye.x > -34 && eye.x < 38.6 && eye.z > 22.2 && eye.z < 47.6 && eye.y < 0) return 'court';
+  if (rabat && Math.abs(eye.x + 44.9) < 12 && Math.abs(eye.z - 202) < 12 && eye.y < 11) return 'pavilion';
   if (eye.y < -15 && bridge?.some(([x,y,z]) => y > eye.y + 2 && Math.hypot(x-eye.x,z-eye.z) < 9)) return 'bridge';
   return 'open';
 }

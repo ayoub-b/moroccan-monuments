@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { U } from './shade.js';
+import { U } from './shade.js'; import { SUN } from './here.js';
 // Sky: single scattering in a spherical atmosphere, rendered once per change of hour into a small panorama. The dome, the haze and the ambient light all read it.
-const LAT = 34.0241 * Math.PI / 180, TURN = 24.3 * Math.PI / 180, DECL = -7 * Math.PI / 180; // early March, when the storks sit on their eggs: low sun from the river side lights the south and east faces
+const { lat: LAT, turn: TURN, decl: DECL } = SUN;
 export function sunAt(hour, out = new THREE.Vector3()) {  // solar time; x = site east, z = -site north
   const H = (hour - 12) * Math.PI / 12, sinE = Math.sin(LAT) * Math.sin(DECL) + Math.cos(LAT) * Math.cos(DECL) * Math.cos(H), e = -Math.cos(DECL) * Math.sin(H), n = Math.cos(LAT) * Math.sin(DECL) - Math.sin(LAT) * Math.cos(DECL) * Math.cos(H);
   return out.set(e * Math.cos(TURN) + n * Math.sin(TURN), sinE, e * Math.sin(TURN) - n * Math.cos(TURN)).normalize();

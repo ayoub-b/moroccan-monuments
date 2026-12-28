@@ -5,9 +5,10 @@ import { listener, clamp, zone, between } from './audio/space.js';
 import { impact } from './audio/depth.js';
 import { controls, headphoneSetting } from './audio/controls.js';
 import { underfoot } from './site/underfoot.js';
-const FLAG = { x: 91, y: 16, z: 118 };
+import { HERE } from './core/here.js';
+const AT = HERE.sound;
 export class Sound {
-  constructor(world) { this.world = world; this.headphones=headphoneSetting(world); this.levels = defaults(); if (world?.ui) controls(this); this.on = false; this.gain = 1; this.basins = [{ x: .6, y: -3, z: 33, g: .34, r: 9 }]; }
+  constructor(world) { this.world = world; this.headphones=headphoneSetting(world); this.levels = defaults(); if (world?.ui) controls(this); this.on = false; this.gain = 1; this.basins = AT.basin ? [AT.basin] : []; }
   start() {
     if (this.x) { this.x.resume().catch(() => {}); return; }
     try { this.x = new AudioContext(); } catch { return; }
@@ -58,7 +59,7 @@ export class Sound {
   }
   // crickets in the gardens after sunset: each one keeps its own pitch, place and rhythm
   crickets(dt, night, P) {
-    this.bugs ||= Array.from({ length: 2 }, (_, i) => ({ x: [-88, 86][i], y: 0, z: [96, 40][i], f: 3900 + 210 * i + 90 * Math.random(), r: .62 + .09 * i, t: Math.random() * 2 }));
+    this.bugs ||= Array.from({ length: 2 }, (_, i) => ({ x: AT.bugs[i][0], y: 0, z: AT.bugs[i][1], f: 3900 + 210 * i + 90 * Math.random(), r: .62 + .09 * i, t: Math.random() * 2 }));
     if (night < .35) return; for (const b of this.bugs) { if ((b.t -= dt) > 0) continue; b.t = b.r * (.92 + .16 * Math.random()) * (Math.random() < .06 ? 6 : 1); const { d, pan } = this.from(b), g = .013 * Math.min(1, (night - .35) * 2) / (1 + (d / 22) ** 2); if (g < .0012) continue; const x = this.x, o = this.side(pan, 1.2, 'animals'), t = x.currentTime + .01, s = x.createOscillator(), G = x.createGain(); s.frequency.value = b.f; G.gain.setValueAtTime(0, t); for (let k = 0; k < 4; k++) { G.gain.linearRampToValueAtTime(g, t + k * .034 + .010); G.gain.linearRampToValueAtTime(g * .05, t + k * .034 + .030); } G.gain.linearRampToValueAtTime(0, t + .15); s.connect(G).connect(o); s.start(t); s.stop(t + .17); }
   }
   // the town close by: talk and cups at the cafe, tyres on the road, the tram. Positions come from the city (sound.places)
@@ -78,7 +79,7 @@ export class Sound {
     if (!Object.hasOwn(this.levels,group) || !Number.isFinite(value)) return;
     this.levels[group] = clamp(value);
     this.mix?.level(group,this.levels[group]);
-    try { localStorage.setItem('rabat.levels',JSON.stringify(this.levels)); } catch { /* private browsing */ }
+    try { localStorage.setItem(HERE.levels,JSON.stringify(this.levels)); } catch { /* private browsing */ }
   }
   mute(v) { this.off = v; this.volume(); }
   curtain(dark) {
@@ -199,7 +200,7 @@ export class Sound {
     s(this.city.G.gain,(1-.69*walls.cover)*.038*this.environment.traffic*Math.max(.25,1-Math.max(0,y)/260));
     const g = this.director.basinGain;
     s(this.fount.G.gain,g*(1-.58*walls.cover)*(this.mix.sounding('fountain') || this.mix.sounding('water') ? .28 : 1));
-    const coast = clamp((-c.z-1180)/340)*clamp((-c.x-350)/250);
+    const coast = AT.coast(c,clamp);
     s(this.sea.G.gain,.004+.052*coast+.018*(this.director.bankGain || 0));
     const room = zone(P,c,this.places?.bridge), indoors = room === 'hall';
     const [wet,delay] = {open:[.028,.018],hall:[.55,.034],court:[.2,.059],pavilion:[.12,.021],bridge:[.28,.092]}[room];
@@ -224,8 +225,8 @@ export class Sound {
     }
 
     s(this.echo.gain, wet+.32*enclosed); this.town(dt, c, indoors, night); if (indoors) for (const l of [this.rush, this.wind, this.city, this.sea, this.palm, this.fount, this.tyre, this.rail]) s(l.G.gain, .008);
-    else { const w = this.environment.wind, q = Math.max(0, 1 - Math.min(Math.max(0, c.x + 72), Math.max(0, 74 - c.x)) / 45) * Math.max(0, 1 - Math.max(0, c.y) / 40); s(this.palm.G.gain, .030 * w * w * q); }
-    this.crickets(dt, indoors ? 0 : night, P); if (!indoors && (this.scream = (this.scream ?? 6) - dt) < 0) { this.scream = 5 + Math.random() * 16; if (night < .3) this.swift({ x: 0, y: 44, z: 0 }); } if (!indoors && (this.crack = (this.crack ?? 3) - dt) < 0) { this.crack = 2.5 + Math.random() * 6; this.flap(FLAG); }
+    else { const w = this.environment.wind, q = AT.palms(c); s(this.palm.G.gain, .030 * w * w * q); }
+    this.crickets(dt, indoors ? 0 : night, P); if (!indoors && (this.scream = (this.scream ?? 6) - dt) < 0) { this.scream = 5 + Math.random() * 16; if (night < .3) this.swift(AT.swifts); } if (AT.flag && !indoors && (this.crack = (this.crack ?? 3) - dt) < 0) { this.crack = 2.5 + Math.random() * 6; this.flap(AT.flag); }
     if ((this.next -= dt) < 0) { this.next = between(5,14)/(.4+this.environment.birds); if (this.director.time >= this.director.quietUntil && night < .5 && !indoors && y<55 && !this.director.bankGain) this.chirp(Math.random() < .5); }
     if (!indoors && (this.cry = (this.cry ?? 9) - dt) < 0) { this.cry = 13 + Math.random() * 22; const k = this.director.bankGain; if (this.director.time >= this.director.quietUntil && night < .5 && k > .05) this.gull(k); }
   }

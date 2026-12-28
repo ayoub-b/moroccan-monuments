@@ -1,8 +1,10 @@
 import { terraceActivity, deckResponse, tableEvent } from './encounters.js';
+import { HERE } from '../core/here.js';
 import { ferrySounds } from './ferry.js';
 import { impact, shelter } from './depth.js';
 import { attenuation, between, blocked, clamp, environment, offerSource, point, sources, zone } from './space.js';
 
+const SEA = HERE.id === 'rabat' ? -32 : -1e9;   // level of the river; none in Marrakech
 const beds = { fountain: 'jet', water: 'river', sea: 'surf', voices: 'voices' };
 const asPoint = (p) => Array.isArray(p) ? point(p) : p;
 const jitter = () => between(-.09,.09);
@@ -123,7 +125,7 @@ export class Director {
     if(P.mode==='stork' && P.s.state==='fly' && P.s.p && P.s.v>7 && w?.land?.heightAt) {
       const a=P.s.p;
       // The camera trails the bird. Use the actual feet for a low pass.
-      const overWater=w.land.heightAt(a.x,a.z)<-31.97;
+      const overWater=w.land.heightAt(a.x,a.z)<SEA+.03;
       const skim=overWater ? clamp(1-Math.max(0,a.y+32)/5)*clamp((P.s.v-7)/11) : 0;
       if(skim>.16) m.bed('skim','river',.36*skim,clamp(P.s.bank||0,-.8,.8),11800,'world',1.18);
       if(skim>.24 && !this.skimHit && this.time>(this.nextSkim||0)) {
@@ -212,12 +214,12 @@ export class Director {
     const s = this.s, m = this.mix, w = this.world, e = s.ear;
     this.bankGain = 0;
     // Sample the height map around the ear to locate the river edge.
-    if (!this.skimming && e.y < 5 && e.y > -45 && w?.land?.heightAt && !best.has('sea') && !best.has('water')) {
+    if (!this.skimming && e.y < 5 && e.y > -45 && SEA > -99 && w?.land?.heightAt && !best.has('sea') && !best.has('water')) {
       let nearest = Infinity, pan = 0, bank;
       for (const r of [0,7,17,34]) {
         for (let i=0;i<(r ? 8 : 1);i++) {
           const a = i*Math.PI/4, x=e.x+r*Math.cos(a), z=e.z+r*Math.sin(a);
-          if (w.land.heightAt(x,z) > -31.97) continue;
+          if (w.land.heightAt(x,z) > SEA+.03) continue;
           const p = s.from({x,y:-32,z});
           if (p.d < nearest) { nearest=p.d; pan=p.pan; bank={x,y:-32,z}; }
         }

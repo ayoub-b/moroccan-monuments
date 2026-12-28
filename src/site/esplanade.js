@@ -38,7 +38,7 @@ export function ruin(M, line, height, th = 1.5, y0 = -.6, seed = 1) {
   }
 }
 // instances drawn in full near the camera and simplified beyond R
-export const LOD = { k: 1, rev: 0 };   // k < 1 on phones and slow machines; rev counts changes
+import { LOD } from '../core/lod.js'; export { LOD };   // k < 1 on phones and slow machines; rev counts changes
 export function lodInst(A, B, m, list, R0 = 40, k = 1) { let rev = -1; const a = castIn(inst(A, m, list), k), b = castIn(inst(B, m, list), 1), g = new THREE.Group(), at = new V3(1e9, 0, 0); g.add(a, b); a.frustumCulled = b.frustumCulled = false; const P = list.map((t) => new V3().setFromMatrixPosition(t)); g.lod = (cam) => { if (rev === LOD.rev && at.distanceToSquared(cam.position) < 9) return; rev = LOD.rev; const R = R0 * LOD.k; at.copy(cam.position); let i = 0, j = 0; P.forEach((p, n) => (p.distanceToSquared(at) < R * R ? a.setMatrixAt(i++, list[n]) : b.setMatrixAt(j++, list[n]))); a.count = i; b.count = j; a.instanceMatrix.needsUpdate = b.instanceMatrix.needsUpdate = true; }; return g; }
 export const baluster0 = () => { const M = new Mesher(); M.lathe([[.07, 0, .6], [.09, .27], [.045, .52], [.07, .66, .6]], 5); return M.geometry(); };
 export const baluster = () => { const M = new Mesher(); M.lathe([[.075, 0, .6], [.075, .05], [.05, .08, .8], [.085, .2], [.092, .28], [.05, .46, .85], [.042, .54], [.06, .58, .8], [.07, .62], [.07, .66, .6]], 9); return M.geometry(); };

@@ -1,3 +1,4 @@
+import { HERE } from '../core/here.js';
 import { locate, reflections } from './binaural.js';
 import { stereoField } from './field.js';
 import { head, incidence, spatial } from './depth.js';
@@ -7,7 +8,7 @@ import { between, clamp } from './space.js';
 const groups = ['world', 'animals', 'people', 'interface'];
 export function defaults() {
   let prefs;
-  try { prefs = JSON.parse(localStorage.getItem('rabat.levels')); } catch { /* private browsing */ }
+  try { prefs = JSON.parse(localStorage.getItem(HERE.levels)); } catch { /* private browsing */ }
   return Object.fromEntries(groups.map(k => [k, Number.isFinite(prefs?.[k]) ? clamp(prefs[k]) : 1]));
 }
 
