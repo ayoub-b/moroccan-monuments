@@ -13,6 +13,7 @@ The first line of each file says what it does and how to run it. Pictures go to 
 | `ornament/` | Draw the carved panels, count their triangles. |
 | `view/` | Pictures of the site: several views (`six.sh`), the reviewers' views (`r4set.sh`), menus (`uis.mjs`), title (`title.mjs`), film strips of the animals (`film.mjs`, `catfilm.mjs`, `strip.mjs`), the built and the published site (`dist.mjs`, `live.mjs`). |
 | `check/` | Tests: where the cat can walk (`flood.js`, `roam.js`), paws and shoes that slide, landings, people walking through things, pinch zoom, triangles, sound. |
+| `tests/` | Tests of the animals, the places and the loading. `bump.mjs`: the stork flown at everything. `through.mjs`: what it could still fly through (it also makes `public/data/air_*.json`). `way.mjs`: whether every sight can be walked to (with `BAKE=1` it makes `public/data/way_*.json`, which the arrow follows). `early.mjs`: the first seconds, while things load. |
 
 Some scripts in `map/` were first looks, made before the exact position of the tower was known. They are up to a metre off. `tools/frame.py` has the final numbers.
 

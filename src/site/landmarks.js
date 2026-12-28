@@ -168,6 +168,8 @@ export function landmarks(D, land) {
     g.perches.push(b.perch);
   }
   const drops = [null,null];
+  // solid while they move: the ten cars of the two trams (for the cat as well, quay.js) and the rowing boats with whoever sits in them (core/air.js)
+  const cars = Array.from({ length: 10 }, () => ({ k: 'tram', on: true, p: 0, x: 0, y: -99, z: 0, ux: 1, uz: 0, form: [[-3.25, 3.25, 1.32, 0, 3.5]] })), rowed = ferries.map(() => ({ x: 0, y: -99, z: 0, ux: 1, uz: 0, form: [[-2.7, 2.0, .85, -.4, .55], [-1.9, 1.9, .55, .4, 1.45]] })), under = [...cars, ...rowed]; land.trams = cars; g.moving = () => under;
   // Paint the wake with the same rings that follow a paw in water.
   const planks = landings.flat();
   const wood = p => p.y < -31 && planks.some(d => {
@@ -181,10 +183,10 @@ export function landmarks(D, land) {
     time += dt;
     Object.assign(motion,service(time,TL-67,9.5,24));
     const s0 = 1 + (TL-67)*motion.progress;
-    for (let i = 0; i < 10; i++) { const a = s0 + i * 6.5 + (i > 4 ? .8 : 0); along(a, A); along(a + 6.4, B); X.set(B[0] - A[0], B[1] - A[1], B[2] - A[2]).normalize(); Z.crossVectors(X, Y.set(0, 1, 0)).normalize(); Y.crossVectors(Z, X); t.makeBasis(X, Y, Z).setPosition((A[0] + B[0]) / 2, (A[1] + B[1]) / 2 + .05, (A[2] + B[2]) / 2); const j = i % 5, u = i > 4 ? 1 : 0; if (j === 0) t.multiply(FLIP); fleet.tram(u, j, t); }
+    for (let i = 0; i < 10; i++) { const a = s0 + i * 6.5 + (i > 4 ? .8 : 0); along(a, A); along(a + 6.4, B); X.set(B[0] - A[0], B[1] - A[1], B[2] - A[2]).normalize(); Z.crossVectors(X, Y.set(0, 1, 0)).normalize(); Y.crossVectors(Z, X); t.makeBasis(X, Y, Z).setPosition((A[0] + B[0]) / 2, (A[1] + B[1]) / 2 + .05, (A[2] + B[2]) / 2); { const c = cars[i], l = Math.hypot(X.x, X.z) || 1; c.x = (A[0] + B[0]) / 2; c.y = (A[1] + B[1]) / 2 + .05; c.z = (A[2] + B[2]) / 2; c.ux = X.x / l; c.uz = X.z / l; c.p = X.y / l; } const j = i % 5, u = i > 4 ? 1 : 0; if (j === 0) t.multiply(FLIP); fleet.tram(u, j, t); }
     for (const boat of ferries) {
       const i = boat.index, last = boat.stroke;
-      Object.assign(boat,ferry(cross[i],time,i));
+      Object.assign(boat,ferry(cross[i],time,i)); { const c = rowed[i]; c.x = boat.x; c.y = boat.y; c.z = boat.z; c.ux = Math.cos(boat.yaw); c.uz = -Math.sin(boat.yaw); }
       const perch = ridingPoint(boat,2.14);
       boat.perch[0]=perch.x; boat.perch[1]=perch.y; boat.perch[2]=perch.z;
       const near = cam && cam.position.distanceToSquared(X.set(boat.x,boat.y,boat.z)) < 120**2, {tips,wake} = fleet.ferry(i,boat,cam,g.guests !== false);

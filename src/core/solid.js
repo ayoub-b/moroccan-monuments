@@ -26,7 +26,8 @@ export class Solid extends Firm {
     for (const [u, v] of site.benches) R(u - 1.05, u + 1.05, -v - .3, -v + .3, .52, -1);
     this.perches.push([-7.4, 43.98, 7.4, 'tower'], [7.4, 43.98, 7.4, 'tower'], [7.4, 43.98, -7.4, 'tower'], [-7.4, 43.98, -7.4, 'tower'], [0, 44.75, .6, 'tower'], [-39.4, 13.9, 189, 'pavilion'], [53.2, 15.5, 188.6, 'mausoleum'], [-14.9, 9.05, 181, 'mosque'], [19.2, 9.05, 181, 'mosque']); for (const z of [92, 124, 60]) this.perches.push([-69.4, this.top(-69.4, z, 99) + .05, z, 'wall']);
   }
-  base(x, z) { const C = COURT; if (x > -70.2 && x < 76 && z > -7.6 && z < 222) { if (x > C.x0 && x < C.x1 && z > C.z0 && z < C.zb) return floorAt(x, z); if (z > 172 && z < 190) for (const p of this.pools) if (p.bed && (x - p.x) ** 2 + (z - p.z) ** 2 < p.r * p.r) return p.y - .09; return 0; } const y = this.land.heightAt(x, z), k = this.land.crust; return k && x < -560 && !this.cut?.(x, z) ? Math.max(y, k(x, z)) : y; }   // crust: rock drawn over the ground; cut: where a place has brought its own ground
+  base(x, z) { const C = COURT; if (z > 172 && z < 190 && Math.abs(x) < 80) for (const p of this.pools) if (p.bed && (x - p.x) ** 2 + (z - p.z) ** 2 < p.r * p.r) return p.y - .13; if (x > -70.2 && x < 76 && z > -7.6 && z < 222) { if (x > C.x0 && x < C.x1 && z > C.z0 && z < C.zb) return floorAt(x, z); return 0; } const y = this.land.heightAt(x, z), k = this.land.crust; return k && x < -560 && !this.cut?.(x, z) ? Math.max(y, k(x, z)) : y; }   // crust: rock drawn over the ground; cut: where a place has brought its own ground
+  dish(x, z, h) { return h < 0 && h > -.2 && z > 172 && z < 190 && Math.abs(x) < 80; }   // in the bowl of a star fountain the terrace over it does not count
   court(x, z) { const C = COURT; return x > C.x0 && x < C.x1 && z > C.z0 && z < C.zb; }
   surf(x, z) { return surface(x, z); }
   water(x, z) { return this.court(x, z) && surface(x, z) !== null; }

@@ -45,11 +45,26 @@ stand = unary_union([Polygon([at(-14.2, -5.2), at(14.2, -5.2), at(14.2, 23.2), a
 green = ring.buffer(1).difference(unary_union([asph, pave, lawn])).intersection(box(-230, -60, -50, 130)); lawn = unary_union([lawn, green])          # the planted squares west of the junction: grass between their paths
 rough = ring.buffer(1).difference(unary_union([asph, pave, lawn]))
 layers = [g.intersection(ring).simplify(.05).difference(stand).difference(hall.buffer(-.6)) for g in (asph, pave, lawn, rough)]
+# ---- what lies round the square, out to about 300 m: streets, courts, gardens, houses and trees, more simply cut. The ring runs along streets and never through a house
+ROUGH = Polygon([(-330, 75), (-330, -180), (-215, -330), (24, -330), (46, -252), (262, -252), (336, -165), (336, 120), (300, 235), (-235, 235), (-262, 160)])
+allb = [(k, o, Polygon(L(o['ring'])).buffer(0).difference(unary_union([q for q in (Polygon(L(r)).buffer(0) for r in o.get('holes', [])) if q.area > 25]))) for k, o in enumerate(blds) if 'ring' in o]; allb = [(k, o, p) for k, o, p in allb if p.area > 9 and p.distance(ROUGH) < 40 and k not in (13327,)]
+isin = [(k, o, p) for k, o, p in allb if p.intersection(ROUGH).area > p.area * .5]; out = [p for k, o, p in allb if p.intersection(ROUGH).area <= p.area * .5 and p.distance(ROUGH) < 6]
+wide = unary_union([ROUGH, ring, *[p.buffer(2.5, join_style=2) for _, _, p in isin]]).difference(unary_union([p.buffer(.6, join_style=2) for p in out])).buffer(-1, join_style=2).buffer(1, join_style=2)
+wide = max(getattr(wide, 'geoms', [wide]), key=lambda g: g.area); wide = Polygon(wide.exterior).simplify(.5); assert wide.contains(ring.buffer(-.1)) and wide.is_valid
+rest = wide.difference(ring); W = {'primary': 5.2, 'secondary': 5, 'tertiary': 4.6, 'residential': 3.4, 'service': 2.6, 'unclassified': 3.2, 'unknown': 2.6}
+rail = unary_union([LineString(L(o['line'])).buffer(3.2, cap_style=2) for o in seg if o.get('subtype') == 'rail' and o.get('class') == 'standard_gauge' and LineString(L(o['line'])).distance(wide) < 3]).buffer(3).buffer(-3)
+way = unary_union([LineString(L(o['line'])).buffer(W[o['class']], quad_segs=2) for o in seg if o.get('subtype') == 'road' and o['class'] in W and LineString(L(o['line'])).distance(wide) < 5]).buffer(4, quad_segs=3).buffer(-4, quad_segs=3)
+solid = unary_union([p for _, _, p in isin]); way = way.difference(solid.buffer(.8)); walkw = unary_union([LineString(L(o['line'])).buffer(1.2, quad_segs=1) for o in seg if o.get('subtype') == 'road' and o['class'] in ('footway', 'cycleway', 'pedestrian') and LineString(L(o['line'])).distance(wide) < 3])
+clay = unary_union([Polygon(L(o['ring'])).buffer(0) for o in use if o.get('class') == 'pitch' and str(o.get('name', '')).startswith('Court')]); court = unary_union([p.buffer(5, quad_segs=1) for _, _, p in isin])
+newtown = Polygon([(29, -184), (46, -252), (262, -252), (340, -165), (340, 8), (202, -11), (120, -60), (41, -104), (22, -46)]).buffer(1).difference(ring)      # closed blocks: what is not street is paved court
+farm = [rest.intersection(g) for g in (way, unary_union([way.buffer(2.6, quad_segs=2), walkw, court, newtown]).difference(way).difference(rail).difference(clay), rest)]; farm[2] = farm[2].difference(unary_union([farm[0], farm[1], rail, clay]))
+farm = [g.difference(solid.buffer(-.5)).buffer(-.15).buffer(.15, quad_segs=1).simplify(.3) for g in farm] + [rest.intersection(clay)]                    # 0 asphalt, 1 paving, 2 garden, 4 clay courts and the bed of the railway
+farm[3] = unary_union([farm[3], rest.intersection(rail).difference(way.buffer(.1)).difference(newtown)]).simplify(.4)
 # ---- cut into squares of 4 m and into triangles
 V, I, key = [], [], {}
 def vert(x, z, k):
     q = (round(x * 100), round(z * 100), k)
-    if q not in key: key[q] = len(V) // 4; V.extend([q[0], q[1], k, min(255, round(ring.exterior.distance(Point(x, z)) * 20))])
+    if q not in key: key[q] = len(V) // 4; V.extend([q[0], q[1], k, min(255, round(wide.exterior.distance(Point(x, z)) * 20))])
     return key[q]
 def cells(g, k, C):
     x0, z0, x1, z1 = g.bounds
@@ -72,6 +87,7 @@ for k, g in enumerate(layers):
     g = shapely.make_valid(g)
     for part, C in ((g.intersection(near), 4), (g.difference(near), 8)):
         if not part.is_empty: cells(part, k, C)
+for k, g in zip((0, 1, 2, 4), farm): cells(shapely.make_valid(g), k, 24)
 # ---- kerbs: where the asphalt ends, the raised side on the left hand
 K = []
 inner = ring.buffer(-.05)
@@ -87,12 +103,57 @@ for g in getattr(layers[0], 'geoms', [layers[0]]):
 B = []
 for h, n in house:
     c = [round(v * 100) for p in list(shapely.geometry.polygon.orient(h, -1).exterior.coords)[:-1] for v in p]; B.append([n, *c])
+# ---- the houses beyond: storeys where the map gives them, else by quarter (villas 2-3, offices and schools 3-4, blocks of flats 5; halls 2, sheds 1); tone of the roof (0 grey, 1 red, 2 pale) from the picture from above
+import bake_rouah_above as pic
+near_ = set(HOUSE); T_ = []
+HIGH = {13391: 2, 13390: 3, 13389: 4, 13393: 4, 13510: 5, 13513: 4, 13512: 4, 13504: 4, 13505: 4, 13416: 4, 13499: 3, 12235: 3, 13514: 3}      # read off the surface model (30 m), beside blocks whose storeys are known: about one storey right or wrong
+def storeys(k, o, p):
+    n, c = o.get('num_floors'), p.centroid; a = p.area; r = (int(abs(c.x) * 7 + abs(c.y) * 13)) % 3
+    if n: return n
+    if k in HIGH: return HIGH[k]
+    if a < 45 or o.get('class') == 'roof': return 1
+    if newtown.buffer(3).contains(c): return 5 + (r == 0) if a > 90 else 3
+    if math.hypot(c.x, c.y) > 200 and not (a > 3500 and c.x < 135):      # farther out nothing is mapped: a storey more than near the gate (assumed), since the surface model stands there as high above the ground as over the four storeys near by
+        if c.x > 150 and c.y < 20: return 5 + (r == 0) if a > 150 else 4
+        if c.y < -205 and c.x < 40: return 3 + (r > 0 and a > 170)
+        return 4 + (r == 0) if a > 300 else 3 + (r > 0) if a > 110 else 2 + (r > 0)
+    if c.y < -205 and c.x < 40: return 2 + (r == 0)                      # the villas beyond the railway
+    if a > 3500 and c.x < 135: return 2                                    # the great hall behind the garden wall
+    if a > 600: return 4 if c.x > -60 else 3 + (r == 0)
+    return 2 + (r > 0)
+from shapely.ops import split
+def simple(p):            # without inner courts: cut through each of them
+    if not p.interiors: return [p]
+    c = Polygon(p.interiors[0]).centroid; x0, z0, x1, z1 = p.bounds; l = LineString([(c.x, z0 - 9), (c.x, z1 + 9)]) if x1 - x0 > z1 - z0 else LineString([(x0 - 9, c.y), (x1 + 9, c.y)])
+    return [r for q in split(p, l).geoms if q.geom_type == 'Polygon' for r in simple(q)]
+for k, o, p in isin:
+    if k in near_: continue
+    n, h = storeys(k, o, p), pic.tone(p); p = Polygon(p.exterior, [r for r in p.interiors if Polygon(r).area > 25] if p.geom_type == 'Polygon' else []) if p.geom_type == 'Polygon' else max(p.geoms, key=lambda g: g.area)
+    for q in [Polygon(L(r)) for r in o.get('holes', [])]:
+        if q.area > 25: p = p.difference(q.buffer(0))
+    for q in getattr(p.simplify(.5), 'geoms', [p.simplify(.5)]):
+        for r in simple(q):
+            if r.area < 12: continue
+            T_.append([n, h, *[round(v * 10) for t in list(shapely.geometry.polygon.orient(Polygon(r.exterior), -1).exterior.coords)[:-1] for v in t]])
+tones = [pic.tone(h) for h, _ in house]
+trees = pic.trees(rest.difference(solid.buffer(2.4)).difference(way.buffer(1.2)).difference(rail.buffer(1)).difference(clay.buffer(1)), way, newtown, solid)
+R_ = [round(v, 1) for p in list(shapely.geometry.polygon.orient(wide, -1).exterior.coords)[:-1] for v in p]
+open(os.environ.get('RING') or f'{ROOT}/src/site/rouah_ring.js', 'w').write('// The ground Bab Rouah takes over, metres from X0, Z0: x, z, x, z ... Written by tools/bake_rouah.py\nexport const RING = ' + json.dumps(R_, separators=(',', ':')) + ';\n')
 import bake_rouah_relief as relief
-D = {**relief.make(), 'houses': B, 'area': AREA, 'v': V, 'i': I, 'kerb': K}
-f = f'{ROOT}/public/data/rouah.json'; json.dump(D, open(f, 'w'), separators=(',', ':')); print(os.path.getsize(f) // 1024, 'KB', len(V) // 4, 'vertices', len(I) // 3, 'triangles', len(K), 'kerbs', [round(g.area) for g in layers])
+D = {**relief.make(), 'houses': B, 'tones': tones, 'town': T_, 'trees': trees, 'v': V, 'i': I, 'kerb': K}
+f = os.environ.get('OUT') or f'{ROOT}/public/data/rouah.json'; json.dump(D, open(f, 'w'), separators=(',', ':')); print(os.path.getsize(f) // 1024, 'KB', len(V) // 4, 'vertices', len(I) // 3, 'triangles', len(K), 'kerbs', [round(g.area) for g in layers])
 if len(sys.argv) > 1:
     from PIL import Image, ImageDraw
-    s = 3; m = Image.new('RGB', (int(424 * s), int(310 * s))); d = ImageDraw.Draw(m); q = lambda p: ((p[0] + 218) * s, (p[1] + 188) * s); col = [(70, 72, 78), (190, 175, 150), (80, 130, 60), (150, 130, 95)]
+    s = 3; m = Image.new('RGB', (int(424 * s), int(310 * s))); d = ImageDraw.Draw(m); q = lambda p: ((p[0] + 218) * s, (p[1] + 188) * s); col = [(70, 72, 78), (190, 175, 150), (80, 130, 60), (150, 130, 95), (170, 90, 60)]
     for n in range(0, len(I), 3): t = I[n:n + 3]; d.polygon([q((V[i * 4] / 100, V[i * 4 + 1] / 100)) for i in t], fill=col[V[t[0] * 4 + 2]])
     for k in K: d.line([q((k[i] / 100, k[i + 1] / 100)) for i in range(0, len(k), 2)], fill=(255, 255, 255))
     blk = [at(-14.3, -5.3), at(14.3, -5.3), at(14.3, 23.3), at(-14.3, 23.3)]; d.polygon([q(p) for p in blk], outline=(255, 0, 0)); d.polygon([q(p) for p in front.exterior.coords], outline=(255, 160, 0)); [d.polygon([q((b[i] / 100, b[i + 1] / 100)) for i in range(1, len(b), 2)], fill=(225, 170, 150), outline=(120, 40, 40)) for b in B]; m.save(sys.argv[1])
+if len(sys.argv) > 2:       # the wider ground, the same way
+    from PIL import Image, ImageDraw
+    s = 2; m = Image.new('RGB', (1500, 1500)); d = ImageDraw.Draw(m); q = lambda p: ((p[0] + 360) * s, (p[1] + 360) * s); col = [(70, 72, 78), (190, 175, 150), (80, 130, 60), (150, 130, 95), (170, 90, 60)]
+    for n in range(0, len(I), 3): t = I[n:n + 3]; d.polygon([q((V[i * 4] / 100, V[i * 4 + 1] / 100)) for i in t], fill=col[V[t[0] * 4 + 2]])
+    for b in T_: d.polygon([q((b[i] / 10, b[i + 1] / 10)) for i in range(2, len(b), 2)], fill=[(150, 150, 150), (200, 110, 90), (235, 230, 220)][b[1]], outline=(40, 40, 40)); d.text(q((b[2] / 10, b[3] / 10)), str(b[0]), fill=(255, 0, 255))
+    for i in range(0, len(trees), 3): x, y = q((trees[i] / 10, trees[i + 1] / 10)); d.ellipse((x - 5, y - 5, x + 5, y + 5), outline=(0, 255, 0))
+    d.polygon([q((R_[i], R_[i + 1])) for i in range(0, len(R_), 2)], outline=(255, 0, 0)); m.save(sys.argv[2])
+    print(len(T_), 'houses beyond', len(trees) // 3, 'trees', len(R_) // 2, 'corners of the ring')
+    import numpy as np; v = np.array(pic.V_); print('red', np.percentile(v[:, 0], [10, 25, 50, 75, 90]), 'light', np.percentile(v[:, 1], [10, 25, 50, 75, 90]))

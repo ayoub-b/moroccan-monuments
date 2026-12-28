@@ -15,7 +15,7 @@ export class Stage {
   rig() {
     const { scene, cam, r } = this; this.t0 = performance.now(); makeNoise();
     this.csm = new CSM({ camera: cam, parent: scene, cascades: 3, mode: 'custom', maxFar: 900, shadowMapSize: this.low ? 1024 : 2048, lightDirection: new THREE.Vector3(-1, -1, -1).normalize(), lightIntensity: 1, lightNear: 1, lightFar: 1500, lightMargin: 420, customSplitsCallback: (n, near, far, out) => { out.push((this.low ? 14 : 10) / far, (this.low ? 90 : 70) / far, 1); } }); this.csm.fade = true; setCSM(this.csm);
-    this.csm.lights.forEach((l, i) => { l.shadow.normalBias = [.022, .06, .35][i]; l.shadow.bias = [-.00012, -.00012, -.0003][i]; l.shadow.radius = [1.3, 1.5, 1.2][i]; l.shadow.autoUpdate = false; l.shadow.camera.userData.k = i; l.keep = [new THREE.Vector3(), new THREE.Vector3()]; }); this.n = 0;
+    this.csm.lights.forEach((l, i) => { l.shadow.normalBias = [.022, .06, .35][i]; l.shadow.bias = [-.00012, -.00012, -.00013][i]; if (i === 2) l.shadow.camera.far = 3500; /* the far map is 2.4 km wide: under a low sun half of it lay beyond 1500 m and had no shadows */ l.shadow.radius = [1.3, 1.5, 1.2][i]; l.shadow.autoUpdate = false; l.shadow.camera.userData.k = i; l.keep = [new THREE.Vector3(), new THREE.Vector3()]; }); this.n = 0;
     this.sky = new Sky(r); scene.add(this.sky.dome); this.post = new Post(r, { samples: this.low ? 2 : 4, ao: !this.low });
   }
   // the animals are placed, the lights put on, and the curtain goes up; then the rest of the town is built around the visitor
@@ -23,7 +23,7 @@ export class Stage {
     const { scene, cam, r, q, ui, t0 } = this; if (this.shot) await (this.whole = this.fill(rest_));
     this.ui?.wire(); const at = q.get('stork')?.split(',').map(Number), ct = q.get('cat')?.split(',').map(Number); if (at) { this.player.s.p.set(at[0], at[1], at[2]); this.player.s.yaw = at[3] || 0; } if (ct) { this.player.c.p.set(ct[0], ct[1], ct[2]); this.player.c.yaw = ct[3] || 0; }
     scene.traverse((o) => { if (o.material) for (const m of [].concat(o.material)) if (m.isMeshStandardMaterial) light(m); });
-    this.ready = true; this.setHour(this.pick !== undefined ? Object.values(HOURS)[this.pick] : HOURS[q.get('time')] ?? (+q.get('hour') || HOURS.morning)); cam.position.copy(v3(q.get('cam'), new THREE.Vector3(...this.view[0]))); cam.lookAt(v3(q.get('to'), new THREE.Vector3(...this.view[1])));
+    this.ready = this.seen = true; this.setHour(this.pick !== undefined ? Object.values(HOURS)[this.pick] : HOURS[q.get('time')] ?? (+q.get('hour') || HOURS.morning)); cam.position.copy(v3(q.get('cam'), new THREE.Vector3(...this.view[0]))); cam.lookAt(v3(q.get('to'), new THREE.Vector3(...this.view[1])));
     addEventListener('resize', () => this.size()); this.scale ??= 1; this.size(); r.domElement.addEventListener('webglcontextlost', () => { this.ui?.oops('lost'); this.ui?.stay(true); }); r.domElement.addEventListener('webglcontextrestored', () => location.reload()); await this.land.ready; this.load = performance.now() - t0;
     if (q.get('mode')) { this.player.become(q.get('mode')); this.player.cut = 1; } if (this.shot) { await this.peek(q); if (q.has('guide')) { this.guide(); this.player.cut = 1; } this.sim(+q.get('t') || 0); if (q.has('guide')) { this.setHour(Math.min(HOURS.morning, 6.16 + (+q.get('t') || 0) * .0225)); this.dawn = 0; } for (let i = 0; i < 2; i++) this.frame(1 / 60); r.info.reset(); this.frame(1 / 60); window.__info = { load: Math.round(this.load), tris: r.info.render.triangles, calls: r.info.render.calls }; this.ui?.ready(); window.__ready = true; } else { this.setHour(this.hourNow); for (let k = 0; k < 120; k++) this.player.walk(1 / 30, false); this.player.update(.001);   // the cat is already sitting when the curtain goes up
       for (const o of scene.children) if (o !== this.stork.group && o !== this.cat.group && o !== this.tomb) release(o);
@@ -56,7 +56,7 @@ export class Stage {
     else if (ms > 40 && (this.scale <= least || p.capped)) { if (p.capped) { p.capped = 0; p.down = 0; } if (this.post.ao) this.post.ao = false; }
     else if (ms <= 17.6 && this.scale >= 1 && this.unsure) { if (++p.up > 8) { p.up = 0; this.unsure = false; this.slow = false; LOD.k = 1; LOD.rev++; } }
     else if (ms <= 17.6) { p.down = 0; if (this.scale < 1 && ++p.up > p.wait) { p.up = 0; p.back = this.scale; p.climb = true; set(Math.min(1, this.scale * 1.12)); } } }
-  goHour(i) { this.pick = i; this.dawn = 0; if (this.ready) this.setHour(Object.values(HOURS)[i]); }
+  goHour(i) { this.pick = i; this.dawn = 0; if (this.seen) this.setHour(Object.values(HOURS)[i]); }
   // the guided flight begins before sunrise, and the sun comes up on the way
   guide() { this.birds?.wake?.(); this.player.guide(); this.ui?.time(1); this.dawn = 6.16; this.slip = 0; this.air = 0; this.setHour(this.dawn); }
   rise(dt) {   // the sun keeps rising to the morning, a little faster once the player has taken over; the sky's reflections follow every few seconds

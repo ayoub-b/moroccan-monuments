@@ -1,10 +1,12 @@
-# Moroccan monuments: Hassan Tower in Rabat, Koutoubia in Marrakech
+# Moroccan monuments: Rabat, and the Koutoubia in Marrakech
 
-A browser model of the Hassan Tower esplanade as it stands today. You fly over it as a white stork, the bird of Rabat's old walls, or walk among the pillars as a calico street cat. The models are made in code. The [sound system](docs/audio/AUDIO_ARCHITECTURE.md) combines procedural Web Audio and original generated sound effects.
+A browser model of four places in Rabat as they stand today: the Hassan Tower with its esplanade and the mausoleum, Chellah, the Kasbah of the Udayas and Bab Rouah, with the river and the city between them. You fly over it as a white stork, the bird of Rabat's old walls, or walk among the pillars as a calico street cat. The models are made in code. The [sound system](docs/audio/AUDIO_ARCHITECTURE.md) combines procedural Web Audio and original generated sound effects.
 
 The second page, `marrakech.html`, is the Koutoubia in Marrakech with the ruins of the first mosque, its gardens, the calèches, the ramparts, Jemaa el-Fna and the High Atlas on the horizon. The same stork and cat live there. As the cat you can ride round the quarter in a calèche. The start page of each city links to the other.
 
 Non-commercial. Not affiliated with any institution.
+
+Online: <https://ayoub-b.github.io/moroccan-monuments/>
 
 ## Run it
 
@@ -36,17 +38,18 @@ Drag to look round, scroll to move the camera closer. On a phone, the left half 
 - `tools/` turns open map and terrain data, and drawings of the carved faces, into the files in `public/data/`.
 - `sources/` keeps the original map and satellite files, the reference photographs with their licences, and the commands that rebuild `public/data/`. Start at [sources/README.md](sources/README.md).
 - `src/core/` is the engine: sky, light, haze, materials, collision and the final image.
-- `src/site/` builds the tower, pillars, court, walls, mausoleum, mosque, river, quay and traffic, bridges, kasbah, city walls, city, plants, birds and people.
+- `src/site/` builds the tower, pillars, court, walls, mausoleum, mosque, river, quay and traffic, bridges, city walls, city, plants, birds and people. `chellah*.js`, `kasbah*.js` and `rouah*.js` are the three other places; `districts.js` loads each one when the visitor comes near.
 - `src/marrakech/` builds the Koutoubia, its gardens, the old town, the great square, calèches, traffic and people. `src/core/here.js` holds what differs between the two cities.
+- `src/world.js` puts it together in the order the visitor needs it: the cat among the pillars first, then the tower and the rest.
 - `src/stork.js` and `src/cat.js` are the animals; `src/player.js` flies, walks and films them.
 
-Rounds online: `PUSH=1 tools/pages.sh 3` builds the current commit and puts it at `/round-3/` on the `gh-pages` branch. Earlier rounds stay, and the front page opens the latest.
+Rounds online: `PUSH=1 tools/pages.sh 3` builds the current commit and puts it at `/round-3/` on the `gh-pages` branch. It also becomes the front page. Earlier rounds keep their address but are not listed on the site (`sources/VERSIONS.md`).
 
 The Koutoubia online: `PUSH=1 tools/pages_koutoubia.sh` puts it at `/koutoubia/` on the same branch. It touches nothing outside that folder.
 
 The Koutoubia offline: the same script makes that page installable. `tools/offline.mjs` lists every file in `pack.json`; `src/core/pocket.js` fetches them on the phone once the page is opened from the Home Screen, and the page then works without a network. `OUT=dir node tools/marrakech/pocket.mjs` tests it with the server switched off.
 
-Checks: `npm run check` drives both animals through Rabat without drawing and tests flight, landings and collisions. `npm run check:marrakech` does the same in Marrakech, and also rides the calèche, runs twelve minutes of traffic and listens to what the sound work is asked for. For screenshots of Marrakech put `PAGE=marrakech.html` in front. `node tools/shot.mjs` takes repeatable screenshots, `node tools/stats.mjs` counts triangles per pass.
+Checks: `npm run check` drives both animals through Rabat without drawing and tests flight, landings and collisions. `npm run check:marrakech` does the same in Marrakech, and also rides the calèche, runs twelve minutes of traffic and listens to what the sound work is asked for. More tests are listed in [sources/tools/README.md](sources/tools/README.md). For screenshots of Marrakech put `PAGE=marrakech.html` in front. `node tools/shot.mjs` takes repeatable screenshots, `node tools/stats.mjs` counts triangles per pass.
 
 To rebuild the data: `tools/fetch_*.py`, then `tools/bake_*.py`, then `tools/pack.py`. For Marrakech: the scripts in `tools/marrakech/`.
 

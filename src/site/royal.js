@@ -2,7 +2,7 @@ import { whole } from '../core/steps.js';
 import * as THREE from 'three';
 import { Mesher } from '../core/geo.js'; import { json } from '../core/data.js';
 import { mat, castIn, proxy } from '../core/shade.js';
-import { metal, rgb, paving } from './stone.js'; import { fountains, grid, travert, zellige, veined, railing, porchWall, portal, bronze, ochre, glaze, terrace } from './fountains.js';
+import { metal, rgb, paving } from './stone.js'; import { fountains, grid, travert, zellige, clear, veined, railing, porchWall, portal, bronze, ochre, glaze, terrace } from './fountains.js';
 import { mesh } from './land.js'; import { balustrade, baluster, lodInst, LOD } from './esplanade.js';
 const FOOT = [-75, 161, 77, 221], FAR = [-49, 102.8, 54, 113.4], M4 = THREE.Matrix4, T = (x, y, z, ry = 0) => new M4().makeRotationY(ry).setPosition(x, y, z), TY = 3.4;
 // a carved front: flat pieces at each depth and the walls between them, darker the deeper they lie
@@ -189,7 +189,7 @@ function* build(g, F) {
   // ---- yards beside the stairs: low walls towards the mosque with a small tiled niche, railings, and the star fountains
   yield;
   for (const [xw, s, x0, x1] of [[29.15, -1, 29.4, 37.9], [-25.95, 1, -35.5, -26.2], [63.1, 1, 56.5, 62.9], [-60.9, -1, -60.7, -54.1]]) { const o = Math.abs(xw) < 40; O.box(xw - .22, 0, 163.1, xw + .22, .98, 181.4, 'b'); O.box(xw - .27, .98, 163.04, xw + .27, 1.08, 181.4); block(xw - .27, 163, xw + .27, 181.5, 1.08); g.solids.push(railing(GR, GF, [x0, 163.15], [x1, 163.15])); GF.box(x1 - .06, 0, 163.12, x1, .95, 163.18, 'b'); if (o) { const m = T(xw + s * .225, 0, 176, s * PI / 2); ZG.at(m); ZG.seed = 1; ZG.poly([F.door.map((v, i) => (i % 2 ? (v - 2.9) * .32 : v * .34))], .004); ZG.seed = 0; ZG.at(null); O.at(m); O.box(-.62, .02, 0, -.5, .9, .05, 'b'); O.box(.5, .02, 0, .62, .9, .05, 'b'); O.box(-.62, .82, 0, .62, .92, .06); O.at(null); } }
-  const far = { MB: new Mesher(), ST: new Mesher(), GF: new Mesher() }; { const f = fountains({ MB, ZG, ST: O, GR, GF }, far); g.solids.push(...f); g.pools = f.pools; }
+  const far = { MB: new Mesher(), ST: new Mesher(), GF: new Mesher() }; { const WS = new Mesher(), f = fountains({ MB, ZG, ST: O, GR, GF }, far, WS); g.solids.push(...f); g.pools = f.pools; const o = mesh(WS, clear(), false); o.name = 'star water'; g.add(o); }
   yield;
   for (const v of RL.i.length ? [RL] : []) append(MB, v); for (const k of ['hi', 'lo']) { append(OP[1][k], O); append(PM[0][k], S); } GD.a = GD.a.map((v, i) => (i % 2 ? 5 : v)); append(DR, GD);
   const trav = travert(), wm = veined(), oc = ochre(gates, mz - .75), DRm = bronze(), swaps = [], add = (M, m, c, foot = FOOT) => { const o = castIn(mesh(M, m, c), 1, 0, foot); g.add(o); return o; };

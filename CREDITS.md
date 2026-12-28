@@ -29,17 +29,19 @@ Marrakech rests on the same kinds of sources, with other files and photographs: 
 | The ramp inside the tower | Wikipedia, "Tour Hassan" (French) |
 | Damage in 1755; excavation and rebuilding in the 20th century | Wikipedia, "Hassan Tower", and the works it cites. Accounts differ on how much fell: the French article says nearly all the columns |
 | The tombs in the mausoleum | Wikipedia, "Mausoleum of Mohammed V" |
-| Bab Oudaia, about 1195, for Yaqub al-Mansur | Wikipedia, "Kasbah des Oudayas" (French) |
-| Chellah: necropolis finished in 1339, ruins of Sala, storks | Wikipedia, "Chellah" (French) |
+| Chellah: necropolis walled in 1339, ruins of Sala, storks | Wikipedia, "Chellah" (French) |
 | Kasbah: mosque of 1150, restored in the 18th century, minaret joined to it in 1940; signal platform; sqala and Tower of the Corsairs; palace of Moulay Ismail; garden of 1915 to 1918 | Wikipedia, "Kasbah of the Udayas", and the works it cites |
 | Bab Oudaia, 1195 to 1199; three rooms and a passage that turns | Wikipedia, "Bab Oudaya", and the works it cites |
 | Chellah: gate finished in July 1339; Abu al-Hasan, died in 1351; school and minaret; eels and the women who fed them | Wikipedia, "Chellah" (English), and the works it cites |
-| Bab Rouah: plan, four rooms, a passage that turns four times at a right angle | Small plan printed by J. de La Nézière in 1921; Wikipedia, "Bab er-Rouah" |
+| Bab Rouah: plan, four rooms, a passage that turns four times at a right angle, the dome of sixteen ribs, one room open to the sky | Small plan printed by J. de La Nézière in 1921; Wikipedia, "Bab er-Rouah" |
 | Bent passages in gates were meant to slow an attack | How such gates work in general; not a finding about Bab Rouah in particular |
 | Positions of the ruins of Sala: forum, Capitol, arch, shops | Plans of the ruins on Wikimedia Commons, linked from the same article |
 | The mosque built with the mausoleum, on the qibla side of the old one | Wikipedia, "Mausoleum of Mohammed V", for the complex built together; the position is read from the map and Caillé's plan |
 | The four faces carved differently | Photographs of the four faces (see [sources/photos](sources/photos/PHOTOS.md)) |
 | The holes in the west wall held the formwork timbers | How rammed-earth walls of this kind are built; the rows can be seen in the photographs. Not a finding about this wall in particular |
+| Kasbah: square rampart tower right of the great gate | Two of the private reference photographs; it is not on the map, so its place and size are estimated |
+| Chellah: pattern of the fields outside the walls | Invented; not mapped |
+| Hassan Tower: water in the six great star fountains | Our choice, so that the cat wades in them; the one in `esplanade-fountain.jpg` is dry |
 | The river about two kilometres from the ocean | Read off the map: 1.5 km from the tower to the Kasbah, and the open sea just beyond it |
 | Mohammed VI Tower, 250 m | Wikipedia, "Mohammed VI Tower" |
 | Royal Theatre by Zaha Hadid, open to the public since April 2026 | Wikipedia, "Royal Theatre of Rabat"; Médias24, 23 April 2026 |
@@ -52,7 +54,7 @@ Marrakech rests on the same kinds of sources, with other files and photographs: 
 - The fountain court: its outline is mapped; the pool, bowls, paving and wall panel are read from photographs. The medallions carry writing in reality and are left blank here.
 - Buildings with no mapped height get an estimated one.
 - Bab Oudaia: size and direction come from the map, the carving from photographs. It is simplified. The photographs settle which side is the carved front that faces the town.
-- Bab Rouah: heights of the rooms, and the storeys, shops and traffic lights around the square, are assumed. Roads and outlines of houses are mapped.
+- Bab Rouah: heights of the rooms, the corner shells under the domes, shops and traffic lights are assumed. Outlines of houses and streets within 300 m are mapped (Overture). Storeys are mapped where given, otherwise estimated from a 30 m surface model or assumed by quarter; beyond 200 m, storeys without a mapped number are assumed one or more higher, and the wall colours there are assumed. Roof tones, most trees and the hatching before the traffic island follow the Satellogic picture (CC BY 4.0).
 - West wall: the holes left by the building frames, the worn top and the colours follow photographs in kind, not hole by hole.
 - Pillars: positions are mapped. Heights, drum joints and colours vary by rule within what photographs show.
 - Trees and hedges: positions near the tower are mapped or follow the tree-height data; the kinds are read from photographs.

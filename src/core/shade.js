@@ -25,6 +25,8 @@ vec3 nightLight(vec3 p, vec3 n){ return vec3(1., .74, .52) * .020 * (.55 + .45 *
 float h11(float p){ p = fract(p * .1031); p *= p + 33.33; p *= p + p; return fract(p); }
 float h21(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 vec4 nz(vec2 p){ return texture2D(uNoise, p); }
+/* mown grass between the real blades (turf.js): leaves lying three ways over each other, as light as the blades that stand in it */
+vec3 sward(vec3 c, vec2 p, float px){ float n = clamp(1.3 - px * 60., 0., 1.), m = clamp(1.3 - px * 9., 0., 1.); c = mix(c, mix(c, vec3(.128, .165, .044) * (.75 + .5 * nz(p * .31).r), .45) * 1.12, m); if (n <= 0.) return c; float a = nz(mat2(.86, .5, -.5, .86) * p * vec2(19., 2.9)).g, b = nz(mat2(.42, -.91, .91, .42) * p * vec2(22., 3.3) + .4).g, d = nz(mat2(-.28, .96, -.96, -.28) * p * vec2(17., 2.6) + .7).r; float k = smoothstep(.46, .70, max(a, max(b, d))); return c * mix(1., mix(.50, 1.42, k), n); }
 vec4 tri(vec3 p, float s){ vec3 w = pow(abs(vWN), vec3(6.)); w /= w.x + w.y + w.z; p *= s; return nz(p.zy) * w.x + nz(p.xz) * w.y + nz(p.xy) * w.z; }
 vec4 sl(vec2 p, float s){ return (texture2D(uSlope, p * s) - .50196) * vec4(102.4, 102.4, 51.2, 51.2) * s; }
 // gradient of the grain, amp = height in metres of the fine and of the soft part
