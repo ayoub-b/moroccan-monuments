@@ -2,6 +2,7 @@ import { HERE } from '../core/here.js';
 import { locate, reflections } from './binaural.js';
 import { stereoField } from './field.js';
 import { head, incidence, spatial } from './depth.js';
+import { counts } from './bank.js';
 import { Library } from './library.js';
 import { between, clamp } from './space.js';
 
@@ -129,6 +130,18 @@ export class Mixer {
   track() {
     for(const v of this.active) if(v.at && !v.slot && !v.stopped) this.position(v,0,v.cutoff);
   }
+  // A movement still decoding must not shuffle the score. Skip a failed
+  // file, but only advance the slot after a successful source.start().
+  dakkaTake(slot) {
+    const lib = this.library;
+    lib.load('dakka');
+    for (let i=0; i<counts.dakka; i++) {
+      const movement = ((slot.movement ?? 0)+i)%counts.dakka;
+      const file = 'dakka-'+(movement+1), buffer = lib.files.get(file);
+      if (buffer) return {file,buffer,movement};
+      if (!lib.failures.has(file)) return;
+    }
+  }
   play(kind, gain, pan = 0, opts = {}) {
     if (this.sound.off || this.sound.dark || gain < .001) return;
     // Ambient slots and their associated cues have already been routed.
@@ -147,7 +160,7 @@ export class Mixer {
       }
       if (!lowest || this.active.size >= this.limit + 3) { this.stats.dropped++; return; }
     }
-    const take = this.library.take(kind);
+    const take = opts.score ? this.dakkaTake(slot) : this.library.take(kind);
     if (!take) return;
     if (lowest) this.stop(lowest);
     const x = this.x, t = opts.start ?? x.currentTime + (opts.wait ?? 0);
@@ -165,9 +178,13 @@ export class Mixer {
     const fade = Math.min(opts.fade ?? .008, duration * .36);
     edge.gain.setValueAtTime(0,t);
     edge.gain.linearRampToValueAtTime(1,t+fade);
-    edge.gain.setValueAtTime(1,t+duration-fade);
-    edge.gain.linearRampToValueAtTime(0,t+duration);
-    const wide = slot && take.buffer.numberOfChannels===2 && ['river','surf','roll','voices','square','fronds','nightfall','avenue'].includes(kind);
+    // Every other finale lets the square answer instead of repeating the cheer.
+    const finale = opts.score && take.movement === counts.dakka-1;
+    const quietEnd = finale && slot.quietEnd;
+    const release = t+duration-(quietEnd ? 6*60/tempo.dakka : 0);
+    edge.gain.setValueAtTime(1,release-(quietEnd ? .30 : fade));
+    edge.gain.linearRampToValueAtTime(0,release);
+    const wide = slot && take.buffer.numberOfChannels===2 && ['river','surf','roll','voices','square','fronds','nightfall','avenue','dakka'].includes(kind);
     const delay = opts.route || (slot && opts.at) ? x.createDelay(.1) : null;
     const output=delay || level;
     if (delay) level.connect(delay);
@@ -212,6 +229,13 @@ export class Mixer {
       tail.start(); tail.stop(x.currentTime+.12);
     };
     source.start(t,offset,length);
+    if (opts.score) {
+      if (finale) slot.quietEnd = !quietEnd;
+      v.quietEnd = quietEnd;
+      slot.movement = (take.movement+1)%counts.dakka;
+      v.movement = take.movement;
+    }
+    v.start = t;
     if (!slot && priority >= 3 && this.sound.levels[group] > 0) this.focus(duration);
     this.active.add(v);
     this.stats.played++;
@@ -226,6 +250,7 @@ export class Mixer {
     if (slot && slot.kind !== kind && tempo[kind] && tempo[kind] === tempo[slot.kind]) {
       this.library.load(kind);
       slot.kind = kind;
+      slot.movement = 0;
     }
     if (slot && slot.kind !== kind) {
       for (const v of this.active) if (v.slot === slot) this.stop(v);
@@ -251,7 +276,7 @@ export class Mixer {
     // Keep the join on the audio clock, even after a voice-limit retry.
     const clock = this.sound.world?.many?.folk?.time;
     const start = playing ? Math.max(t,slot.next) : nextBeat(kind,clock,t);
-    const v = this.play(kind,gain,pan,{ slot, group, cutoff, priority, rate: rate*pitch, at, route, positional:key!=='purr' && key!=='soar',
+    const v = this.play(kind,gain,pan,{ slot, group, cutoff, priority, score:key==='drums' && kind==='dakka', rate: rate*pitch, at, route, positional:key!=='purr' && key!=='soar',
       ...(whole ? { fade: .004, start } : { length: between(4.5,8.5), fade: kind === 'roll' ? .4 : .85 }) });
     if (!v) { slot.retry = t + (whole && playing ? .08 : .22); return; }
     v.pitch = pitch;
@@ -259,6 +284,12 @@ export class Mixer {
     slot.next = v.end - (whole ? 0 : v.fade);
     if (whole && playing) v.join = start;
     return v;
+  }
+  // Read the audible phrase, never the one queued ahead for a gapless join.
+  drumVoice() {
+    const slot = this.slots.get('drums'), t = this.x.currentTime;
+    if (slot) for (const v of this.active)
+      if (v.slot===slot && !v.stopped && v.start<=t && t<v.end) return v;
   }
   // The music runs on the audio clock without a break. When pictures come too slowly the hands fall behind it:
   // the loudest circle tells the figures how far (people.js), and they catch up.

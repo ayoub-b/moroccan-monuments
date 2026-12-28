@@ -21,7 +21,7 @@ def cut(name, take, *windows):
     # Some stereo takes cancel substantially when summed.
     a = pcm.astype(float) / 32768
     mono = a[:,0] if np.corrcoef(a.T)[0,1] < 0 else a.mean(axis=1)
-    wide = name in ('river','surf','roll','voices','square','nightfall','fronds','soar','avenue')
+    wide = name in ('river','surf','roll','voices','square','nightfall','fronds','soar','avenue','dakka')
     # Music of the circles: whole bars, cut by the ear. Neither trimmed nor faded, so that takes follow on the beat.
     tune = name in ('gnaoua','ghaita','tale','drums','dakka')
     # Preserve the original left/right field for distributed sources.
@@ -72,7 +72,9 @@ def cut(name, take, *windows):
         w = min(len(y),rate//10)
         ref = y.mean(axis=1) if wide else y
         peak = np.sqrt(np.mean(ref[:len(y)//w*w].reshape(-1,w)**2,axis=1).max())
-        y *= min(.59/np.max(np.abs(y)),.105/peak)
+        # The three movements share one master. Independent normalization
+        # would pull the quiet calls up to the level of the finale.
+        y *= .54 if name == 'dakka' else min(.59/np.max(np.abs(y)),.105/peak)
         key = name + '-' + str(len(family)+1)
         subprocess.run(['ffmpeg','-loglevel','error','-y','-f','f32le','-ar',str(rate),
                         '-ac','2' if wide else '1','-i','-','-map_metadata','-1','-codec:a','libmp3lame','-q:a','1',
@@ -126,7 +128,8 @@ if city != 'rabat':
         edges = start + np.cumsum([0,*lengths])*240/bpm
         cut(name, name, *zip(edges,edges[1:]))
     bars('drums',112,2.113,[8,8,8])
-    bars('dakka',112,2.395,[8,8,8])
+    edges = np.cumsum([0,8,8,10])*240/112
+    cut('dakka','affous',*zip(edges,edges[1:]))
     bars('ghaita',132,3.588,[8,8,10])
     cut('grill','grill',(.35,9.22),(9.82,19.5))
     cut('sizzle','sizzle',(0,1.78),(5.62,7.35))

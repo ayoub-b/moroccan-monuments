@@ -191,11 +191,11 @@ export class Director {
   // The front row closes its palms at the crest of beatK, a quarter beat later.
   circleFoley(crowd) {
     const {dancer, listeners, rows} = this.s.places, late = this.s.latency || 0;
-    const time=this.world.many?.folk?.time;
-    if (!dancer || !Number.isFinite(time)) return;
-    const m=this.mix;
+    const now=this.world.many?.folk?.time;
+    if (!dancer || !Number.isFinite(now)) return;
+    const m=this.mix, voice=m.drumVoice?.();
     const last=this.lastContact ||= {};
-    const cue=(kind,period,phase,at,gain,spread,beat=60/104,id=kind) => {
+    const cue=(kind,period,phase,at,gain,spread,beat=60/104,id=kind,time=now) => {
       const {d,pan}=this.s.from(at);
       if (d>=14) return;
       m.library.load(kind);
@@ -209,15 +209,18 @@ export class Director {
     };
     cue('slipper',2,1,dancer,.215,.004);
     for (const row of rows || []) if (row.at.length) {
-      const beat=60/row.bpm, n=Math.ceil(time/beat-.25), near=row.at.filter(p=>this.s.from(p).d<9), l=near.length ? near : row.at;
-      cue('palm',1,.25,l[((n%l.length)+l.length)%l.length],.15+.10*crowd,.014,beat,row.id);
+      const mine=row.id==='drums' && voice;
+      // The dakka has its own hands in the recording. By day the row keeps the time of the phrase one hears (dakka.js).
+      if (mine?.movement != null) continue;
+      const beat=60/row.bpm, time=mine ? m.x.currentTime-mine.start+.25*beat-late : now, n=Math.ceil(time/beat-.25), near=row.at.filter(p=>this.s.from(p).d<9), l=near.length ? near : row.at;
+      cue('palm',1,.25,l[((n%l.length)+l.length)%l.length],.15+.10*crowd,.014,beat,row.id,time);
     }
     // In low detail the front row isn't drawn. The dancer still claps.
     if (!listeners?.length) {
       cue('palm',1,0,{x:dancer.x,y:dancer.y+1.16,z:dancer.z},.21,.006);
       return;
     }
-    const n=Math.ceil(time/(60/104)-.25);
+    const n=Math.ceil(now/(60/104)-.25);
     const at=listeners[((n%listeners.length)+listeners.length)%listeners.length];
     cue('palm',1,.25,at,.22+.15*crowd,.014);
   }
@@ -315,10 +318,12 @@ export class Director {
         if (source && source.d < 16 && m.sounding(k)) inside = Math.max(inside,clamp((16-source.d)/10));
       }
       const byDancer = marrakech && guests && best.get('gnaoua')?.d<18;
+      const drums = marrakech && guests && best.get('drums');
+      const focus = drums && drums.d<15 && m.drumVoice()?.movement != null ? clamp((15-drums.d)/10) : 0;
       this.previous.clear();
       for (const [k,{p,d,pan,gain:g,cutoff,route}] of best) {
         // Leave headroom for the nearby contacts on a twelve-voice device.
-        if (w?.low && byDancer && (k==='avenue' || (k==='tales' && d>40) || (k==='grill' && d>24))) continue;
+        if (w?.low && (byDancer || focus>0) && (k==='avenue' || (k==='tales' && d>40) || (k==='grill' && d>24))) continue;
         if (crowds.includes(k) && !guests) continue;
         this.previous.set(k,p);
         if (p === this.terrace) this.cafeGain = g/.18;
@@ -347,9 +352,18 @@ export class Director {
             tone = Math.min(tone, 15500/(1+3.5*outside));
             if (k === 'drums') level *= 1 - (1-crowd)*clamp((d-120)/50);
           }
+          // Make room for the clay drums only inside the evening circle.
+          if (focus) {
+            if (k==='voices') level *= 1-.43*focus;
+            if (k==='crowd') level *= 1-.22*focus;
+            if (k==='snakes') {
+              level *= 1-.45*focus;
+              tone = Math.min(tone, 15500/(1+6.5*focus));
+            }
+          }
           const take = marrakech && k === 'drums' && crowd >= .7 ? 'dakka' : beds[k];
           const voice = m.bed(k,take,g*level,pan,tone,group,1,p,route);
-          if (circle && d < 16) {
+          if (circle && d < 16 && take !== 'dakka') {
             m.library.load('applause');
             // A short response at a successful handover only. No extra break in the music.
             if (voice?.join != null && this.time >= this.quietUntil && this.time >= (this.nextClaps ?? 0) && Math.random() < .5) {

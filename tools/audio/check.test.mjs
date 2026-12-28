@@ -440,3 +440,64 @@ test('music runs on without a break and the hands follow the nearest circle',()=
   keep({first:10.3},.2,10+3*beat+.1);assert.equal(m.lead.slot,near);                    // a farther circle does not pull them away
   keep({first:99},.9,20);assert.equal(m.lead.slot,near);                                // nor one that has not begun
 });
+
+import { drumGesture } from '../../src/marrakech/dakka.js';
+
+test('dakka keeps the score in order despite decoding and a missing movement',()=>{
+  const files=new Map([['dakka-2',{}],['dakka-3',{}]]);
+  const library={files,failures:new Set(),load(){}};
+  const take=slot=>Mixer.prototype.dakkaTake.call({library},slot);
+  const slot={};
+  assert.equal(take(slot),undefined);
+  files.set('dakka-1',{});
+  assert.equal(take(slot).file,'dakka-1');
+  assert.equal(take(slot).file,'dakka-1'); // merely asking does not advance it
+  files.delete('dakka-2');library.failures.add('dakka-2');
+  assert.equal(take({movement:1}).file,'dakka-3');
+  const cuts=json('docs/audio/cuts.json').dakka;
+  assert.deepEqual(cuts.map(c=>Math.round((c.out-c.in)*112/60)),[32,32,40]);
+  assert(cuts.every((c,i)=>!i || c.in===cuts[i-1].out));
+});
+
+test('the first row answers the drums and only follows the audible movement',()=>{
+  const slot={},x={currentTime:0};
+  const current={slot,start:0,end:32*60/112,movement:1};
+  const next={slot,start:current.end,end:current.end+40*60/112,movement:2};
+  const mix={slots:new Map([['drums',slot]]),active:new Set([next,current]),x,drumVoice:Mixer.prototype.drumVoice};
+  const w={sound:{mix}}, play=drumGesture(w,0), clap=drumGesture(w,-1);
+  x.currentTime=18*60/112;
+  assert.equal(play(200),0);assert.equal(clap(200),1);
+  x.currentTime=21*60/112;
+  assert.equal(play(200),1);assert.equal(clap(200),0);
+  x.currentTime=31*60/112;
+  assert.equal(play(200),0);assert.equal(mix.drumVoice(),current);
+  x.currentTime=current.end;
+  assert.equal(mix.drumVoice(),next);assert.equal(play(200),1);
+  x.currentTime=next.start+35*60/112;
+  assert.equal(play(200),0);assert.equal(clap(200),1);
+  next.quietEnd=true;assert.equal(clap(200),0);
+});
+
+test('the two percussion pairs stay in place as the listener walks behind them',()=>{
+  const at={x:446,y:1.3,z:-52.5};
+  const [a,b]=fieldEnds('dakka',{x:445,z:-50},at);
+  const [c,d]=fieldEnds('dakka',{x:447,z:-57},at);
+  assert.equal(a.x,c.x);assert.equal(b.x,d.x);
+  assert.equal(a.z,c.z);assert.equal(b.z,d.z);
+  assert(a.power>b.power && d.power>c.power);
+});
+
+test('the front row leaves the dakka to the hands in the recording, and by day claps with the phrase one hears',t=>{
+  t.mock.method(Math,'random',()=>.5);
+  const folk={time:3.3}, contacts=[], s=new Sound({many:{folk}}), beat=60/112;
+  s.places={dancer:{x:33,y:0,z:0},listeners:[{x:33,y:1,z:2}],rows:[{id:'drums',bpm:112,at:[{x:2,y:1.16,z:0}]}]};
+  s.ear={x:0,y:.6,z:0,rx:1,rz:0};Object.defineProperty(s,'latency',{value:.06});
+  let voice={start:1,movement:0};const x={currentTime:1+4.9*beat};
+  s.mix={x,drumVoice:()=>voice,library:{load(){}},play:(k,g,pan,o)=>contacts.push({k,...o})};
+  const d=new Director(s);d.circleFoley(.9);assert.equal(contacts.length,0);
+  voice={start:1};d.circleFoley(.5);
+  assert.equal(contacts.length,1);assert(Math.abs(contacts[0].wait+.01-.1*beat)<.001);
+  // the palms close when that sound arrives
+  const hands=drumGesture({sound:{latency:.06,mix:s.mix}},-1);
+  x.currentTime=1+5*beat+.06;assert(hands(0)>.999);
+});

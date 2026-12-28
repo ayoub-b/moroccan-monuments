@@ -29,7 +29,7 @@ Les sources `square`, `fronds`, `soar`, `avenue` et `nightfall` sont stéréo. L
 | `ghaita` | 3 | 14 à 24 s | Ghaïta et bendir des charmeurs de serpents, phrase nasillarde et ronde | Le cercle des serpents |
 | `tale` | 3 | 14 à 24 s | Conteur : le ton, le suspense, un silence, le rire du public. **Pas de mots intelligibles** tant qu’un locuteur n’a pas relu le texte | Le cercle du conteur |
 | `drums` | 3 | 12 à 20 s | Bendirs et tarijas, un cercle de rythme, claquements de mains | Le cercle des percussions en journée |
-| `dakka` | 3 | 17,14 s | Dakka marrakchia instrumentale, dialogue des tarijas et du bendir à 112 BPM | Même cercle, de l’heure dorée à la nuit |
+| `dakka` | 3 | 17,14 à 21,43 s | Dakka marrakchia instrumentale en stéréo, appels, réponses et final à 112 BPM | Même cercle, de l’heure dorée à la nuit |
 | `horn` | 3 | 0,68 à 1,33 s | Avertisseur de deux-roues | À moins de 18 m en approche, toutes les 35 à 75 s |
 | `click` | 4 | 0,46 à 0,76 s | Appel de langue du cocher | Départ après plus d’une seconde d’arrêt, à moins de 14 m |
 | `applause` | 1 | 3,76 s | Quelques mains répondent au cercle | À une jonction sur deux en moyenne, à moins de 16 m, avec 40 à 80 s de repos |
@@ -65,12 +65,24 @@ Pour compléter la scène musicale, privilégier une prise originale autorisée 
 
 ### Musiques et conte
 
-Les tambours jouent trois fois huit mesures à 112 BPM dans chaque répertoire. Quand la densité de la foule atteint 0,70, la dakka prend le relais à la fin de la phrase en cours. Les quatre percussionnistes gardent leur cadence. La ghaïta alterne deux prises de huit mesures et une de dix à 132 BPM, avec une atténuation de 3 dB à 2,5 kHz. La première entrée suit l’horloge des gestes. Les suivantes sont programmées sur l’horloge audio. Depuis la lanterne, seuls les graves de la place et des tambours portent. Au sol, une zone de silence protège la mosquée et le tombeau.
+Le jour, les tambours jouent trois fois huit mesures à 112 BPM. Quand la densité de la foule atteint 0,70, la dakka prend le relais à la fin de la phrase en cours. Pour entrer au bord du cercle, ouvrir `marrakech.html?hour=19.5&cat=446,1,-46,0&audioDebug` et choisir « Marcher avec le chat ».
+
+**L’entrée** est une création instrumentale de 55,71 s pour les quatre percussionnistes. Elle condense l’idée du passage du lent au rapide évoqué par [Siham El Mallas dans Asharq](https://asharq.com/culture/109049/الدق-ة-المراكشية-ترانيم-شعبية-بصبغة-روحية/). Les sons viennent de compositions Sound montées pour la scène. Aucun extrait de spectacle ni chant rituel n’est utilisé.
+
+| Départ | Mesures | Ce qu’on entend et ce qu’on voit |
+|---|---|---|
+| 0 s | 8 | Appel de peau, réponses des paumes, puis entrée des autres tambours. |
+| 17,14 s | 8 | Le grave se resserre. À 25,71 s puis 30 s, le premier rang répond seul. Le meneur relance le groupe. |
+| 34,29 s | 10 | Deux musiciens jouent en doubles. Le métal s’écarte un instant après le signal de cuivre. La frappe finale à 51,43 s laisse place à la foule. Une fin sur deux garde seulement le fond de place. |
+
+Le fichier `affous.wav` reçoit un gain unique au découpage pour conserver les écarts entre phrases. Les trois MP3 se suivent dans l’ordre. Le mixeur sépare les deux côtés de la même prise stéréo, ancrés aux deux paires de percussionnistes. Les gestes de `src/marrakech/dakka.js` suivent la prise réellement audible. Dans les quinze derniers mètres, les voix et la ghaïta s’éloignent progressivement dans le mix. Vérifier la marche de face, puis le passage derrière les musiciens, en stéréo et en mono.
+
+La ghaïta alterne deux prises de huit mesures et une de dix à 132 BPM, avec une atténuation de 3 dB à 2,5 kHz. La première entrée suit l’horloge des gestes. Les suivantes sont programmées sur l’horloge audio. Depuis la lanterne, seuls les graves de la place et des tambours portent. Au sol, une zone de silence protège la mosquée et le tombeau.
 
 `gnaoua`, `ghaita`, `tale`, `drums` et `dakka` sont joués **en entier**, une prise après l’autre sans fondu ni variation de hauteur. Les autres fonds sont des tranches de 4,5 à 8,5 s prises au hasard dans la prise.
 
 - Couper sur un nombre entier de mesures : première frappe à l’instant zéro, fin juste avant le temps suivant.
-- Toutes les variantes d’une famille au même tempo et au même mode, car leur ordre est tiré au sort.
+- Garder le tempo et le mode entre variantes. La dakka suit toujours le même ordre, les autres familles sont tirées au sort.
 - Créations originales. Aucune reprise d’un chant existant, aucune invocation religieuse, pas d’appel à la prière.
 - Le MP3 peut ajouter quelques millisecondes de silence aux bords sur Safari. Écouter la jointure sur iPhone. Des prises longues la rendent rare.
 
