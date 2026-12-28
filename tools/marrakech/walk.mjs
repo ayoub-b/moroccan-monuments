@@ -67,10 +67,10 @@ const PARTS = {
         contacts+' contacts, '+f1(c.p.y)+' / '+f1(y)+' m');
     }
     const flocks=w.wild.flocks;
-    ok('two feeding flocks',flocks.length===2);
+    ok('three feeding flocks',flocks.length===3,flocks.map((f)=>f.name).join(', '));
     for(const f of flocks) {
       const a=f.instanceMatrix.array, wings=f.geometry.attributes.iB;
-      const centre=f===flocks[0] ? [27,-47] : [424,-19.5];
+      const centre=[[27,-47],[424,-19.5],[-37,127]][flocks.indexOf(f)];
       P.put(centre[0],S.base(...centre),centre[1]+10,0); w.cam.position.copy(c.p);
       for(let j=0;j<20;j++)w.wild.tick(1/60,w.cam);
       let index=-1;

@@ -8,11 +8,13 @@ function nest(L) { const M = new Mesher(), r = rand(5), n = L ? 34 : 150; M.seed
 export async function wild(W, { solid, city, gardens, mosque, square, traffic, low, wait }) {
   const G = new THREE.Group(), H = (x, z) => solid.base(x, z), sets = [mosque, gardens, square, traffic].filter(Boolean), g = Object.assign(new THREE.Group(), { solids: sets.flatMap((s) => s.solids || []), pools: sets.flatMap((s) => s.pools || []), trunks: gardens?.trunks || [], floor: (x, z, h) => h, sounds: [], perches: [] }); G.name = 'wild'; G.add(g);
   // nests on the towers of the old wall that are nearest, and on the mast of the square nobody climbs
-  const tower = (city?.perches || []).filter((p) => p[3] === 'rampart').map((p) => [hypot(p[0], p[2]), p]).sort((a, b) => a[0] - b[0]).map((q) => q[1]), nests = []; for (const p of tower) { if (nests.length > (low ? 3 : 6)) break; if (nests.every((q) => hypot(q[0] - p[0], q[2] - p[2]) > 55)) nests.push([p[0], p[1] + .12, p[2]]); } const mast = (square?.perches || []).filter((p) => p[3] === 'mast')[2]; if (mast) nests.unshift([mast[0], mast[1] + .1, mast[2]]);
-  if (nests.length) { const m = mat({ side: THREE.DoubleSide }, `vec4 a = tri(vWP, 2.1), b = tri(vWP, 9.); alb = mix(${rgb(.34, .27, .20)}, ${rgb(.60, .50, .38)}, a.r * .6 + b.g * .4) * (vSurf.y > .5 ? 1. : .62 + .3 * b.r); rgh = .95; hgt = b.r * .01;`), f = (L) => { const o = new THREE.Group(); o.add(new THREE.Mesh(nest(L).geometry(), m)); return o; }; G.add(many(f(0), f(1), nests.map(([x, y, z], i) => at(x, y, z, i * 1.7)), { R: 40, R2: 900, k: 1 })); for (const [i, [x, y, z]] of nests.entries()) g.perches.push([x, y + .30, z, 'nest', nests.length - i]); } void castIn; await wait();
+  const tower = (city?.perches || []).filter((p) => p[3] === 'rampart').map((p) => [hypot(p[0], p[2]), p]).sort((a, b) => a[0] - b[0]).map((q) => q[1]), nests = []; for (const p of tower) { if (nests.length > (low ? 3 : 6)) break; if (nests.every((q) => hypot(q[0] - p[0], q[2] - p[2]) > 55)) nests.push([p.nest[0], p[1] + .60, p.nest[1]]); }   // on a merlon of the corner, where one sees it from below
+  const mast = (square?.perches || []).filter((p) => p[3] === 'mast')[2]; if (mast) nests.unshift([mast[0], mast[1] + .1, mast[2]]);
+  let NS = null; if (nests.length) { const m = mat({ side: THREE.DoubleSide }, `vec4 a = tri(vWP, 2.1), b = tri(vWP, 9.); alb = mix(${rgb(.34, .27, .20)}, ${rgb(.60, .50, .38)}, a.r * .6 + b.g * .4) * (vSurf.y > .5 ? 1. : .62 + .3 * b.r); rgh = .95; hgt = b.r * .01;`), f = (L) => { const o = new THREE.Group(); o.add(new THREE.Mesh(nest(L).geometry(), m)); return o; }; G.add(NS = many(f(0), f(1), nests.map(([x, y, z], i) => at(x, y, z, i * 1.7).scale(new THREE.Vector3(1.12, 1.45, 1.12))), { R: 40, R2: 900, k: 1 })); for (const [i, [x, y, z]] of nests.entries()) g.perches.push([x, y + .42, z, 'nest', nests.length - i]); } void castIn; await wait();
   const cats = [
     { x: -9.6, z: -32.6, h: .8, do: 'loaf', coat: 0 }, { x: 4.2, z: -57.6, h: 2.4, do: 'sleep', coat: 4 }, { x: 57, z: -9, h: .4, do: 'walk', way: [[62, -9], [66, -5], [70, -4]], coat: 1 }, { x: 112.2, z: 20.4, h: 1.9, do: 'sit', coat: 5 },
     { x: 389.4, z: -15.6, h: 2.2, do: 'wash', coat: 1 }, { x: 413.2, z: -48, h: 1.1, do: 'sit', coat: 3 }, { x: 437.6, z: -56.4, h: .2, do: 'sit', coat: 0 }, { x: 446.6, z: -55.4, h: 5.9, do: 'walk', way: [[449, -56], [453, -56.6], [457, -57.4]], coat: 4 }, { x: 471.8, z: -12.4, h: 3.0, do: 'sleep', coat: 6 }, { x: 498.6, z: -52, h: 1.4, do: 'loaf', coat: 2 }, { x: 453.2, z: -16.6, h: 2.8, do: 'sit', coat: 4 }, { x: 330, z: 9.4, h: 1.2, do: 'loaf', coat: 3 },
+    { x: -33.9, z: 118.9, h: 2.0, do: 'sit', coat: 1 }, { x: -13.4, z: 120, h: .9, do: 'loaf', coat: 5 }, { x: -42.3, z: 134, h: 1.4, do: 'walk', way: [[-39, 134.5], [-40.4, 140], [-44, 146.6]], coat: 0 }, { x: -47.1, z: 159.4, h: 2.6, do: 'wash', coat: 2 }, { x: 214.5, z: 316, h: 2.8, do: 'sleep', coat: 4 },
   ]; const L = await life(g, { low, wait, H, cats, storks: Math.min(11, nests.length + 4) }); G.life = L;
   // The shared flock reserves both the old and new spots during flight.
   // Leave enough dry landing sites around the feeding patch for a mass departure.
@@ -52,7 +54,8 @@ export async function wild(W, { solid, city, gardens, mosque, square, traffic, l
   };
   const F = [
     pigeons(27,-47,5.2,3,low ? 16 : 38,mosque?.perches || [],'pigeons at the minaret'),
-    pigeons(424,-19.5,4.6,5,low ? 14 : 34,(square?.perches || []).filter(p=>p[3]==='cart'),'pigeons of the square')
+    pigeons(424,-19.5,4.6,5,low ? 14 : 34,(square?.perches || []).filter(p=>p[3]==='cart'),'pigeons of the square'),
+    pigeons(-37,127,3.6,11,low ? 9 : 16,gardens?.perches || [],'doves in the gardens')
   ].filter(Boolean);
   await wait();
 
@@ -80,7 +83,7 @@ export async function wild(W, { solid, city, gardens, mosque, square, traffic, l
   const swift = (i, t) => { const h = (i * .618) % 1, j = i * 2.399, a = t * (.40 + h * .24) + j, R = 21 + 9 * sin(t * .23 + j); const x = cos(a) * R + 4 * sin(t * .71 + h * 9), z = sin(a) * R + 4 * cos(t * .6 + h * 4), q = (1 + (14 / hypot(x, z)) ** 6) ** (1 / 6); return [x * q, 50 + 12 * sin(t * .29 + j * 1.7) + 4 * sin(t * .83 + h * 5), z * q]; };
   const wheel = (dt) => { swifts.visible = U.uNight.value < .5; if (!swifts.visible) return; air += dt; for (let i = 0; i < SW; i++) { const a = swift(i, air), b = swift(i, air + .05), c = swift(i, air + .1), y1 = Math.atan2(a[0] - b[0], a[2] - b[2]), y2 = Math.atan2(b[0] - c[0], b[2] - c[2]), d = y2 - y1 - TAU * Math.round((y2 - y1) / TAU), k = Math.max(0, Math.min(1, sin(air * 1.1 + i * 2.399) * 4)); ob.position.set(...a); ob.rotation.set(Math.atan2(b[1] - a[1], hypot(b[0] - a[0], b[2] - a[2])), y1, Math.max(-1.3, Math.min(1.3, d * 11))); ob.scale.setScalar(.42); ob.updateMatrix(); swifts.setMatrixAt(i, ob.matrix); swifts.a.setXYZW(i, sin(air * 60 + i) * .5 * k - .06 * (1 - k), 0, i / SW, 0); } swifts.instanceMatrix.needsUpdate = swifts.a.needsUpdate = true; };
   G.tick = (dt,cam) => {
-    wheel(dt);
+    wheel(dt); if (cam) NS?.tick(dt, cam);
     cooldown -= dt;
     if (reply && (reply.wait <= 0 || reply.state !== 'home' || !listening())) {
       reply.wait = 0;
