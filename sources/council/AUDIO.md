@@ -56,6 +56,8 @@ Wings of other birds are a quarter as loud as in V1 (`near()`, `claps()`): the u
 | `src/site/life.js` | Round 12: storks fill the nests marked with a fifth entry first. Perches, their positions and `g.life.cats` are unchanged |
 | `src/site/birds.js` | Round 12: 22 more gulls over the rocks below the Kasbah, after the sixteen `passing` ones in the same mesh. They are seen only: no call, no reaction to the tram |
 | `src/site/folk.js`, `src/world.js`, `src/player.js` | Round 12: `part()` moves walkers out of the first view when the visitor is set down somewhere. Key B uses the curtain beyond 260 m; the stick runs from .9 |
+| `src/site/chellah_garden.js`, `chellah.js` | Round 12: the water of the spring stands .65 m higher (after a photograph). The sound point stays where it was, `rimHeight` 1.35 as before |
+| `src/site/rouah_traffic.js`, `rouah.js` | Round 12: cars drive on the lanes of Bab Rouah. They make no sound of their own; the sound points of the avenue are unchanged unless listed here |
 | `src/core/shade.js`, `lamplight.js`, `sky.js` | Round 12: only light. No position of a lamp or a sound changed |
 
 ## Who changes what from now on
