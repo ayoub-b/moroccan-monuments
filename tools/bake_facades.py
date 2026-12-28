@@ -93,18 +93,18 @@ def crown(F, cell, k, r, window, top=1.0, plain=None):
     lattice(F, cell, -x - .12, x + .12, 33.13 - 4 * .756, TOP - .08, 1.673, .756, 1.06 if cell is cell_step else .96, .10, .17, .56, keep=U([A.buffer(.275, join_style=1), box(-9, 0, 9, 30.55)] + [box(c - .42, 30, c + .42, 32.98) for c in (-x, -pitch / 2, pitch / 2, x)] + ([plain] if plain else [])))
     for c in (-x, -pitch / 2, pitch / 2, x): F.col(c, S2 + .02, 29.27, .125, 'marble', .42)
     if window: F.dig(1.6, translate(horseshoe_window(*((1.0, 27.15, 30.25) if window is True else window)), 0, 0))
-def net(F, hw, y0, ys, yt, n, h, rise, k, r, t, base):
+def net(F, hw, y0, ys, yt, n, h, rise, k, r, t, base, pit=(.46, .95)):
     """interlaced arches: a row of lobed arches on columns, and on it further rows, each shifted by half a bay, so the ribs cross and climb as a net"""
     P = 2 * hw / n; I = lobed(P / 2 - t, ys, ys + rise, k, r, ys - h * 1.6); O = I.buffer(t * 1.7, join_style=1); fr = box(-hw, y0, hw, yt); rows = []; j = 0
     while ys + j * h + rise * .55 < yt: rows.append([-hw + P * (i + .5 * (1 + j % 2)) for i in range(-2, n + 2)]); j += 1
     outs = [U([translate(O, x, j * h) for x in R]) for j, R in enumerate(rows)]; first = U([lobed(P / 2 - t, ys, ys + rise, k, r, ys - .05), box(-P / 2 + t * .9, y0, P / 2 - t * .9, ys + .02)]); V = [translate(first, x, 0) for x in rows[0]]
     for j in range(1, len(rows)): V.append(U([translate(I, x, j * h) for x in rows[j]]).difference(U(outs[max(0, j - 2):j])))
     V.append(box(-hw, ys + h, hw, yt).difference(U(outs[-3:] + [box(-9, 0, 9, ys + (len(rows) - 1) * h)])))
-    v = U(V).intersection(fr); v = U([g for g in getattr(v, 'geoms', [v]) if g.area > .012]); F.dig(base + .03, box(-hw - .07, y0, hw + .07, yt + .07)); F.dig(base + .09, v.buffer(.035, join_style=1).intersection(fr)); F.dig(base + .15, v); F.dig(base + .46, U([translate(scoops(P / 2 - t, ys, ys + rise, k, r, None, False, 1.0, .95), x, j * h) for j, R in enumerate(rows) for x in R]).intersection(v))
+    v = U(V).intersection(fr); v = U([g for g in getattr(v, 'geoms', [v]) if g.area > .012]); F.dig(base + .03, box(-hw - .07, y0, hw + .07, yt + .07)); F.dig(base + .09, v.buffer(.035, join_style=1).intersection(fr)); F.dig(base + .15, v); F.dig(base + pit[0], U([translate(scoops(P / 2 - t, ys, ys + rise, k, r, None, False, 1.0, pit[1]), x, j * h) for j, R in enumerate(rows) for x in R]).intersection(v))
     F.dig(base + .055, U([o.boundary.buffer(.010) for o in outs]).intersection(fr).difference(v.buffer(.05)))
-def small_panel(F, hw, y0, ys, yt, n, base, h, rise, k, r, t=.105):
+def small_panel(F, hw, y0, ys, yt, n, base, h, rise, k, r, t=.105, pit=(.46, .95)):
     """the net over n arches on engaged columns, inside a bigger arch"""
-    net(F, hw, y0, ys + .28, yt, n, h, rise, k, r, t, base)
+    net(F, hw, y0, ys + .28, yt, n, h, rise, k, r, t, base, pit)
     for i in range(n + 1): F.col(-hw + 2 * hw / n * i, y0, ys, .085, 'stone', .34, -base + .02)
 def spade(ang, tip, c=(0, 19.0), r0=2.7, w=.80, k=4, r=.15, pits=False):
     """one sunken, scalloped spade of the lambrequin that rings the arch, pointing outwards"""
@@ -122,7 +122,7 @@ def mid_horseshoe(F, cell):
     q = U([Point(dx, 23.72 + dy).buffer(.09, 8) for dx, dy in ((.1, 0), (-.1, 0), (0, .1), (0, -.1))])
     F.dig(.20, U([line(big, .028), line(tri, .016), line(q, .016)]).intersection(box(-4.85, 16.75, 4.85, 23.95)).difference(U([sp, outer]))); F.dig(.44, sp.difference(outer)); F.dig(.84, pits); F.dig(.24, outer)
     vo = U([LineString([(0, 17.6), (7 * math.sin(a), 17.6 + 7 * math.cos(a))]).buffer(.016) for a in np.linspace(-1.75, 1.75, 35)]); F.dig(.265, vo.intersection(outer).intersection(box(-4, 16.9, 4, 23)))
-    F.dig(.80, inner); small_panel(F, 1.48, S1, 16.25, 19.65, 2, .80, .60, .92, 4, .135)
+    F.dig(.80, inner); small_panel(F, 1.48, S1, 16.25, 19.65, 2, .80, .60, .92, 4, .135, pit=(.24, .52))   # south: open cells, the wall seen behind them
     F.dig(1.4, box(-.11, 22.05, .11, 23.1)); F.dig(1.4, U([box(-.11, 18.6, .11, 19.3), Point(0, 19.3).buffer(.11)])); F.dig(1.4, box(-.12, 12.85, .12, 13.75))
 # east and west: heads of the great lobes and the smooth line outside the leaf band, read off a photograph flattened with the tower's own corners and ledges
 LP = [(4.0, 16.75), (4.02, 17.4), (3.97, 18.05), (3.85, 18.75), (3.66, 19.42), (3.36, 20.08), (2.96, 20.72), (2.46, 21.32), (1.9, 21.86), (1.25, 22.32), (.6, 22.72), (0, 23.1)]
@@ -205,7 +205,7 @@ def build(name):
     for d in D: regs.append(set_precision(U([g for e, g in F.cut if e >= d - 1e-6]).intersection(full).buffer(0).simplify(.004), .001))
     P = lambda r: [round(c, 3) for p in list(r.coords)[:-1] for c in p]; polys = lambda g: [[P(p.exterior)] + [P(h) for h in p.interiors] for p in getattr(g, 'geoms', [g]) if p.geom_type == 'Polygon' and p.area > 1e-4]
     caps = [polys(a.difference(b).buffer(0)) for a, b in zip([full] + regs, regs + [Polygon()])]
-    pick = [d for d in D if d in (.1, .14, .24, .44, .52, .55, .61, .62, .78, .8, .84, 1.0, 1.26, 1.4)]; big = lambda g: U([Polygon(p.exterior, [h for h in p.interiors if Polygon(h).area > .02]) for p in getattr(g, 'geoms', [g]) if p.geom_type == 'Polygon' and p.area > .02]); far = [set_precision(big(regs[D.index(d)].buffer(-.012).buffer(.012)).simplify(.022).buffer(0), .001) for d in pick]
+    pick = [d for d in D if d in (.1, .14, .24, .44, .52, .55, .61, .62, .78, .8, .84, 1.0, 1.04, 1.26, 1.4)]; big = lambda g: U([Polygon(p.exterior, [h for h in p.interiors if Polygon(h).area > .02]) for p in getattr(g, 'geoms', [g]) if p.geom_type == 'Polygon' and p.area > .02]); far = [set_precision(big(regs[D.index(d)].buffer(-.012).buffer(.012)).simplify(.022).buffer(0), .001) for d in pick]
     for i in range(1, len(far)): far[i] = set_precision(far[i].intersection(far[i - 1]).buffer(0), .001)
     lo = dict(depths=[0] + pick, caps=[polys(a.difference(b).buffer(0)) for a, b in zip([full] + far, far + [Polygon()])], rims=[polys(r) for r in far])
     return dict(depths=[0] + D, caps=caps, rims=[polys(r) for r in regs], cols=F.cols, crest=P(k.exterior)), lo, F, regs, D

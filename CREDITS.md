@@ -29,6 +29,10 @@
 | The tombs in the mausoleum | Wikipedia, "Mausoleum of Mohammed V" |
 | Bab Oudaia, about 1195, for Yaqub al-Mansur | Wikipedia, "Kasbah des Oudayas" (French) |
 | Chellah: necropolis finished in 1339, ruins of Sala, storks | Wikipedia, "Chellah" (French) |
+| Kasbah: mosque of 1150, restored in the 18th century, minaret joined to it in 1940; signal platform; sqala and Tower of the Corsairs; palace of Moulay Ismail | Wikipedia, "Kasbah of the Udayas", and the works it cites |
+| Bab Oudaia, 1195 to 1199; three rooms and a passage that turns | Wikipedia, "Bab Oudaya", and the works it cites |
+| Chellah: gate finished in July 1339; Abu al-Hasan, died in 1351; school and minaret; eels and the women who fed them | Wikipedia, "Chellah" (English), and the works it cites |
+| Positions of the ruins of Sala: forum, Capitol, arch, shops | Plans of the ruins on Wikimedia Commons, linked from the same article |
 | The mosque built with the mausoleum, on the qibla side of the old one | Wikipedia, "Mausoleum of Mohammed V", for the complex built together; the position is read from the map and Caillé's plan |
 | The four faces carved differently | Photographs of the four faces (see [sources/photos](sources/photos/PHOTOS.md)) |
 | The holes in the west wall held the formwork timbers | How rammed-earth walls of this kind are built; the rows can be seen in the photographs. Not a finding about this wall in particular |

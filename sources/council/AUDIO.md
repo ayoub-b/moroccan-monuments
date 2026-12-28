@@ -53,6 +53,10 @@ Wings of other birds are a quarter as loud as in V1 (`near()`, `claps()`): the u
 | `src/core/solid.js`, `boulders.js` | Round 11: the boulders of the shore are solid (`solid.stones`), for `top()` and `slide()`. `inside()` and `near()` leave them out, so reflections, shelter and `blocked()` are as before; the cat's eye and the stork use `stuck()`. `deep(x, z, y)` = surface of water too deep to stand in. `base()` includes the rock below the Kasbah as drawn |
 | `src/player.js` | Round 11: the stork cannot go under water, beats its wings by itself just above it and wades only in shallows; the cat's head is kept out of walls as well as its body |
 | `src/site/kasbah_spots.js`, `chellah.js` | Round 11: `g.ground(x, z)` says what one treads on. The floor of Chellah's gate lies where it is drawn |
+| `src/site/life.js` | Round 12: storks fill the nests marked with a fifth entry first. Perches, their positions and `g.life.cats` are unchanged |
+| `src/site/birds.js` | Round 12: 22 more gulls over the rocks below the Kasbah, after the sixteen `passing` ones in the same mesh. They are seen only: no call, no reaction to the tram |
+| `src/site/folk.js`, `src/world.js`, `src/player.js` | Round 12: `part()` moves walkers out of the first view when the visitor is set down somewhere. Key B uses the curtain beyond 260 m; the stick runs from .9 |
+| `src/core/shade.js`, `lamplight.js`, `sky.js` | Round 12: only light. No position of a lamp or a sound changed |
 
 ## Who changes what from now on
 - Sound work: `src/sound.js`, `src/audio/`, movement and timing of boats and tram (`crossings.js`, `passengers.js`), the sound calls in `world.js`.

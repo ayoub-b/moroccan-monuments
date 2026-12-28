@@ -43,7 +43,7 @@ export class Sky {
     const m = 1 / (Math.max(y, 0) + .15 * Math.pow(93.885 - Math.acos(Math.max(-.02, y)) * 57.3, -1.253)), up = THREE.MathUtils.smoothstep(y, -.03, .05); this.light.setRGB(Math.exp(-.052 * m), Math.exp(-.098 * m), Math.exp(-.185 * m)).multiplyScalar(9.5 * up);
     U.uSunDir.value.copy(this.sun); this.dir = this.sun.clone(); this.power = this.light.clone();
     if (night > .02 && y < -.02) { this.dir.copy(this.dome.material.uniforms.moon.value); this.power.setRGB(.055, .072, .115).multiplyScalar(night); }
-    const r = this.r, old = r.getRenderTarget(), tm = r.toneMapping; r.toneMapping = THREE.NoToneMapping; r.setRenderTarget(this.rt); r.render(this.qs, this.qc); r.setRenderTarget(old); scene.environmentIntensity = .86 + .5 * this.lamp * (1 - night) - .16 * THREE.MathUtils.smoothstep(y, .25, .7) + .2 * night; if (soft && this.env) { r.toneMapping = tm; return; }
+    const r = this.r, old = r.getRenderTarget(), tm = r.toneMapping; r.toneMapping = THREE.NoToneMapping; r.setRenderTarget(this.rt); r.render(this.qs, this.qc); r.setRenderTarget(old); scene.environmentIntensity = .86 + .42 * THREE.MathUtils.smoothstep(y, .02, .12) * (1 - THREE.MathUtils.smoothstep(y, .24, .48)) + .5 * this.lamp * (1 - night) - .16 * THREE.MathUtils.smoothstep(y, .25, .7) + .62 * night; if (soft && this.env) { r.toneMapping = tm; return; }
     this.env?.dispose(); this.env = this.pm.fromScene(this.envScene, 0, .1, 100); scene.environment = this.env.texture; r.toneMapping = tm;
   }
 }
