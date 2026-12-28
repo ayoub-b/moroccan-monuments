@@ -14,7 +14,7 @@ export function engaged(M, x, z, y0, y1, r, ch, seg = 14) {
   M.at(new THREE.Matrix4().makeTranslation(x, 0, z)); const w = R * 1.62; M.box(-w, y1 - ch * .2, -w, w, y1, w);
 }
 export function carve(M, f, HWx = HW, back = true) {      // nested cuts -> front faces at each depth and the sides between them
-  const D = f.depths, ao = (d, y) => (y > 29 ? (d > .7 ? .10 : d > .4 ? .50 : .95) : d === .95 ? .8 : d > .82 ? .10 : d > .7 ? .34 : d > .4 ? .8 : .95);   // cast shadows do the rest
+  const D = f.depths, ao = (d, y) => (y > 29 ? (d > .7 ? .10 : d > .4 ? .50 : .95) : d === .95 ? .8 : d > .82 ? .34 : d > .7 ? .5 : d > .4 ? .85 : .95);   // cast shadows do the rest
   f.caps.forEach((ps, k) => { const d = D[k]; for (const p of ps) { let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; const r = p[0]; for (let i = 0; i < r.length; i += 2) { x0 = Math.min(x0, r[i]); x1 = Math.max(x1, r[i]); y0 = Math.min(y0, r[i + 1]); y1 = Math.max(y1, r[i + 1]); } const small = Math.max(x1 - x0, y1 - y0) < 1.5; const sd = M.seed; if (d > .05 && d < 1.2 && (small || (y1 > 36 && d < .2 && y0 > 28))) M.seed = 9; M.poly(p, -d, d > 1.2 ? .12 : small && d > .13 ? ao(d, y1) : d > .3 ? .92 : 1); M.seed = sd; } });
   f.rims.forEach((ps, k) => { const a = D[k], b = D[k + 1]; for (const p of ps) for (let i = 0; i < p.length; i++) { const r = p[i]; let per = 0; for (let j = 0; j < r.length; j += 2) { const n = (j + 2) % r.length; per += Math.hypot(r[n] - r[j], r[n + 1] - r[j + 1]); } const t = per < 9 ? 1 : .8; M.rim(r, -a, -b, i === 0, 1 - Math.min(.6, a * t * .7), 1 - Math.min(.86, b * t * 1.35)); } });
 }

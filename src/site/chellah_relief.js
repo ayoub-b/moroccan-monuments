@@ -6,7 +6,8 @@ export const ringPt = (q, d, t) => { const f0 = -Math.acos((q.aj + q.e) / (q.a +
 export const edges = (R, t) => { const u = t * t; return [lerp(R.foot[0], R.crown[0], u), lerp(R.foot[1], R.crown[1], u)]; };
 // share of the ring's width at which a strand runs: lobes that swell outwards, the same turned inside out, and a stair that climbs and falls
 const lobe = (x) => Math.pow(Math.abs(Math.sin(x * PI)), .55), tre = (x) => { const s = Math.abs(Math.sin(x * PI)); return clamp(.62 * Math.pow(s, .5) + .38 * Math.pow(Math.abs(Math.sin(x * PI * 3)), .7) * sm(s, .2, .8) + .16 * sm(s, .8, 1)); }, stair = (x) => { const s = 1 - Math.abs(Math.sin(x * PI)), q = s * 3; return clamp((Math.floor(q) + sm(q % 1, .30, .70)) / 3); };
-const WAYS = { lobe, eye: (x) => 1 - lobe(x), tre, stair };
+// two rows of lobes, the second half a lobe further on: each lobe springs from the middle of the one behind it, so that the strands cross twice in every lobe
+const peak = (x) => .86 * lobe(x) + .14 * Math.pow(1 - Math.min(1, Math.abs(((x % 1) + 1) % 1 - .5) * 5), 1.4), WAYS = { lobe, lobe2: (x) => lobe(x + .5), peak, peak2: (x) => peak(x + .5) }; void tre; void stair;
 // a strap along points [x, y, z]: sides that slope a little and a top face
 export function strap(M, P, w, h, foot = .0, close = false) {
   const n = P.length, N = P.map((p, i) => { const a = P[close ? (i + n - 1) % n : Math.max(0, i - 1)], b = P[close ? (i + 1) % n : Math.min(n - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1; return [-dy / l, dx / l]; }), at = (i, s, k) => { const p = P[i], u = N[i], o = s * w * (k ? .36 : .5); return [p[0] + u[0] * o, p[1] + u[1] * o, k ? (p[2] || 0) + h : foot]; };
@@ -14,7 +15,7 @@ export function strap(M, P, w, h, foot = .0, close = false) {
 }
 // one ring: two strands that run over and under each other, mirrored in the middle
 export function* ring(b, q, R, z, h, ways, { step = 9, t0 = 0, top = 1 } = {}) {
-  const M = b.M, m = R.n * step; for (const [k, name] of ways.entries()) { const f = WAYS[name]; for (const s of [1, -1]) { const P = []; for (let i = Math.ceil(t0 * m); i <= m * top; i++) { const t = i / m, [d0, d1] = edges(R, t), v = f(t * (R.n + .5)), [x, y] = ringPt(q, lerp(d0 + R.w * .5, d1 - R.w * .5, v), t); P.push([s * x, y, z + (k ? -1 : 1) * .010 * Math.cos(t * (R.n + .5) * TAU)]); } if (s < 0) P.reverse(); strap(M, P, R.w, h, z - .012); yield; } }
+  const M = b.M, m = (R.n + .5) * step; for (const [k, name] of ways.entries()) { const f = WAYS[name]; for (const s of [1, -1]) { const P = []; for (let i = Math.ceil(t0 * m); i <= m * top; i++) { const t = i / m, [d0, d1] = edges(R, t), v = f(t * (R.n + .5)), [x, y] = ringPt(q, lerp(d0 + R.w * .5, d1 - R.w * .5, v), t); P.push([s * x, y, z + (k ? -1 : 1) * .016 * Math.sin(t * (R.n + .5) * TAU)]); } if (s < 0) P.reverse(); strap(M, P, R.w, h, z - .012); yield; } }
 }
 // the loop above the crown, a knot of four lobes, and the stem on which it stands
 export function knotAt(b, x, y, r, z, h, w) { const M = b.M, P = Array.from({ length: 36 }, (_, i) => { const a = i / 36 * TAU, k = r * (.74 + .26 * Math.cos(a * 4)); return [x + Math.sin(-a) * k, y + Math.cos(a) * k * 1.18, z]; }); strap(M, P, w, h, z - .012, true); strap(M, [[x, y - r * 1.1, z], [x, y - r * 1.75, z]], w * 1.5, h, z - .012); }

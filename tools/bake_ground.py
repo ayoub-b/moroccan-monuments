@@ -57,8 +57,8 @@ def paint(half, n, name, q):
     a = np.ones((n, n, 3), 'f4') * col(172, 158, 136) + noise(n, 6, 5)[..., None]
     lay = lambda a, m, c, nz=5, sc=3: a * (1 - m) + (c + noise(n, sc, nz)[..., None]) * m
     a = lay(a, M(cls('u', 'residential', 'commercial', 'retail', 'industrial')), col(176, 164, 146))
-    a = lay(a, M(cls('u', 'park', 'garden', 'recreation_ground', 'village_green', 'golf_course') + cls('l', 'scrub', 'wood', 'forest', 'grassland', 'heath')), col(104, 108, 62), 9)
-    a = lay(a, M(cls('u', 'grass', 'garden', 'flowerbed') + cls('l', 'grass')), col(92, 112, 48), 7, 1.5)
+    a = lay(a, M(cls('u', 'park', 'garden', 'recreation_ground', 'village_green', 'golf_course') + cls('l', 'scrub', 'wood', 'forest', 'grassland', 'heath')), col(97, 108, 56), 8)
+    a = lay(a, M(cls('u', 'grass', 'garden', 'flowerbed') + cls('l', 'grass')), col(93, 109, 52), 6, 2)   # close to the parks' colour: the outlines on the map are straight, lawns are not
     a = lay(a, M(cls('l', 'wood', 'forest')), col(74, 82, 46), 9)
     a = lay(a, M(cls('l', 'wetland')), col(116, 114, 82), 9); a = lay(a, M(cls('l', 'sand', 'beach', 'bare_rock', 'shingle')), col(205, 184, 146), 6)
     a = lay(a, M(cls('u', 'pitch', 'playground')), col(120, 124, 84)); a = lay(a, M(cls('u', 'cemetery')), col(178, 172, 158))

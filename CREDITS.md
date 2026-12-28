@@ -27,7 +27,6 @@
 | The ramp inside the tower | Wikipedia, "Tour Hassan" (French) |
 | Damage in 1755; excavation and rebuilding in the 20th century | Wikipedia, "Hassan Tower", and the works it cites. Accounts differ on how much fell: the French article says nearly all the columns |
 | The tombs in the mausoleum | Wikipedia, "Mausoleum of Mohammed V" |
-| Bab Oudaia, about 1195, for Yaqub al-Mansur | Wikipedia, "Kasbah des Oudayas" (French) |
 | Chellah: necropolis finished in 1339, ruins of Sala, storks | Wikipedia, "Chellah" (French) |
 | Kasbah: mosque of 1150, restored in the 18th century, minaret joined to it in 1940; signal platform; sqala and Tower of the Corsairs; palace of Moulay Ismail; garden of 1915 to 1918 | Wikipedia, "Kasbah of the Udayas", and the works it cites |
 | Bab Oudaia, 1195 to 1199; three rooms and a passage that turns | Wikipedia, "Bab Oudaya", and the works it cites |
@@ -50,7 +49,7 @@
 - The fountain court: its outline is mapped; the pool, bowls, paving and wall panel are read from photographs. The medallions carry writing in reality and are left blank here.
 - Buildings with no mapped height get an estimated one.
 - Bab Oudaia: size and direction come from the map, the carving from photographs. It is simplified. The photographs settle which side is the carved front that faces the town.
-- Bab Rouah: heights of the rooms, and the storeys, shops and traffic lights around the square, are assumed. Roads and outlines of houses are mapped.
+- Bab Rouah: heights of the rooms, the corner shells under the domes, shops and traffic lights are assumed. Outlines of houses and streets within 300 m are mapped (Overture). Storeys are mapped where given, otherwise estimated from a 30 m surface model or assumed by quarter. Roof tones and most trees there follow the Satellogic picture (CC BY 4.0).
 - West wall: the holes left by the building frames, the worn top and the colours follow photographs in kind, not hole by hole.
 - Pillars: positions are mapped. Heights, drum joints and colours vary by rule within what photographs show.
 - Trees and hedges: positions near the tower are mapped or follow the tree-height data; the kinds are read from photographs.
