@@ -42,6 +42,8 @@ Drag to look round, scroll to move the camera closer. On a phone, the left half 
 
 Rounds online: `PUSH=1 tools/pages.sh 3` builds the current commit and puts it at `/round-3/` on the `gh-pages` branch. Earlier rounds stay, and the front page opens the latest.
 
+The Koutoubia online: `PUSH=1 tools/pages_koutoubia.sh` puts it at `/koutoubia/` on the same branch. It touches nothing outside that folder.
+
 Checks: `npm run check` drives both animals through Rabat without drawing and tests flight, landings and collisions. `npm run check:marrakech` does the same in Marrakech, and also rides the calèche, runs twelve minutes of traffic and listens to what the sound work is asked for. For screenshots of Marrakech put `PAGE=marrakech.html` in front. `node tools/shot.mjs` takes repeatable screenshots, `node tools/stats.mjs` counts triangles per pass.
 
 To rebuild the data: `tools/fetch_*.py`, then `tools/bake_*.py`, then `tools/pack.py`. For Marrakech: the scripts in `tools/marrakech/`.
