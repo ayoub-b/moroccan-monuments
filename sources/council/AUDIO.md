@@ -77,6 +77,10 @@ Wings of other birds are a quarter as loud as in V1 (`near()`, `claps()`): the u
 | `src/audio/director.js`, `carriage.js` | Marrakech, second round: the kitchens are heard only while they stand (evening) |
 | `src/site/folk.js`, `plants.js`, `birds.js`, `rouah_life.js`, `src/core/firm.js` | Marrakech, second round: softer faces and seams, fuller plants, `birds.js` exports its shapes for the swifts, a roost for the pigeons. The palms, shrubs, faces and pigeons are shared: Rabat shows them too |
 | `src/ui.js` | Marrakech, second round: the nearest main place is looked for up to 420 m away |
+| `src/core/stage.js`, `src/site/folk.js`, `people.js` | Marrakech, third round: after a change of hour people stand in their places at once (`hurry()`); folk with other hair, ears, resting arms, a shirt that gives way to the thighs; wool in five colours for the water seller. Only where `HERE.id` is `marrakech` |
+| `src/sound.js`, `src/audio/director.js`, `carriage.js`, `mixer.js` | Marrakech, third round: `latency` (what the loudspeaker adds) is taken off the clock of claps, juice press, hooves and music; the front rows of snakes (132) and drums (112) have palms of their own. The bank and the cuts are untouched |
+| `src/core/shade.js`, `sky.js`, `here.js`, `src/style.css` | Marrakech, third round: a lamp may say how strong it is (`k`); the moon stands elsewhere; the map of lamp light reaches the pool in the west; text on the card of a phone |
+| `src/site/plants.js`, `life.js` | Marrakech: fuller heart of the orange trees, frayed at its rim. Both cities: storks do not circle in the dark |
 
 ## Who changes what from now on
 - Sound work: `src/sound.js`, `src/audio/`, movement and timing of boats and tram (`crossings.js`, `passengers.js`), the sound calls in `world.js`.
