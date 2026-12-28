@@ -1,5 +1,5 @@
 {
-  "id": "./", "start_url": "./", "scope": "./", "name": "Koutoubia, Marrakech", "short_name": "Koutoubia",
+  "start_url": "./", "scope": "./", "name": "Koutoubia, Marrakech", "short_name": "Koutoubia",
   "description": "Fly round the Koutoubia in Marrakech as a stork, or cross the great square as a cat and ride a calèche.",
   "display": "standalone", "background_color": "#2a1a14", "theme_color": "#2a1a14", "categories": ["travel", "education"],
   "icons": [

@@ -1,8 +1,12 @@
 // Answers from the files that src/core/pocket.js has stored, and from the network for everything else. It holds no version of its own: the stored list says which files belong together.
-const NAME = 'koutoubia', BASE = new URL('./', self.location).href; let list = null;
-const read = async (again) => { if (!list || again) list = (async () => (await (await (await caches.open(NAME)).match(BASE + '~/list'))?.json())?.files || null)().catch(() => null); const L = await list; if (!L) list = null; return L; };
+// At each opening it takes over the list of a newer version, if one is waiting whole. It also counts the openings: the page wipes the count as soon as it starts. A version that has twice failed to start is no longer
+// trusted: the network is asked first and the stored files are only the fallback, until a newer version has come. So a broken deployment never strands a phone.
+const NAME = 'koutoubia', BASE = new URL('./', self.location).href, K = (n) => `${BASE}~/${n}`; let now = null;
+const text = async (C, n) => (await C.match(K(n)))?.text(), state = async (C) => { const t = await text(C, 'list'), L = t ? JSON.parse(t) : null; return L && { files: L.files, doubt: (await text(C, 'bad')) === L.v }; };
+const read = async () => { now ||= caches.open(NAME).then(state).catch(() => null); const s = await now; if (!s) now = null; return s; };
+const enter = async () => { try { if (!await caches.has(NAME)) return null; const C = await caches.open(NAME), next = await text(C, 'next'); let n = +(await text(C, 'open') || 0); if (next) { await C.put(K('list'), new Response(next, { headers: { 'content-type': 'application/json' } })); await C.delete(K('next')); n = 0; } const s = await text(C, 'list'); if (s) { if (n >= 2) await C.put(K('bad'), new Response(JSON.parse(s).v)); await C.put(K('open'), new Response(String(n + 1))); } } catch { /* no room for a note: go on without */ } now = null; return read(); };
 self.addEventListener('install', () => self.skipWaiting()); self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', (e) => {
   const r = e.request, u = new URL(r.url); u.search = u.hash = ''; if (r.method !== 'GET' || r.cache === 'no-store' || r.cache === 'reload' || r.headers.has('range') || !u.href.startsWith(BASE)) return; const f = decodeURIComponent(u.href.slice(BASE.length)) || 'index.html'; if (f === 'pack.json' || f === 'sw.js') return;
-  e.respondWith((async () => { const L = await read(r.mode === 'navigate'), h = L?.[f]?.[0], hit = h && await (await caches.open(NAME)).match(`${BASE}~/${h}`); return hit || fetch(r); })());
+  e.respondWith((async () => { const s = await (r.mode === 'navigate' ? enter() : read()), h = s?.files[f]?.[0], kept = async () => h && (await caches.open(NAME)).match(K(h)); if (s?.doubt) try { const a = await fetch(r.mode === 'navigate' ? r.url : r, { cache: 'no-cache' }); if (a.ok) return a; } catch { /* no network: what is stored */ } return (await kept()) || fetch(r); })());
 });
