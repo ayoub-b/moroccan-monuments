@@ -16,7 +16,7 @@ const page = async () => { if (!todo.length) return; const b = await chromium.la
       if (Array.isArray(a)) own = v;
       else if (a.stork) { P.become('stork'); const b = w.wild.life.storks.find((x) => x.state === 'home'), q = b.p; own = [0, [q.x + 2.6, q.y + .9, q.z - 2.2], [q.x, q.y + .35, q.z], 45]; }
       else if (a.cat) { const [x, y, z, X, Z, up] = a.cat, yaw = Math.atan2(x - X, z - Z), g = P.ground(x, z, yaw); P.become('cat'); P.put(g ? g[0] : x, g ? g[1] : y, g ? g[2] : z, yaw, up); w.many?.folk?.part?.(P.c.p.x, P.c.p.z, yaw); P.cut = 1; w.sim(.6); }
-      else if (a.ride) { P.become('cat'); P.cut = 1; P.put(116, 0, 5.8, 0); w.sim(1); I.hit.add('Space'); w.sim(22); }
+      else if (a.ride) { for (let i = 0; i < 60; i++) w.traffic.T.tick(1 / 30, w.cam); /* until the carriage stands */ P.become('cat'); P.cut = 1; P.put(116, 0, 5.8, 0); w.sim(1); I.hit.add('Space'); w.sim(22); }
       else if (a.climb) { const [x, z] = a.climb, S = w.solid, t = S.near(x, z).find((o) => o.pillar && Math.hypot(o.x - x, o.z - z) < 1.5); P.become('cat'); P.put(t.x, S.base(t.x, t.z), t.z + t.r + .32, 0); P.camYaw = 0; P.cut = 1; I.hit.add('Space'); I.k.add('KeyW'); w.sim(a.t); I.k.clear(); }
       else { P.become('cat'); await w.travel(a); P.cut = 1; w.sim(4.5); }
       if (own && own[1][1] < 4) w.many?.folk?.part?.(own[1][0], own[1][2], Math.atan2(own[1][0] - own[2][0], own[1][2] - own[2][2]));
