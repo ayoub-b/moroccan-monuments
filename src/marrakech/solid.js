@@ -10,6 +10,31 @@ export class Solid extends Firm {
     for (const s of [-1, 1]) for (const t of [-1, 1]) for (const [l, y] of [[.72, 62.62], [.50, 62.90], [.32, 63.14]]) { const e = 3.30, x = [s * e, s * (e - l)].sort((p, q) => p - q), z = [t * e, t * (e - .34)].sort((p, q) => p - q), x2 = [s * e, s * (e - .34)].sort((p, q) => p - q), z2 = [t * e, t * (e - l)].sort((p, q) => p - q); R(...x, ...z, y, 62); R(...x2, ...z2, y, 62); }
     this.perches.push(...[[-6.05, 6.05], [6.05, 6.05], [6.05, -6.05], [-6.05, -6.05]].map(([x, z]) => [x, 54.21, z, 'parapet']));
   }
-  take(o) { for (const s of o.solids || []) { this.shape(s.ring, s.y0, s.y1); if (s.hush || s.rail) { const L = this.near(s.ring.reduce((a, p) => a + p[0], 0) / s.ring.length, s.ring.reduce((a, p) => a + p[1], 0) / s.ring.length), t = L.find((q) => q.ring === s.ring); if (t) { t.hush = s.hush; t.rail = s.rail; } } } this.perches.push(...(o.perches || [])); this.pools.push(...(o.pools || [])); for (const [x, z, r, h] of o.trunks || []) this.put({ x, z, r, y: this.land.heightAt(x, z) + h, y0: this.land.heightAt(x, z) - 1 }); }
+  take(o) { for (const s of o.solids || []) { this.shape(s.ring, s.y0, s.y1); if (s.hush || s.rail) { const L = this.near(s.ring.reduce((a, p) => a + p[0], 0) / s.ring.length, s.ring.reduce((a, p) => a + p[1], 0) / s.ring.length), t = L.find((q) => q.ring === s.ring); if (t) { t.hush = s.hush; t.rail = s.rail; } } } this.perches.push(...(o.perches || [])); this.pools.push(...(o.pools || []));
+    // The trunk list also holds bins, benches and lamps. Match the grove by
+    // position, since grove() sorts by species before building its cylinders.
+    const forks = new Map();
+    for (const [kind,x,z,height] of o.trees || []) {
+      if (height<5.6 || height>12) continue;
+      // The upright date palm has a solid crown at the base of its fronds.
+      if (kind==='date' && height<10) {
+        forks.set(x+','+z,{height,top:height*6.78/8.4-.05});
+        continue;
+      }
+      if (!['broad','broad2','olive'].includes(kind)) continue;
+      // broad() forks at roughly one quarter of crown height. Its ordinary
+      // collision extends halfway up the tree, above the visible trunk.
+      forks.set(x+','+z,{height,top:height*(kind==='olive' ? .27 : .25)});
+    }
+    for (const [x,z,r,h] of o.trunks || []) {
+      const base = this.land.heightAt(x,z), fork = forks.get(x+','+z);
+      const trunk = { x,z,r,y:base+h,y0:base-1 };
+      if (fork && r>=.19 && Math.abs(h*2-fork.height)<.01 &&
+          !this.inside(x,base+.48,z,r+.27) && !this.inside(x,base+fork.top+.32,z,.26)) {
+        Object.assign(trunk,{ pillar:true, shaft:r, bark:true, y:base+fork.top });
+      }
+      this.put(trunk);
+    }
+  }
   base(x, z) { return x > -88.5 && x < 0 && z > -65.2 && z < 2 && insideOf(this.dig, x, z) ? (insideOf(DIG.COURTYARD, x, z) ? DIG.LOW : DIG.PIT) : this.land.heightAt(x, z); }
 }

@@ -24,7 +24,7 @@ export function fieldEnds(kind,ear,at,tram) {
   if (kind==='roll' && tram?.length===5) return railEnds(tram,ear);
   const x=at ? at.x-ear.x : 0, z=at ? at.z-ear.z : -1;
   const r=Math.hypot(x,z);
-  const span={voices:3.6,river:14,surf:32,roll:12,square:24,fronds:4,nightfall:12}[kind];
+  const span={voices:3.6,river:14,surf:32,roll:12,square:24,avenue:43,fronds:4,nightfall:12}[kind];
   const dx=r>.25 ? -z/r : 1, dz=r>.25 ? x/r : 0;
   if (kind==='voices' && at?.tables?.length>1) {
     const tables=at.tables;

@@ -17,6 +17,9 @@ export function sounds(W) {
     for (const [x,z] of [[-38,160],[-58,110],[-15,173],[-130,36],[-173,129],[-267,74]])
       put('nightfall',x,z,.35,21,.10,'crickets in the grass');
 
+    // The west end is out of earshot of the old wall.
+    put('buntings',-228,61,5,30,.14,'buntings by the canal');
+    put('buntings',-301,77,5,30,.13,'buntings above the pool');
     // One crown per grove. Keep the rustle above the cat and below a high flight.
     const groves = [];
     for (const [kind,x,z,h] of g.trees) {
@@ -64,7 +67,11 @@ export function sounds(W) {
       if (W.square) market(W.square);
       for (const f of W.folk?.figures || []) if (f.bell) put('sellers', f.x, f.z, 1.3, 9, .4, 'water seller', { of: f });
       put('traffic', 128, -14, .6, 26, .22, 'crossing by the gardens'); put('traffic', 330, 22, .6, 24, .20, 'avenue to the square'); put('traffic', -100, 210, .6, 24, .18, 'road south of the gardens');
-      put('birds', 27, -47, .5, 12, .24, 'pigeons at the minaret'); put('birds', 424, -19.5, .5, 11, .20, 'pigeons of the square'); put('birds', -30, 118, 7, 26, .20, 'doves in the palms'); put('buntings', -20, -6, 8, 24, .22, 'house buntings on the old wall'); put('buntings', 418, -70, 7, 22, .18, 'house buntings on the roofs of the square'); put('buntings', 56, -50, 5, 18, .20, 'house buntings by the tomb');
+      // Traffic beyond the gardens, with just one stereo image at a time.
+      for (const [x,z] of [[128,-14],[-100,210],[-305,131],[275,27]])
+        put('avenue',x,z,2,91,.053,'city beyond the gardens');
+      // Ground pigeons are voiced at their animated positions by Director.
+      put('birds', -30, 118, 7, 26, .20, 'doves in the palms'); put('buntings', -20, -6, 8, 24, .22, 'house buntings on the old wall'); put('buntings', 418, -70, 7, 22, .18, 'house buntings on the roofs of the square'); put('buntings', 56, -50, 5, 18, .20, 'house buntings by the tomb');
       here.ears = ears; return this; },
     // once a picture: what moves
     update(P) {

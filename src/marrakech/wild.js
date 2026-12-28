@@ -1,4 +1,6 @@
 import { THREE, Mesher, mat, castIn, rgb, rand, many, at, bar } from './souk_kit.js'; import { life } from '../site/life.js'; import { flockAt } from '../site/rouah_life.js';
+import { PREY } from '../cat.js';
+import { U } from '../core/shade.js';
 // Storks at home on the walls of the town, the cats of the square and of the ruins, pigeons before the minaret and between the stalls.
 const { sin, cos, PI, hypot } = Math, TAU = PI * 2;
 // a nest: a platform of sticks from many springs with a cup of straw
@@ -12,7 +14,95 @@ export async function wild(W, { solid, city, gardens, mosque, square, traffic, l
     { x: -9.6, z: -32.6, h: .8, do: 'loaf', coat: 0 }, { x: 4.2, z: -57.6, h: 2.4, do: 'sleep', coat: 4 }, { x: 57, z: -9, h: .4, do: 'walk', way: [[62, -9], [66, -5], [70, -4]], coat: 1 }, { x: 112.2, z: 20.4, h: 1.9, do: 'sit', coat: 5 },
     { x: 389.4, z: -15.6, h: 2.2, do: 'wash', coat: 1 }, { x: 413.2, z: -48, h: 1.1, do: 'sit', coat: 3 }, { x: 437.6, z: -56.4, h: .2, do: 'sit', coat: 0 }, { x: 446.6, z: -55.4, h: 5.9, do: 'walk', way: [[449, -56], [453, -56.6], [457, -57.4]], coat: 4 }, { x: 471.8, z: -12.4, h: 3.0, do: 'sleep', coat: 6 }, { x: 498.6, z: -52, h: 1.4, do: 'loaf', coat: 2 }, { x: 453.2, z: -16.6, h: 2.8, do: 'sit', coat: 4 }, { x: 330, z: 9.4, h: 1.2, do: 'loaf', coat: 3 },
   ]; const L = await life(g, { low, wait, H, cats, storks: Math.min(11, nests.length + 4) }); G.life = L;
-  // pigeons
-  const top = (x, z) => solid.top(x, z, H(x, z) + .3), spread = (x, z, R, n, s) => { const r = rand(s), O = []; for (let i = 0; O.length < n && i < n * 8; i++) { const a = r() * TAU, q = R * Math.sqrt(r()), X = x + cos(a) * q, Z = z + sin(a) * q; if (!solid.inside(X, H(X, Z) + .3, Z) && solid.level(X, Z, H(X, Z) + .1) === null) O.push([X, top(X, Z), Z]); } return O; }, F = [[27, -47, 5.2, 3, (mosque?.perches || []).filter((p) => p[1] > 4 && hypot(p[0] - 27, p[2] + 47) < 60).slice(0, 14), low ? 16 : 38, 'pigeons at the minaret'], [424, -19.5, 4.6, 5, (square?.perches || []).filter((p) => p[3] === 'cart').slice(0, 5), low ? 14 : 34, 'pigeons of the square']].map(([x, z, R, s, up, n, name]) => { const ground = spread(x, z, R, 80, s), ledges = up.map((p) => p.slice(0, 3)); return ground.length > 40 ? flockAt(G, { big: true, n, ground, ledges: ledges.length ? ledges : ground.slice(0, 3), name }) : null; }).filter(Boolean); await wait();
-  const who = [], cat = { cat: true }; G.tick = (dt, cam) => { L.tick(dt, cam); if (!cam) return; const w = G.world ||= globalThis.__world?.player ? globalThis.__world : null, P = w?.player; who.length = 0; if (P) { cat.x = P.c.p.x; cat.y = P.c.p.y; cat.z = P.c.p.z; who.push(cat); } for (const f of w?.folk?.figures || []) if (f.x < 60 || f.x > 400) who.push(f); for (const f of F) f.tick(dt, cam, who); }; return Object.assign(G, { sounds: g.sounds, flocks: F });
+  // The shared flock reserves both the old and new spots during flight.
+  // Leave enough dry landing sites around the feeding patch for a mass departure.
+  const pigeons = (x, z, radius, seed, n, perches, name) => {
+    const random = rand(seed), ground = [], ledges = [];
+    const busy = (square?.taken || []).filter(([u,v,r]) => hypot(x-u,z-v) < r+12);
+    for (const [X,y,Z] of perches) {
+      if (hypot(X-x,Z-z) > 60 || y < H(X,Z)+2) continue;
+      if (Math.abs(solid.top(X,Z,y+.1)-y) < .15 && !solid.inside(X,y+.22,Z,.16)) ledges.push([X,y,Z]);
+    }
+    const scatter = (out, count, inner, outer) => {
+      for (let i=0; out.length<count && i<count*12; i++) {
+        const a = random()*TAU, r = Math.sqrt(inner*inner + random()*(outer*outer-inner*inner));
+        const X = x+cos(a)*r, Z = z+sin(a)*r, y = solid.top(X,Z,H(X,Z)+.3);
+        if (solid.inside(X,y+.28,Z,.24) || solid.level(X,Z,y+.1) !== null) continue;
+        if (busy.some(([u,v,w]) => hypot(X-u,Z-v) < w+.4)) continue;
+        if (out.some(([u,,v]) => hypot(X-u,Z-v) < .48)) continue;
+        out.push([X,y,Z]);
+      }
+    };
+    scatter(ground,80,0,radius);
+    scatter(ledges,n+12,radius+1.5,radius+5);
+    if (ground.length < n || !ledges.length) return null;
+    // flockAt indexes ledges by bird number after the first 64% on the ground.
+    // Seat the remaining birds on the original walls and cart roofs first.
+    const first = Math.ceil(.64*n) % ledges.length;
+    ledges.unshift(...ledges.splice(ledges.length-first));
+    return flockAt(G,{big:true,n,ground,ledges,name});
+  };
+  const F = [
+    pigeons(27,-47,5.2,3,low ? 16 : 38,mosque?.perches || [],'pigeons at the minaret'),
+    pigeons(424,-19.5,4.6,5,low ? 14 : 34,(square?.perches || []).filter(p=>p[3]==='cart'),'pigeons of the square')
+  ].filter(Boolean);
+  await wait();
+
+  // A single awake neighbour answers after the player's bill falls silent.
+  let cooldown = 0, reply;
+  const listening = () => W.player.mode === 'stork' && !W.player.tour && U.uNight.value <= .5;
+  G.hear = (p, duration) => {
+    if (cooldown > 0 || !listening()) return;
+    let nearest = 70;
+    for (const b of L.storks) {
+      if (b.state !== 'home' || b.clip !== 'idle' || b.wait > 0) continue;
+      const d = b.p.distanceTo(p);
+      if (d < nearest) { nearest = d; reply = b; }
+    }
+    if (!reply) return;
+    reply.wait = duration + .55;
+    reply.left = Math.max(reply.left,reply.wait+1);
+    cooldown = 24;
+  };
+  W.player.wild = G;
+
+  const who = [], cat = { cat:true }, ahead = { cat:true };
+  G.tick = (dt,cam) => {
+    cooldown -= dt;
+    if (reply && (reply.wait <= 0 || reply.state !== 'home' || !listening())) {
+      reply.wait = 0;
+      reply = null;
+    }
+    L.tick(dt,cam);
+    PREY.on = false;
+    if (!cam) return;
+    const P = W.player, c = P.c;
+    cat.x = c.p.x; cat.y = c.p.y; cat.z = c.p.z;
+    who.length = 0;
+    who.push(cat);
+    // A running cat scatters birds along its path a fraction of a second early.
+    if (P.mode === 'cat' && c.v > 1.6) {
+      const lead = .42*(c.v-1.6);
+      ahead.x = cat.x-sin(c.yaw)*lead; ahead.y = cat.y; ahead.z = cat.z-cos(c.yaw)*lead;
+      who.push(ahead);
+    }
+    for (const f of W.folk?.figures || []) if (f.x < 60 || f.x > 400) who.push(f);
+    let closest = 7;
+    for (const flock of F) {
+      flock.tick(dt,cam,who);
+      if (!flock.visible || P.mode !== 'cat') continue;
+      // Use the actual folded wings and positions, the same signals heard by the director.
+      const wings = flock.geometry.attributes.iB, m = flock.instanceMatrix.array;
+      for (let i=0; i<flock.count; i++) {
+        if (wings.getY(i) < .96) continue;
+        const j = i*16+12, x = m[j], y = m[j+1], z = m[j+2];
+        const d = hypot(x-cat.x,z-cat.z);
+        if (d >= closest || Math.abs(y-cat.y) > 2) continue;
+        if ((x-cat.x)*sin(c.yaw) + (z-cat.z)*cos(c.yaw) > .6*d) continue;
+        closest = d;
+        PREY.x = x; PREY.y = y; PREY.z = z; PREY.on = true;
+      }
+    }
+  };
+  return Object.assign(G,{sounds:g.sounds,flocks:F});
 }

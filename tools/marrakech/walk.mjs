@@ -46,6 +46,56 @@ const PARTS = {
     { const x = s.x, buffer = x.createBuffer(1, x.sampleRate * 1.5, x.sampleRate), take = M.library.take.bind(M.library), starts = []; M.library.take = (k) => (k === 'drums' ? { buffer, file: 'test' } : take(k)); M.clear(); const at = { x: P.c.p.x + 2, y: 1, z: P.c.p.z }; for (let i = 0; i < 56; i++) { M.slots.get('seam') && (M.slots.get('seam').used = true); bed('seam', 'drums', .05, 0, 9000, 'people', 1, at); for (const v of M.active) if (v.slot === M.slots.get('seam') && !v.seen) { v.seen = 1; starts.push([v.end - 1.5, v.end]); } await new Promise((r) => setTimeout(r, 100)); } const gap = starts.slice(1).map((q, i) => Math.abs(q[0] - starts[i][1])); ok('music goes on without losing the beat', starts.length > 2 && Math.max(...gap) < .002, `${starts.length} takes, largest gap ${(1e3 * Math.max(...gap)).toFixed(1)} ms`); M.library.take = take; M.clear(); }
     now = 'ride'; P.c.p.set(111.6, 0, 5); P.c.ground = true; listen(1); I.hit.add('Space'); listen(30); const has = (p, ...k) => k.every((q) => heard[p]?.[q]), say = (p) => p + ': ' + Object.keys(heard[p] || {}).join(' ');
     ok('calèche: hooves, wheels, bells', P.boardAction === 9 && has('ride', 'hoof', 'wheels', 'jingle'), say('ride')); ok('the square: its music, its crowd, its stalls', has('halqa', 'gnaoua', 'square') && has('stalls', 'grill') && has('juice', 'press'), [say('halqa'), say('stalls'), say('juice'), say('jemaa')].join(' | ')); R.push('note  ' + ['minaret', 'caleche', 'gardens', 'ramparts'].map(say).join(' | '));
+    // Exercise the real models, without substituting a synthetic flock or a tree.
+    const { PREY } = await import('/src/cat.js');
+    P.become('cat'); P.cut=1; I.k.clear(); I.hit.clear();
+    const trees=[...new Set([...S.map.values()].flat())].filter(o=>o.bark);
+    const tree=trees.find(o=>Math.hypot(o.x,o.z)<320 && o.y-o.y0<4 &&
+      !S.stuck(o.x,S.base(o.x,o.z)+.34,o.z+o.r+.32,.23));
+    ok('only suitable trees can be climbed',!!tree && trees.every(o=>o.pillar && o.shaft===o.r && o.r>=.19),trees.length+' trees');
+    if (tree) {
+      const {x,z,r,y}=tree;
+      P.put(x,S.base(x,z),z+r+.32,0); P.camYaw=0; I.hit.add('Space'); I.k.add('KeyW');
+      let held=false, contacts=0;
+      const paw=P.cat.onStep;
+      P.cat.onStep=(...a)=>{if(c.hold)contacts++;paw(...a)};
+      run(4,()=>{if(c.hold)held=true;if(c.leap)I.k.clear()});
+      P.cat.onStep=paw; I.k.clear();
+      ok('cat grips bark and stands in the fork',held && contacts>1 && c.ground && Math.abs(c.p.y-y)<.05,
+        contacts+' contacts, '+f1(c.p.y)+' / '+f1(y)+' m');
+    }
+    const flocks=w.wild.flocks;
+    ok('two feeding flocks',flocks.length===2);
+    for(const f of flocks) {
+      const a=f.instanceMatrix.array, wings=f.geometry.attributes.iB;
+      const centre=f===flocks[0] ? [27,-47] : [424,-19.5];
+      P.put(centre[0],S.base(...centre),centre[1]+10,0); w.cam.position.copy(c.p);
+      for(let j=0;j<20;j++)w.wild.tick(1/60,w.cam);
+      let index=-1;
+      for(let j=0;j<f.count;j++)if(wings.getY(j)>.9 && Math.hypot(a[16*j+12]-centre[0],a[16*j+14]-centre[1])<5.3){index=j;break}
+      ok(f.name+' have birds feeding',index>=0);
+      if(index<0)continue;
+      const x=a[16*index+12],z=a[16*index+14];
+      P.put(x,S.base(x,z),z+4,0); w.cam.position.copy(c.p);
+      w.wild.tick(1/60,w.cam);
+      const watched=PREY.on;
+      const near=[];
+      for(let j=0;j<f.count;j++)if(wings.getY(j)>.9 && Math.hypot(a[j*16+12]-x,a[j*16+14]-z)<2)near.push(j);
+      P.put(x,S.base(x,z),z,0); w.cam.position.copy(c.p);
+      for(let j=0;j<8;j++)w.wild.tick(1/60,w.cam);
+      const flying=near.filter(j=>wings.getY(j)<.5).length;
+      ok(f.name+' scatter under the cat’s gaze',watched && flying>0,flying+' rising');
+    }
+    P.become('stork'); w.setHour(10);
+    const awake=w.wild.life.storks.find(b=>b.state==='home' && b.clip==='idle');
+    ok('a stork is awake in daylight',!!awake);
+    if (awake) {
+      st.p.copy(awake.p); st.p.x+=7; st.state='fly'; w.cam.position.copy(st.p);
+      P.clat(3.2);
+      const answering=w.wild.life.storks.find(b=>b.wait>3.7);
+      for(let i=0;i<80;i++)w.wild.tick(.05,w.cam);
+      ok('a nearby stork answers with the animated bill',answering?.clip==='clatter');
+    }
   }],
 };
 const want = process.argv.slice(2).filter((k) => PARTS[k]), todo = want.length ? want : Object.keys(PARTS), t0 = Date.now(); let pass = 0, bad = 0;

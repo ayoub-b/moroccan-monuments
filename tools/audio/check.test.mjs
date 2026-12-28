@@ -349,3 +349,46 @@ test('unsupported HRTF leaves the stereo graph connected',()=>{
   assert.equal(locate(sound,v,{},null,origin,true),false);
   assert.equal(v.unsupported,true);
 });
+
+test('pigeon calls stop on takeoff and the wing sound moves with the bird',()=>{
+  let fold=1;
+  const xyz=new Float32Array(32), voices=[], active=new Set();
+  xyz[12]=2; xyz[28]=4;
+  const flock={count:2,visible:true,instanceMatrix:{array:xyz},
+    geometry:{attributes:{iB:{getY:()=>fold}}}};
+  const s=new Sound({wild:{flocks:[flock]}});
+  s.ear={x:0,y:0,z:0,rx:1,rz:0};
+  s.mix={active,play(kind,gain,pan,{at}){
+    const v={kind,at}; active.add(v); voices.push(v); return v;
+  },stop:v=>active.delete(v)};
+  const d=new Director(s), tick=()=>d.pigeons({birds:1});
+  tick(); assert.equal(voices.length,0);
+  d.time=5; tick(); assert.equal(voices[0].kind,'coo');
+  fold=0; tick();
+  assert(!active.has(voices[0]));
+  assert.equal(voices[1].kind,'flock');
+  xyz[12]=-2; tick(); assert.equal(voices[1].at.x,-2);
+  d.time=15; tick(); assert.equal(voices.length,2);
+  fold=1; tick(); assert.equal(voices[2].kind,'feather');
+  flock.visible=false; tick(); flock.visible=true; fold=0; d.time=20; tick();
+  assert.equal(voices.filter(v=>v.kind==='flock').length,1);
+});
+
+test('a high ledge has two distinct contacts, walking away cancels the second',()=>{
+  const s=new Sound(), hits=[];
+  s.grip=(leg)=>hits.push(leg);
+  const c={leap:{a:{y:0},b:{y:1.2},t:.4}};
+  s.scramble(c);assert.deepEqual(hits,[]);
+  c.leap.t=.43;s.scramble(c);s.scramble(c);
+  c.leap.t=.8;s.scramble(c);s.scramble(c);
+  assert.deepEqual(hits,[0,3]);
+  c.leap={...c.leap,t:.5};s.scramble(c);c.leap=null;s.scramble(c);
+  assert.deepEqual(hits,[0,3,0]);
+});
+
+test('the distant avenue stays stereo on both sides of the listener',()=>{
+  const ear={x:3,y:1,z:0},at={x:3,y:2,z:-25};
+  const [a,b]=fieldEnds('avenue',ear,at);
+  assert.equal((a.x+b.x)/2,3);
+  assert.equal(Math.abs(a.x-b.x),86);
+});

@@ -166,7 +166,7 @@ export class Mixer {
     edge.gain.linearRampToValueAtTime(1,t+fade);
     edge.gain.setValueAtTime(1,t+duration-fade);
     edge.gain.linearRampToValueAtTime(0,t+duration);
-    const wide = slot && take.buffer.numberOfChannels===2 && ['river','surf','roll','voices','square','fronds','nightfall'].includes(kind);
+    const wide = slot && take.buffer.numberOfChannels===2 && ['river','surf','roll','voices','square','fronds','nightfall','avenue'].includes(kind);
     const delay = opts.route || (slot && opts.at) ? x.createDelay(.1) : null;
     const output=delay || level;
     if (delay) level.connect(delay);
@@ -238,7 +238,7 @@ export class Mixer {
       v.source.playbackRate.setTargetAtTime(rate * v.pitch,t,.25);
     }
     // Music and stories are played whole, one take after the other on the beat; everything else in slices from anywhere in the take.
-    if (slot.retry > t || (playing && slot.next > t + (whole ? .3 : 0))) return;
+    if (slot.retry > t || (playing && slot.next > t + (whole ? 1 : 0))) return;
     const pitch = whole ? 1/rate : between(.97,1.03);
     // Keep the join on the audio clock, even after a voice-limit retry.
     const start = playing ? Math.max(t,slot.next) : nextBeat(kind,this.sound.world?.many?.folk?.time,t);

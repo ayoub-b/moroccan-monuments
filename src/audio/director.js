@@ -9,7 +9,7 @@ const marrakech = HERE.id === 'marrakech';
 const SEA = HERE.id === 'rabat' ? -32 : -1e9;   // level of the river; none in Marrakech
 // The second line is Marrakech: kinds without a recording stay silent until the bank has one.
 const beds = { fountain: 'jet', water: 'river', sea: 'surf', voices: 'voices',
-  fronds: 'fronds', nightfall: 'nightfall', ripple: 'ripple',
+  avenue: 'avenue', fronds: 'fronds', nightfall: 'nightfall', ripple: 'ripple',
   crowd: 'square', grill: 'grill', gnaoua: 'gnaoua', snakes: 'ghaita', tales: 'tale', drums: 'drums' };
 const circles = ['gnaoua','snakes','tales','drums'];
 const crowds = ['voices','crowd',...circles,'sellers','juice'];   // gone when the visitors are hidden
@@ -22,6 +22,7 @@ export class Director {
     this.mix = s.mix;
     this.world = s.world;
     this.time = 0;
+    this.gestures = new WeakMap();
     this.next = new Map();
     this.scoped = new Map();
     this.previous = new Map();
@@ -63,17 +64,19 @@ export class Director {
     this.garden = near ? p : null;
   }
   call() {
-    if (this.replyAt || this.time < (this.restUntil ?? 0) || Math.random() > .48) return;
+    if (this.replyAt || this.time < (this.restUntil ?? 0) || (!marrakech && Math.random() > .48)) return;
     const here = this.world?.places?.here;
     const P = this.world?.player;
     if (!here || P?.mode !== 'cat' || P.hush?.(this.s.ear)) return;
     this.caller = this.neighbour(P,here);
-    if (this.caller) this.replyAt = this.time + between(1.9,3.8);
+    if (!this.caller) return;
+    if (marrakech && this.s.from(this.caller.p).d > 7 && Math.random() > .48) return;
+    this.replyAt = this.time + (marrakech ? between(1.35,2.4) : between(1.9,3.8));
   }
   neighbour(P,here,chosen) {
     let nearest = 14, candidate;
     for (const cat of here?.g?.life?.cats || []) {
-      if ((chosen && chosen !== cat) || cat.clip === 'sleep' || P.hush?.(cat.p)) continue;
+      if ((chosen && chosen !== cat) || cat.clip === 'sleep' || (marrakech && cat.clip==='wash') || P.hush?.(cat.p)) continue;
       const {d} = this.s.from(cat.p);
       if (d>=nearest) continue;
       const {ear,paths}=this.s;
@@ -84,18 +87,25 @@ export class Director {
   }
   reply(P,here) {
     if (!this.replyAt || this.time < this.replyAt) return;
+    if (marrakech && P.c.meow > 0) return;
     this.replyAt = null;
     if (P.mode !== 'cat' || P.hush?.(this.s.ear)) return;
     const at = this.neighbour(P,here,this.caller)?.p;
     if (!at) return;
     const {d:nearest,pan:side} = this.s.from(at);
-    const voice = this.mix.play('meow',.24*attenuation(nearest,5),side,{rate:between(.82,.92),cutoff:6500,at});
-    if (voice) { voice.district=true; this.restUntil=this.time+between(55,100); }
+    const close = marrakech && nearest<7;
+    const kind = close && this.answered ? 'trill' : 'meow';
+    const voice = this.mix.play(kind,.24*attenuation(nearest,5),side,{rate:between(.82,.92),cutoff:6500,at});
+    if (voice) {
+      voice.district=true;
+      this.answered=kind==='meow';
+      this.restUntil=this.time+(close ? between(20,40) : between(55,100));
+    }
   }
   // Read the same gesture clocks as the models. No timer should finish a
   // grooming movement that was interrupted by a jump or a call.
   wildlife(P,life,env) {
-    const m = this.mix, s = this.s, states = this.gestures ||= new WeakMap();
+    const m = this.mix, s = this.s, states = this.gestures;
     const clean = (cat,t,at) => {
       const phase = t >= 0 && t < 8.3 ? Math.floor(t/1.35) : -1;
       const last = states.get(cat);
@@ -131,29 +141,49 @@ export class Director {
       if (brake>.45 && !this.braking) m.play('feather',.10+.07*speed,-.22*bank,{rate:.78});
       this.braking = brake>.45;
     } else this.braking = false;
-
-    // iB.y is the folded-wing value of each rendered pigeon. Group birds
-    // taking off together into one voice at the closest departing bird.
+  }
+  // The mesh carries the animated feet and wing folds. Keep one point per
+  // pigeon so a playing voice follows that bird, even when the camera turns.
+  pigeons(env) {
+    const m = this.mix, s = this.s;
     for (const flock of this.world.wild?.flocks || []) {
-      if (!flock.visible) { states.delete(flock); continue; }
+      if (!flock.visible) { this.gestures.delete(flock); continue; }
       const folded = flock.geometry.attributes.iB, xyz = flock.instanceMatrix.array;
-      const old = states.get(flock) || new Uint8Array(flock.count);
-      let nearest = 16, at, n = 0;
+      let birds = this.gestures.get(flock);
+      if (!birds) this.gestures.set(flock,birds=[]);
+      let rise, land, perch, n=0;
       for (let i=0;i<flock.count;i++) {
+        const j = 16*i+12, p = birds[i] ||= {};
+        p.x=xyz[j]; p.y=xyz[j+1]; p.z=xyz[j+2];
         const closed = folded.getY(i)>.5;
-        if (old[i] && !closed) {
-          const j = 16*i+12, p = {x:xyz[j],y:xyz[j+1],z:xyz[j+2]};
-          const {d} = s.from(p);
-          if (d<16) n++;
-          if (d<nearest) { at=p; nearest=d; }
+        p.d = s.from(p).d;
+        if (p.closed && !closed) {
+          if (p.coo && m.active.has(p.coo)) m.stop(p.coo);
+          p.coo = null;
+          if (p.d<16) {
+            n++;
+            if (!rise || p.d<rise.d) rise=p;
+          }
         }
-        old[i] = closed;
+        if (closed && p.d<14) {
+          if (!perch || p.d<perch.d) perch=p;
+          if (p.closed===false && p.d<7 && (!land || p.d<land.d)) land=p;
+        }
+        p.closed = closed;
       }
-      states.set(flock,old);
-      if (!at || this.time < (this.nextFlock ?? 0)) continue;
-      const group = n>1;
-      m.play(group ? 'flock' : 'wing',(group ? .23 : .15)*attenuation(nearest,6),s.from(at).pan,{at});
-      this.nextFlock = this.time + (group ? 2.6 : .45);
+      const play = (kind,at,gain,rate) => m.play(kind,gain*attenuation(at.d,6),s.from(at).pan,
+        {at,rate,priority:kind==='feather' ? 1 : 2});
+      if (rise && this.time >= (birds.nextRise ?? 0)) {
+        const group=n>1;
+        if (play(group ? 'flock' : 'wing',rise,group ? .25+.014*Math.min(6,n) : .21,between(1,1.14))) {
+          birds.nextRise=this.time+(group ? 1.65 : .34);
+          this.settle(group ? 1.8 : .65);
+        }
+      } else if (land && this.time >= (birds.nextLand ?? 0)) {
+        if (play('feather',land,.11,between(1.08,1.22))) birds.nextLand=this.time+.95;
+      }
+      if (perch && env.birds>.12 && this.time>=this.quietUntil && this.due(flock,5,12,this.scoped))
+        perch.coo=play('coo',perch,.21*env.birds,between(.9,1.07));
     }
   }
   frame(dt,P,night,sceneTime) {
@@ -171,10 +201,10 @@ export class Director {
       for (const id of P.mode === 'cat' ? ['meow','grass','call','claw','lap'] : ['wing','feather','flock'])
         m.library.load(id);
       if (marrakech) {
-        const close = P.mode === 'cat' ? ['pad','dust','splash','trill','silk','flock','wing']
+        const close = P.mode === 'cat' ? ['pad','dust','splash','trill','silk','flock','wing','bark']
           : ['bill','stone','dust','soar'];
         for (const id of close) m.library.load(id);
-        m.library.load('swift');
+        for (const id of ['swift','coo','feather']) m.library.load(id);
       }
       m.library.load('tile');
       m.library.load('paper');
@@ -193,12 +223,13 @@ export class Director {
     if ((this.phase -= dt) > 0) return;
     this.phase = .10;
     s.paths?.refresh(P.solid,ear,here,this.time);
-    m.track();
     if (this.time >= (this.nextProbe ?? 0)) {
       this.nextProbe=this.time+(w?.low ? .25 : .16);
       s.walls=shelter(P.solid,ear);
     }
     const env = environment(sceneTime ?? this.time,w?.hourNow ?? 8,night,ear);
+    if (marrakech) this.pigeons(env);
+    m.track();
     this.reply(P,here);
     if (marrakech) this.wildlife(P,here?.g?.life,env);
     if(P.mode==='stork' && P.s.state==='fly' && P.s.p && P.s.v>7 && w?.land?.heightAt) {
@@ -253,13 +284,19 @@ export class Director {
         if (crowds.includes(k) && !guests) continue;
         this.previous.set(k,p);
         if (p === this.terrace) this.cafeGain = g/.18;
-        if (s.basins.includes(p)) this.basinGain = Math.max(this.basinGain,g);
+        if (s.basins.includes(p) || (marrakech && k==='fountain')) this.basinGain = Math.max(this.basinGain,g);
         const group = crowds.includes(k) ? 'people' : ['storks','birds','buntings','nightfall'].includes(k) ? 'animals' : 'world';
         const activity = p.tables?.length ? terraceActivity(this,p) : null;
         if (beds[k]) {
           let level = .98, tone = cutoff;
           if (k === 'voices') level = .94*crowd*(activity?.gain ?? 1);
           if (k === 'crowd') level *= crowd;
+          if (k === 'avenue') {
+            if (s.places?.quietAt?.(ear) || ear.y>40) continue;
+            level *= env.traffic*clamp((40-ear.y)/20);
+            tone = Math.min(tone,2200);
+            if (g*level < .007) continue;
+          }
           if (k === 'nightfall') level *= clamp((night-.23)/.63);
           if (k === 'fronds') level *= .22+.54*env.wind;
           if (['fronds','ripple','nightfall'].includes(k) && g*level<.009) continue;
@@ -309,7 +346,7 @@ export class Director {
             // Animated bills already call Sound.clatter on contact.
             break;
           }
-          case 'birds': event(k,'coo',6,18,env.birds); break;
+          case 'birds': if (!marrakech || d<54) event(k,'coo',6,18,env.birds); break;
           case 'sea': event(k,'gull',16,40,.72*(1-night)); break;
           case 'buntings': event(k,'bunting',5,19,env.birds); break;
           case 'sellers': event(k,'cups',3,9,.8*crowd); break;

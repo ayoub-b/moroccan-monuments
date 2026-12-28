@@ -1,6 +1,6 @@
 # Marrakech · Commande sonore
 
-La Koutoubia, ses jardins et Jemaa el-Fna (`marrakech.html`) utilisent le moteur de Rabat, avec ses règles de distance, de murs, de priorité et de silence. La banque contient 104 coupes de Marrakech dans 29 familles, dont les trois gestes supplémentaires. Les sources sont des créations Sound montées pour cette scène. Les MP3 sont livrés dans `public/audio`. Les WAV source restent hors du dépôt.
+La Koutoubia, ses jardins et Jemaa el-Fna (`marrakech.html`) utilisent le moteur de Rabat, avec ses règles de distance, de murs, de priorité et de silence. La banque contient 111 coupes de Marrakech dans 31 familles, dont les trois gestes supplémentaires. Les sources sont des créations Sound montées pour cette scène. Les MP3 sont livrés dans `public/audio`. Les WAV source restent hors du dépôt.
 
 **À compléter** — `gnaoua` est en attente. Sound a bloqué cette prise. Le moteur demande le cercle à 104 BPM, mais il reste silencieux et ne masque pas ses voisins. Une demande signalée par le test de promenade ne prouve pas qu’un fichier a été décodé.
 
@@ -35,6 +35,8 @@ Les sources `square`, `fronds`, `soar` et `nightfall` sont stéréo. Les autres 
 
 | Famille | Variantes | Ce qu’on entend et quand |
 |---|---|---|
+| `avenue` | 2 | Circulation lointaine en stéréo derrière les jardins. La rumeur faiblit de nuit et disparaît dans les zones de recueillement. |
+| `bark` | 5 | Sur le bois, les prises de griffes suivent les pattes. À la descente le timbre devient plus mat. Sur la pierre, le chat garde les griffures de Rabat. |
 | `trill` | 4 | Trille du chat au deuxième appel rapproché. Un chat éveillé à proximité peut lui répondre. |
 | `pad` | 8 | Coussinet sur dalle à chaque appui. L’impulsion et la réception d’un saut ont des intensités différentes. |
 | `dust` | 3 | Pas sur la terre fine des allées, pour le chat et la cigogne. |
@@ -48,7 +50,9 @@ Les sources `square`, `fronds`, `soar` et `nightfall` sont stéréo. Les autres 
 | `ripple` | 2 | Clapot des trois bassins calmes à l’ouest. |
 | `nightfall` | 2 | Grillons au crépuscule dans six parcelles. Les prises remplacent les grillons de synthèse quand elles sont audibles. |
 
-Les pigeons déclenchent un battement ou un envol groupé à l’ouverture des ailes. La position du premier plan sonore vient de l’oiseau le plus proche. Les treize jets du canal se partagent une voix. La même règle vaut pour les palmiers et les étals de chaque famille. Les terrasses du café placent les verres, le thé et les murmures à la hauteur des tables, au sol et sur le toit.
+Au pied du minaret et sur la place, le chat suit du regard les pigeons posés. Les oiseaux anticipent son approche quand il court. Chaque pigeon garde sa position sonore pendant le vol. Au décollage le roucoulement cesse et on entend les premières ailes. Les départs simultanés partagent une prise. Une plume froisse à la pose. Une cigogne éveillée au nid peut répondre de jour à un claquement de bec après la dernière frappe du joueur.
+
+ Les treize jets du canal se partagent une voix. La même règle vaut pour les palmiers et les étals de chaque famille. Les terrasses du café placent les verres, le thé et les murmures à la hauteur des tables, au sol et sur le toit.
 
 ### Musiques et conte
 
@@ -75,7 +79,7 @@ Mètres, origine au pied du minaret, x vers l’est, z vers le sud. `r` : distan
 | `grill` | `grill`, `sizzle` | 11 foyers de la place | 9 | .26 |
 | `juice` | `press` | 16 charrettes des deux rangées | 8 | .30 |
 | `sellers` | `cups` | 97, −10 (esplanade) ; 426, −9 ; 428, −10 ; 470, −24 | 9 | .40 |
-| `buntings` | `bunting` | −20, −6 ; 418, −70 ; 56, −50 | 18 à 24 | .18 à .22 |
+| `buntings` | `bunting` | −20, −6 ; 418, −70 ; 56, −50 ; −228, 61 ; −301, 77 | 18 à 30 | .13 à .22 |
 | calèches | `hoof`, `wheels`, `jingle`, `snort` | treize voitures, dont trois devant l’esplanade de la Koutoubia. Celle où l’on monte attend en 113,8 ; 5,6 | 11 | |
 | deux-roues | `moped` | sur les avenues | 8 | |
 
@@ -100,12 +104,14 @@ La liste complète vit dans `src/marrakech/sounds.js`, `jemaa.js`, `gardens.js` 
 
 Avec `marrakech.html?audioDebug`, comparer haut-parleurs et casque, puis le mode `q=low` limité à douze voix.
 
-- Chat, matin. Approcher les pigeons en (27, −47), passer de la pierre à la terre puis se poser près du bassin en (83,3, −8,6). Laisser le chat boire, ronronner et se laver. Appeler deux fois à moins de trois secondes d’intervalle.
+- Chat, matin. Appeler avec **C** près du chat en (57, −9). Vérifier que le voisin ne répond ni dans son sommeil ni pendant sa toilette.
+- Grimpe. Face au dattier en (76,8, 100,9), à moins de 42 cm du tronc, appuyer sur **Espace**, puis avancer pour monter, reculer pour descendre ou sauter pour lâcher. Comparer le bois à la pierre des ruines en (−75,32, −29,68).
+- Pigeons. Approcher les pigeons en (27, −47), passer de la pierre à la terre puis se poser près du bassin en (83,3, −8,6). Laisser le chat boire, ronronner et se laver. Appeler deux fois à moins de trois secondes d’intervalle.
 - Cigogne. Sur les remparts, faire claquer le bec, décoller, incliner les ailes, freiner et se poser. En haut de la tour, vérifier le retour discret des tambours et des martinets de jour.
 - Jardins. Comparer midi et nuit en (−151, 125,8) au bord de l’eau, puis en (−38, 160) au milieu des grillons. Finir en terrasse vers (505, −7,5) au-dessus de la place.
 
 ## À écouter en premier
 
 1. La calèche au départ du pied du minaret : l’accord entre les pattes et les sabots, puis le passage de l’asphalte au bruit de la place.
-2. Le cercle des Gnaoua à 3 m, puis en marchant vers les tambours : les deux musiques se croisent sans se couvrir.
+2. Passer de la ghaïta aux tambours au crépuscule. Comparer les attaques dans chaque cercle et vérifier que le cercle des Gnaoua, encore muet, ne baisse pas le niveau des autres.
 3. Le haut du minaret : il ne reste qu’une rumeur, les bruants et le vent.

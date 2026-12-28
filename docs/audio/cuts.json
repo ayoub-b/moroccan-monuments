@@ -1312,5 +1312,51 @@
       "in": 11.91,
       "out": 23.72
     }
+  ],
+  "avenue": [
+    {
+      "file": "avenue-1",
+      "take": "avenue",
+      "in": 0.2,
+      "out": 9.7
+    },
+    {
+      "file": "avenue-2",
+      "take": "avenue",
+      "in": 9.8,
+      "out": 19.5
+    }
+  ],
+  "bark": [
+    {
+      "file": "bark-1",
+      "take": "bark",
+      "in": 0.26,
+      "out": 0.46
+    },
+    {
+      "file": "bark-2",
+      "take": "bark",
+      "in": 2.61,
+      "out": 2.88
+    },
+    {
+      "file": "bark-3",
+      "take": "bark",
+      "in": 4.9,
+      "out": 5.16
+    },
+    {
+      "file": "bark-4",
+      "take": "bark",
+      "in": 7.24,
+      "out": 7.56
+    },
+    {
+      "file": "bark-5",
+      "take": "bark",
+      "in": 9.62,
+      "out": 9.93
+    }
   ]
 }

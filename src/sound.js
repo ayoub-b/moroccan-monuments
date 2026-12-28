@@ -144,13 +144,19 @@ export class Sound {
     this.mix?.play(kind,g*.33,pan,{rate:.76});
     this.burst(150,.8,.7*g,.01,.16,'lowpass');
   }
+  onBranch(p) {
+    return this.world.solid.near(p.x,p.z).some(o=>o.bark && Math.abs(o.y-p.y)<.08 &&
+      Math.hypot(p.x-o.x,p.z-o.z)<o.r+.06);
+  }
   pat() {
     if (marrakech && this.mix) {
       const w = this.world, c = w.player.c;
       if (w.player.mode !== 'cat') return;
       // The launch is a light push. The heavier landing follows the new surface.
+      const bark = c.hold?.o.bark || this.onBranch(c.p);
+      if (bark && this.mix.play('bark',c.ground ? .099 : .085,0,{rate:between(.82,.98),cutoff:4500})) return;
       const kind = c.hold ? 'claw' : pawSound[underfoot(w,c.p)];
-      if (this.mix.play(kind,c.ground ? .19 : .095,0,{rate:c.ground ? .88 : 1.16,cutoff:6500,fade:.004})) return;
+      if (this.mix.play(kind,c.ground ? .14 : .079,0,{rate:c.ground ? .88 : 1.16,cutoff:6500,fade:.004})) return;
     }
     this.burst(520,.8,.16,.005,.06,'lowpass');
   }
@@ -177,13 +183,23 @@ export class Sound {
   // Nothing narrow round 1 kHz here: a short knock at that height is heard as wood
   paw(leg,v) {
     const w = this.world, p = w?.player?.c.p;
-    const kind = p && w.solid ? underfoot(w,p) : 'stone', pan = leg & 1 ? -.09 : .09;
+    if (marrakech) {
+      if (w.player.mode !== 'cat') return;
+      const c = w.player.c;
+      if (c.hold) return this.grip(leg,c.hold.v,leg>1 ? .05 : .087,c.hold.o.bark);
+      if (!c.ground) return;
+      // Contacts on the same frame are a single soft impact at cat scale.
+      if (this.x && this.x.currentTime < this.pawUntil) return;
+      if (this.x) this.pawUntil=this.x.currentTime+.046;
+    }
+    const kind = marrakech && p && this.onBranch(p) ? 'wood' : p && w.solid ? underfoot(w,p) : 'stone';
+    const pan = leg & 1 ? -.09 : .09;
     const k = (leg > 1 ? .8 : 1) * (.62 + .13 * Math.min(v,5)) * between(.8,1.15);
     if (this.wetSteps > 0) {
       this.burst(1700+Math.random()*800,1.3,.003*this.wetSteps--,.004,.055,'bandpass',680);
     }
     if (marrakech && (kind === 'earth' || kind === 'stone')) {
-      if (this.mix?.play(pawSound[kind],(kind==='earth' ? .072 : .056)*k,pan,{rate:between(.97,1.13),cutoff:kind==='earth' ? 7600 : 4000,fade:.003})) return;
+      if (this.mix?.play(pawSound[kind],(kind==='earth' ? .056 : .034)*k,pan,{rate:between(.97,1.13),cutoff:kind==='earth' ? 6100 : 2600,fade:.007})) return;
     }
     if (kind==='wood') {
       impact(this,'animals',pan*1.8,between(143,171),.014,.09);
@@ -197,7 +213,34 @@ export class Sound {
       this.burst(between(2100,2900),.4,.0180*k,.012,.06,'bandpass',1500);
     } else this.burst(between(3300,4300),.4,.0190*k,.005,.030,'bandpass',2500);
   }
-  claw() { this.mix?.play('claw',.13); this.burst(2300 + 900 * Math.random(), 1.6, .045, .002, .05); this.burst(620, 1, .03, .003, .05); }   // claws in soft stone
+  grip(leg,v,gain,bark=false) {
+    if (!this.x || this.off || this.dark || this.x.currentTime < this.nextGrip) return;
+    const down = v < 0;
+    this.nextGrip = this.x.currentTime+.084;
+    if (bark && this.mix.play('bark',gain,leg&1 ? -.13 : .13,
+      {rate:between(.91,1.08)*(down ? .84 : 1),cutoff:down ? 2600 : 4900,fade:.003})) return;
+    this.mix.play('claw',gain,leg&1 ? -.13 : .13,
+      {rate:between(.97,1.07)*(down ? .86 : 1+.08*v),cutoff:down ? 3600 : 6800,fade:.003});
+  }
+  // On a ledge the forepaws catch as the body starts forward. The hind
+  // paws only scrape a high face. Read normalized animation time directly.
+  scramble(c) {
+    const leap=c.leap;
+    if (leap !== this.leap) { this.leap=leap; this.grips=0; }
+    if (!leap) return;
+    const rise=leap.b.y-leap.a.y;
+    if (this.grips===0 && leap.t>=.42 && rise>.42) {
+      this.grip(0,1,.095);
+      this.grips++;
+    } else if (this.grips===1 && leap.t>=.74 && rise>.94) {
+      this.grip(3,.6,.052);
+      this.grips++;
+    }
+  }
+  claw() {
+    // The climbing rig already calls paw() on each actual contact.
+    if (marrakech && this.world.player.c.hold) return;
+    this.mix?.play('claw',.13); this.burst(2300 + 900 * Math.random(), 1.6, .045, .002, .05); this.burst(620, 1, .03, .003, .05); }   // claws in soft stone
   steps(dt, v) { this.st = (this.st || 0) + dt * (2.2 + v * 1.7); if (this.st > 1) { this.st = 0; this.burst(900 + Math.random() * 500, 1.2, .025, .003, .04); } }
   // one knock for every time the mandibles really meet (stork.clacks). With the head right back the throat pouch rings: louder, lower and longer; as it comes forward the sound turns dry and slows down
   clatter(dt, p, c, stork = this.mine) {
@@ -241,6 +284,7 @@ export class Sound {
     this.lastCall = now;
     if (this.calls > 4 && Math.random() < .55) return;
     const opts = {priority:3,rate:between(.97,1.05)};
+    if (marrakech) opts.at=this.world.player.c.p;
     const trill = marrakech && this.calls === 1 && this.mix.play('trill',.38,0,opts);
     const voice = trill || this.mix.play(this.calls === 2 ? 'call' : 'meow',.45,0,opts);
     this.voiceUntil = voice?.end ?? now + .71;
@@ -252,6 +296,7 @@ export class Sound {
     this.ear = listener(P,this.ear);
     if (!this.x || this.off || this.dark) return;
     if (marrakech) {
+      if (P.mode==='cat') this.scramble(P.c);
       if (P.stork) P.stork.onStep ??= leg => this.storkStep(leg);
       const f = this.swiftPass;
       if (f && f.end > this.x.currentTime) {
@@ -269,15 +314,17 @@ export class Sound {
     s(this.rush.side.pan,bank*.54);
     const brake=st ? clamp((P.s.brake||0)+(P.s.flare ? .5 : 0)) : 0;
     s(this.rush.F.frequency,2350-1370*brake+350*Math.abs(bank));
-    s(this.wind.G.gain,(1-.65*walls.cover)*(.011 + Math.min(.11,v*v*.00028) + clamp(y,0,120)*.0004 + this.environment.wind*.012));
-    s(this.wind.F.frequency,260+v*26);
     const soaring = marrakech && this.mix.sounding('soar');
+    const air = marrakech ? (soaring ? .47 : .74) : 1;
+    s(this.wind.G.gain,air*(1-.65*walls.cover)*(.011 + Math.min(.11,v*v*.00028) + clamp(y,0,120)*.0004 + this.environment.wind*.012));
+    s(this.wind.F.frequency,260+v*26);
     s(this.rush.G.gain,(Math.max(0,v-10)*.0017+brake*.026)*(soaring ? .24 : 1));
-    s(this.city.G.gain,(1-.69*walls.cover)*.038*this.environment.traffic*Math.max(.25,1-Math.max(0,y)/260));
+    const rumble = marrakech ? (this.mix.sounding('avenue') ? .006 : .016) : .038;
+    s(this.city.G.gain,(1-.69*walls.cover)*rumble*this.environment.traffic*Math.max(.25,1-Math.max(0,y)/260));
     const g = this.director.basinGain;
     s(this.fount.G.gain,g*(1-.58*walls.cover)*(this.mix.sounding('fountain') || this.mix.sounding('water') ? .28 : 1));
     const coast = AT.coast(c,clamp);
-    s(this.sea.G.gain,.004+.052*coast+.018*(this.director.bankGain || 0));
+    s(this.sea.G.gain,marrakech ? 0 : .004+.052*coast+.018*(this.director.bankGain || 0));
     const room = zone(P,c,this.places?.bridge,walls), indoors = room === 'hall';
     const [wet,delay] = {open:[this.mix.wet ? .085 : .028,.018],
       square:[.14,.122],rampart:[.24,.052],lane:[.30,.017],
@@ -313,7 +360,7 @@ export class Sound {
     s(this.echo.gain, wet+.32*enclosed); this.town(dt, c, indoors, night); if (indoors) for (const l of [this.rush, this.wind, this.city, this.sea, this.palm, this.fount, this.tyre, this.rail]) s(l.G.gain, .008);
     else { const w = this.environment.wind, q = AT.palms(c); s(this.palm.G.gain, .030 * w * w * q); }
     this.crickets(dt, indoors ? 0 : night, P); if (!indoors && (this.scream = (this.scream ?? 6) - dt) < 0) { this.scream = 5 + Math.random() * 16; if (night < .3) this.swift(AT.swifts); } if (AT.flag && !indoors && (this.crack = (this.crack ?? 3) - dt) < 0) { this.crack = 2.5 + Math.random() * 6; this.flap(AT.flag); }
-    if ((this.next -= dt) < 0) { this.next = between(5,14)/(.4+this.environment.birds); if (this.director.time >= this.director.quietUntil && night < .5 && !indoors && y<55 && !this.director.bankGain) this.chirp(Math.random() < .5); }
+    if (!marrakech && (this.next -= dt) < 0) { this.next = between(5,14)/(.4+this.environment.birds); if (this.director.time >= this.director.quietUntil && night < .5 && !indoors && y<55 && !this.director.bankGain) this.chirp(Math.random() < .5); }
     if (!indoors && (this.cry = (this.cry ?? 9) - dt) < 0) { this.cry = 13 + Math.random() * 22; const k = this.director.bankGain; if (this.director.time >= this.director.quietUntil && night < .5 && k > .05) this.gull(k); }
   }
 }
