@@ -22,6 +22,12 @@ export function railEnds(tram, ear) {
 // water the subtle wash lies on the world X axis, even as the camera turns.
 export function fieldEnds(kind,ear,at,tram) {
   if (kind==='roll' && tram?.length===5) return railEnds(tram,ear);
+  // Two pairs of players on the same line. Walking behind them reverses
+  // the stereo image, without moving the instruments around the listener.
+  if (kind==='dakka' && at) return [-1.0,1.1].map(offset=>{
+    const x=at.x+offset, z=at.z-1.15;
+    return {x,y:at.y,z,power:1/(4+(x-ear.x)**2+(z-ear.z)**2)};
+  });
   const x=at ? at.x-ear.x : 0, z=at ? at.z-ear.z : -1;
   const r=Math.hypot(x,z);
   const span={voices:3.6,river:14,surf:32,roll:12,square:24,avenue:43,fronds:4,nightfall:12}[kind];

@@ -311,10 +311,12 @@ export class Director {
         if (source && source.d < 16 && m.sounding(k)) inside = Math.max(inside,clamp((16-source.d)/10));
       }
       const byDancer = marrakech && guests && best.get('gnaoua')?.d<18;
+      const drums = marrakech && guests && best.get('drums');
+      const focus = drums && drums.d<15 && m.drumVoice()?.movement != null ? clamp((15-drums.d)/10) : 0;
       this.previous.clear();
       for (const [k,{p,d,pan,gain:g,cutoff,route}] of best) {
         // Leave headroom for the nearby contacts on a twelve-voice device.
-        if (w?.low && byDancer && (k==='avenue' || (k==='tales' && d>40) || (k==='grill' && d>24))) continue;
+        if (w?.low && (byDancer || focus>0) && (k==='avenue' || (k==='tales' && d>40) || (k==='grill' && d>24))) continue;
         if (crowds.includes(k) && !guests) continue;
         this.previous.set(k,p);
         if (p === this.terrace) this.cafeGain = g/.18;
@@ -343,9 +345,18 @@ export class Director {
             tone = Math.min(tone, 15500/(1+3.5*outside));
             if (k === 'drums') level *= 1 - (1-crowd)*clamp((d-120)/50);
           }
+          // Make room for the clay drums only inside the evening circle.
+          if (focus) {
+            if (k==='voices') level *= 1-.43*focus;
+            if (k==='crowd') level *= 1-.22*focus;
+            if (k==='snakes') {
+              level *= 1-.45*focus;
+              tone = Math.min(tone, 15500/(1+6.5*focus));
+            }
+          }
           const take = marrakech && k === 'drums' && crowd >= .7 ? 'dakka' : beds[k];
           const voice = m.bed(k,take,g*level,pan,tone,group,1,p,route);
-          if (circle && d < 16) {
+          if (circle && d < 16 && take !== 'dakka') {
             m.library.load('applause');
             // A short response at a successful handover only. No extra break in the music.
             if (voice?.join != null && this.time >= this.quietUntil && this.time >= (this.nextClaps ?? 0) && Math.random() < .5) {
