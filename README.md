@@ -42,6 +42,8 @@ Drag to look round, scroll to move the camera closer. On a phone, the left half 
 
 Rounds online: `PUSH=1 tools/pages.sh 3` builds the current commit and puts it at `/round-3/` on the `gh-pages` branch. Earlier rounds stay, and the front page opens the latest.
 
+On a phone: the latest round is also at `/rabat/`, an address that does not change, and the front page opens it. Put on the home screen from there (Chrome: menu, then "Add to Home screen"; Safari: Share, then "Add to Home Screen"), the model opens full screen and with no connection. The opening screen says "Saved on this device" once all of it is kept, about 24 MB. A newer round replaces the copy at the next visit with a connection. `public/sw.js` keeps the files, `tools/offline.mjs` lists them at the end of every build, and `node tools/offline_check.mjs` checks the whole thing with the network cut. The icons are drawn by `tools/icons.mjs`.
+
 Checks: `npm run check` drives both animals without drawing and tests flight, landings and collisions. More tests are listed in [sources/tools/README.md](sources/tools/README.md). `node tools/shot.mjs` takes repeatable screenshots, `node tools/stats.mjs` counts triangles per pass.
 
 To rebuild the data: `tools/fetch_*.py`, then `tools/bake_*.py`, then `tools/pack.py`.

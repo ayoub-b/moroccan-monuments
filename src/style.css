@@ -51,3 +51,5 @@ body { background: none; }   /* so that the still picture behind the title is se
 /* while the tower is still going up: the cat can already walk, the stork cannot fly yet */
 #soon { display: none; } .early #soon { display: block; margin-bottom: 6px; } body:not(.early) #wait { margin-top: 18px; } .early #swap { visibility: hidden; } .early #walk { background: var(--tile); border-color: #ffffff40; }
 @media (max-height: 480px) { .early :is(#wip, #other, #show) { display: none; } .early #go { margin-top: 14px; } .early #wait { margin-top: 12px; max-width: 560px; } .early #intro h1 { font-size: 2.5rem; } }
+/* The line that says the model is saved on the device (src/offline.js). Its height is kept when it is empty, so the buttons below never jump. */
+#intro #kept { margin-top: 4px; min-height: 1.4em; font-size: .8125rem; color: #fff; opacity: .86; text-shadow: 0 0 6px #0b1512, 0 0 14px #0b1512, 0 1px 2px #0b1512; } @media (max-height: 480px) { .early #kept { display: none; } }
