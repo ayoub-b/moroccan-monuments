@@ -49,7 +49,7 @@ To rebuild the data: `tools/fetch_*.py`, then `tools/bake_*.py`, then `tools/pac
 ## What is measured and what is estimated
 
 Measured: positions of the 261 pillars, the walls and buildings (OpenStreetMap, checked against Caillé's plan of 1949), terrain, river and tree heights.
-Estimated: pillar heights where none is recorded, most city building heights, the depth of the carving, stone colours, the exact planting, street lamps, the levels of the quay and its road, the heights of the city walls, gates and most minarets, every car and boat, and every visitor and guard.
+Estimated: pillar heights where none is recorded, most city building heights, the depth of the carving, stone colours, the exact planting, street lamps, the levels of the quay and of the roads near the tower, the heights of the city walls, gates and most minarets, every car and boat, and every visitor and guard.
 The carved faces were drawn from photographs, not surveyed. The bands of calligraphy on the modern buildings are left blank on purpose. The inside of the mausoleum is drawn from photographs: its proportions are read from them, its scale is assumed, and so is which way each door faces. The cat stays on the visitors' gallery; it cannot go down to the tombs, and it does not run, jump or miaow there.
 
 See [CREDITS.md](CREDITS.md) for sources and licences.
