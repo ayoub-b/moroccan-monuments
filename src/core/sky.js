@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { U } from './shade.js'; import { SUN } from './here.js';
+import { U } from './shade.js'; import { SUN, HERE } from './here.js';
 // Sky: single scattering in a spherical atmosphere, rendered once per change of hour into a small panorama. The dome, the haze and the ambient light all read it.
 const { lat: LAT, turn: TURN, decl: DECL } = SUN;
 export function sunAt(hour, out = new THREE.Vector3()) {  // solar time; x = site east, z = -site north
@@ -25,7 +25,7 @@ export class Sky {
     this.bake = new THREE.ShaderMaterial({ depthTest: false, vertexShader: FS, uniforms: { s: { value: this.sun }, bm: { value: 9e-6 }, night: { value: 0 } }, fragmentShader: ATMO + `varying vec2 vUv; uniform vec3 s; uniform float bm, night; void main(){ float a = (vUv.x - .5) * 6.2831853, q = vUv.y * 2. - 1., e = sign(q) * q * q * 1.5707963; vec3 d = vec3(cos(a) * cos(e), sin(e), sin(a) * cos(e)); vec3 c = sky(vec3(d.x, max(d.y, .0), d.z), s, bm); if (d.y < 0.) c = mix(c, c * vec3(.62, .55, .47), smoothstep(0., -.25, d.y));
       c += night * mix(vec3(.010, .013, .024), vec3(.0035, .006, .016), smoothstep(0., .6, d.y)) + night * vec3(.013, .0095, .0065) * exp(-max(d.y, 0.) * 7.) * (.6 + .4 * sin(a * 2. + 2.)); gl_FragColor = vec4(c, 1.); }` });
     this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.bake); this.quad.frustumCulled = false; this.qs = new THREE.Scene().add(this.quad); this.qc = new THREE.Camera();
-    this.dome = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, depthTest: true, uniforms: { uSky: U.uSky, uSkyGain: U.uSkyGain, uNoise: U.uNoise, uTime: U.uTime, uSunDir: U.uSunDir, sunCol: { value: this.light }, night: U.uNight, cover: { value: .30 }, envOnly: { value: 0 }, moon: { value: new THREE.Vector3(-.45, .5, .55).normalize() } },
+    this.dome = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, depthTest: true, uniforms: { uSky: U.uSky, uSkyGain: U.uSkyGain, uNoise: U.uNoise, uTime: U.uTime, uSunDir: U.uSunDir, sunCol: { value: this.light }, night: U.uNight, cover: { value: .30 }, envOnly: { value: 0 }, moon: { value: new THREE.Vector3(...(HERE.id === 'marrakech' ? [-.66, .42, -.30] : [-.45, .5, .55])).normalize() } },
       vertexShader: 'varying vec3 d; void main(){ d = position; vec4 p = projectionMatrix * mat4(mat3(viewMatrix)) * vec4(position, 1.); gl_Position = p.xyww; }',
       fragmentShader: /* glsl */`varying vec3 d; uniform sampler2D uSky, uNoise; uniform vec3 uSunDir, sunCol, moon; uniform float uTime, night, cover, envOnly, uSkyGain;
       vec3 skyAt(vec3 d){ float e = asin(clamp(d.y, -1., 1.)); return texture2D(uSky, vec2(atan(d.z, d.x) / 6.2831853 + .5, .5 + .5 * sign(e) * sqrt(abs(e) / 1.5707963))).rgb * uSkyGain; }

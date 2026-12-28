@@ -54,6 +54,7 @@ export async function wild(W, { solid, city, gardens, mosque, square, traffic, l
   };
   const F = [
     pigeons(27,-47,5.2,3,low ? 16 : 38,mosque?.perches || [],'pigeons at the minaret'),
+    pigeons(91.6,-15.6,3.1,17,low ? 8 : 15,gardens?.perches || [],'pigeons of the esplanade'),
     pigeons(424,-19.5,4.6,5,low ? 14 : 34,(square?.perches || []).filter(p=>p[3]==='cart'),'pigeons of the square'),
     pigeons(-37,127,3.6,11,low ? 9 : 16,gardens?.perches || [],'doves in the gardens')
   ].filter(Boolean);
