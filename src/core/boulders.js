@@ -26,6 +26,11 @@ export class Boulders {
     for (const [a, c, g, d] of this.faces(b)) { const o = [], r = d - c * h; for (let i = 0; i < P.length; i++) { const p = P[i], q = P[(i + 1) % P.length], u = a * p[0] + g * p[1] - r, v = a * q[0] + g * q[1] - r; if (u <= 0) o.push(p); if (u * v < 0) { const t = u / (u - v); o.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]); } } P = o; if (P.length < 3) { P = null; break; } }
     if (P) P = P.map(([u, v]) => [u + b.x, v + b.z]); b.cut.set(k, P); return P;
   }
-  // push a disc of radius r out of whatever of a block lies between lo and hi
-  slide(p, r, lo, hi, edge) { let hit = false; for (const b of this.near(p.x, p.z)) { const m = b.R + r; if (lo > b.y + b.R || hi < b.y - b.R || (p.x - b.x) ** 2 + (p.z - b.z) ** 2 > m * m) continue; const P = this.slice(b, Math.min(hi, Math.max(lo, b.y))); if (!P) continue; const [d, nx, nz] = edge(P, p.x, p.z); if (d < r) { p.x += nx * (r - d); p.z += nz * (r - d); hit = true; } } return hit; }
+  // the last word after a step: whoever still has the body (.16 above the feet p) or the head (f ahead of it, .22 up) in a block is set on top of it when it is low, and beside it when not
+  free(p, fx, fz, f, edge) {
+    const h = this.top(p.x, p.z, p.y + .32); if (h > p.y + .16) p.y = h - .16;
+    for (let k = 0; k < 3; k++) { let hit = false; for (const [q, up, in_] of [[0, .16, .01], [f, .22, .05]]) { const x = p.x + fx * q, z = p.z + fz * q, y = p.y + up; for (const b of this.near(x, z)) { const X = x - b.x, Y = y - b.y, Z = z - b.z; if (X * X + Y * Y + Z * Z > b.R * b.R || !this.faces(b).every(([a, c, g, d]) => a * X + c * Y + g * Z < d - in_)) continue; const P = this.slice(b, y); if (!P) continue; const [d, nx, nz] = edge(P, x, z); if (d < -in_) { p.x += nx * Math.min(.25, -d - in_ + .005); p.z += nz * Math.min(.25, -d - in_ + .005); hit = true; break; } } } if (!hit) return; }
+  }
+  // push a disc of radius r out of whatever of a block lies between lo and hi.
+  slide(p, r, lo, hi, edge) { let hit = false; for (const b of this.near(p.x, p.z)) { const m = b.R + r; if (lo > b.y + b.R || hi < b.y - b.R || (p.x - b.x) ** 2 + (p.z - b.z) ** 2 > m * m) continue; const h = Math.min(hi, Math.max(lo, b.y)); { const P = this.slice(b, h); if (!P) continue; const [d, nx, nz] = edge(P, p.x, p.z); if (d < r) { p.x += nx * (r - d); p.z += nz * (r - d); hit = true; } } } return hit; }
 }
