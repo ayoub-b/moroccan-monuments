@@ -4,7 +4,7 @@ A browser model of four places in Rabat as they stand today: the Hassan Tower wi
 
 Non-commercial. Not affiliated with any institution.
 
-Online: [the latest round](https://ayoub-b.github.io/moroccan-monuments/), [every round](https://ayoub-b.github.io/moroccan-monuments/rounds.html), [version 1, kept as it was](https://ayoub-b.github.io/moroccan-monuments/v1/).
+Online: <https://ayoub-b.github.io/moroccan-monuments/>
 
 ## Run it
 
@@ -40,7 +40,7 @@ Drag to look round, scroll to move the camera closer. On a phone, the left half 
 - `src/world.js` puts it together in the order the visitor needs it: the cat among the pillars first, then the tower and the rest.
 - `src/stork.js` and `src/cat.js` are the animals; `src/player.js` flies, walks and films them.
 
-Rounds online: `PUSH=1 tools/pages.sh 3` builds the current commit and puts it at `/round-3/` on the `gh-pages` branch. Earlier rounds stay, and the front page opens the latest.
+Rounds online: `PUSH=1 tools/pages.sh 3` builds the current commit and puts it at `/round-3/` on the `gh-pages` branch. It also becomes the front page. Earlier rounds keep their address but are not listed on the site (`sources/VERSIONS.md`).
 
 Checks: `npm run check` drives both animals without drawing and tests flight, landings and collisions. More tests are listed in [sources/tools/README.md](sources/tools/README.md). `node tools/shot.mjs` takes repeatable screenshots, `node tools/stats.mjs` counts triangles per pass.
 
