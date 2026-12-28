@@ -174,11 +174,11 @@ function hedger(g, H, R, near3) {
     const a = mesh(S_, hedgeM); g.add(a); const c = mesh(F_, mh); c.castShadow = false; g.add(c); const o = [c]; if (W_.i.length) { const b = mesh(W_, woodM); b.castShadow = false; g.add(b); o.push(b); } near3.push([Math.min(x0, x1), Math.min(z0, z1), Math.max(x0, x1), Math.max(z0, z1), o]); };
   return hedge;
 }
-// trees for a place far off: list = [[kind, x, z, height, turn?], ...], hedges = [[x0, z0, x1, z1, width, height], ...], H(x, z) = ground. The group has tick(dt, cam) and trunks.
+// trees for a place far off: list = [[kind, x, z, height, turn?], ...] (height 0: left out, and nothing changes for the others), hedges = [[x0, z0, x1, z1, width, height], ...], H(x, z) = ground. The group has tick(dt, cam) and trunks.
 // 'olive' is small, crooked and grey-green (3 to 4 m); 'orange' is a round tree of 2.6 to 3.6 m that carries its own fruit.
 export const KINDS = ['date', 'date2', 'fan', 'broad', 'broad2', 'ball', 'cyp', 'leanA', 'leanB', 'nor', 'olive', 'orange'];
 export function grove(list, H, { hedges = [], seed = 2012 } = {}) {
-  const { S } = kit(), g = new THREE.Group(), r = rand(seed), L = {}, near3 = []; g.name = 'grove'; for (const k in S) L[k] = []; for (const [k, x, z, h, a] of list) { const s = h / S[k].h, w = s * (.9 + r() * .2), q = r() * 6.283; L[k].push([x, H(x, z) - .05, z, w, s, a ?? q]); }
+  const { S } = kit(), g = new THREE.Group(), r = rand(seed), L = {}, near3 = []; g.name = 'grove'; for (const k in S) L[k] = []; for (const [k, x, z, h, a] of list) { const s = h / S[k].h, w = s * (.9 + r() * .2), q = r() * 6.283; if (h) L[k].push([x, H(x, z) - .05, z, w, s, a ?? q]); }
   g.near = near3; forest(g, L); const hedge = hedger(g, H, rand(seed + 1), near3); for (const h of hedges) hedge(...h);
   g.trunks = []; for (const k in L) for (const [x, , z, w, h] of L[k]) g.trunks.push([x, z, Math.max(.07, GIRTH[k] * (S[k].h === 1 ? h * .16 : w)), Math.max(1.2, h * S[k].h * .5)]); return g;
 }

@@ -55,6 +55,8 @@ const PARTS = {
     const tree=trees.find(o=>Math.hypot(o.x,o.z)<320 && o.y-o.y0<4 &&
       !S.stuck(o.x,S.base(o.x,o.z)+.34,o.z+o.r+.32,.23));
     ok('only suitable trees can be climbed',!!tree && trees.every(o=>o.pillar && o.shaft===o.r && o.r>=.19),trees.length+' trees');
+    // 59 when climbing came in, 61 since: planting something new must not deal the others out anew
+    ok('no climbable tree has been lost',trees.length>=59 && trees.some(o=>Math.hypot(o.x+97.9,o.z-97.5)<1.5),trees.length+' trees');
     if (tree) {
       const {x,z,r,y}=tree;
       P.put(x,S.base(x,z),z+r+.32,0); P.camYaw=0; I.hit.add('Space'); I.k.add('KeyW');
