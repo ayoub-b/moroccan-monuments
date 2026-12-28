@@ -49,7 +49,7 @@
 - The fountain court: its outline is mapped; the pool, bowls, paving and wall panel are read from photographs. The medallions carry writing in reality and are left blank here.
 - Buildings with no mapped height get an estimated one.
 - Bab Oudaia: size and direction come from the map, the carving from photographs. It is simplified. The photographs settle which side is the carved front that faces the town.
-- Bab Rouah: heights of the rooms, the corner shells under the domes, shops and traffic lights are assumed. Outlines of houses and streets within 300 m are mapped (Overture). Storeys are mapped where given, otherwise estimated from a 30 m surface model or assumed by quarter. Roof tones and most trees there follow the Satellogic picture (CC BY 4.0).
+- Bab Rouah: heights of the rooms, the corner shells under the domes, shops and traffic lights are assumed. Outlines of houses and streets within 300 m are mapped (Overture). Storeys are mapped where given, otherwise estimated from a 30 m surface model or assumed by quarter; beyond 200 m, storeys without a mapped number are assumed one or more higher, and the wall colours there are assumed. Roof tones, most trees and the hatching before the traffic island follow the Satellogic picture (CC BY 4.0).
 - West wall: the holes left by the building frames, the worn top and the colours follow photographs in kind, not hole by hole.
 - Pillars: positions are mapped. Heights, drum joints and colours vary by rule within what photographs show.
 - Trees and hedges: positions near the tower are mapped or follow the tree-height data; the kinds are read from photographs.

@@ -113,6 +113,10 @@ def storeys(k, o, p):
     if k in HIGH: return HIGH[k]
     if a < 45 or o.get('class') == 'roof': return 1
     if newtown.buffer(3).contains(c): return 5 + (r == 0) if a > 90 else 3
+    if math.hypot(c.x, c.y) > 200 and not (a > 3500 and c.x < 135):      # farther out nothing is mapped: a storey more than near the gate (assumed), since the surface model stands there as high above the ground as over the four storeys near by
+        if c.x > 150 and c.y < 20: return 5 + (r == 0) if a > 150 else 4
+        if c.y < -205 and c.x < 40: return 3 + (r > 0 and a > 170)
+        return 4 + (r == 0) if a > 300 else 3 + (r > 0) if a > 110 else 2 + (r > 0)
     if c.y < -205 and c.x < 40: return 2 + (r == 0)                      # the villas beyond the railway
     if a > 3500 and c.x < 135: return 2                                    # the great hall behind the garden wall
     if a > 600: return 4 if c.x > -60 else 3 + (r == 0)
