@@ -3,7 +3,7 @@ import * as THREE from 'three';
 const { lerp, clamp, damp, smoothstep } = THREE.MathUtils, V3 = THREE.Vector3, UP = new V3(0, 1, 0), V1 = new V3(), TAU = Math.PI * 2;
 const wrap = (a) => ((a + Math.PI) % TAU + TAU) % TAU - Math.PI, dampA = (a, b, k, dt) => a + wrap(b - a) * (1 - Math.exp(-k * dt));
 // the guided flight: from the tower's corner over the river, low above the pillars, once round the tower, past the mausoleum, and down onto a pillar
-const TW = [0, 24, 0], MB = [47.3, 9, 200.9], FLIGHT = [[34, 45, -44], [78, 41, -52, TW], [114, 36, -22, TW], [122, 30, 24, TW], [100, 23, 66, TW], [56, 14, 88, TW], [4, 9.5, 98, TW], [-32, 12, 82, TW], [-42, 19, 50, TW], [-24, 26, 31, TW], [10, 30, 29, TW], [37, 33, 6, TW], [26, 35, -27, TW], [-8, 34, -33, TW], [-35, 31, -6, TW], [-28, 27, 52, TW], [0, 24, 112, MB], [34, 23, 158, MB], [66, 22, 148, MB], [64, 17, 112, TW], [44, 12, 92, TW]], REST = [18.33, 72.35];
+const TW = [0, 24, 0], MB = [47.3, 9, 200.9], FLIGHT = [[36, 44, -14], [66, 39, 8, MB], [82, 32, 40, TW], [78, 23, 70, TW], [48, 14, 90, TW], [4, 9.5, 98, TW], [-32, 12, 82, TW], [-42, 19, 50, TW], [-24, 26, 31, TW], [10, 30, 29, TW], [37, 33, 6, TW], [26, 35, -27, TW], [-8, 34, -33, TW], [-35, 31, -6, TW], [-28, 27, 52, TW], [0, 24, 112, MB], [34, 23, 158, MB], [66, 22, 148, MB], [64, 17, 112, TW], [44, 12, 92, TW]], REST = [18.33, 72.35];
 export class Input {
   constructor(el) {
     this.k = new Set(); this.hit = new Set(); this.steer = { x: 0, y: 0 }; this.orbit = { x: 0, y: 0 }; this.zoom = 0; this.stick = null; this.any = 0; const typing = (e) => /INPUT|SELECT|TEXTAREA/.test(e.target.tagName);

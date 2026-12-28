@@ -352,8 +352,8 @@ export class Stork {
   }
   #buildFeathers(mat, depth) {
     const w = this.wing = wingLayout(), R = rng(21), nl = w.long.length, ns = w.small.length;
-    this.tail = []; for (let i = 0; i < 12; i++) { const f = (i - 5.5) / 5.5; this.tail.push({ f, z: .175, h: 0, L: .182 - .040 * f * f, w: .0250, bo: -.12, curl: .2, tilt: .1, shape: .85, asym: .22 * abs(f), seed: R(), occ: .35 }); }
-    for (let k = 0; k < 2; k++) for (let i = 0; i < 9; i++) { const f = (i - 4) / 4.3; this.tail.push({ f, z: .150 - .012 * k, h: k ? -.018 : .026, L: .125 - .012 * f * f, w: .0205, bo: k ? 0 : -.12, curl: .4, tilt: .07, shape: .3, asym: 0, up: k ? -1 : 1, seed: R(), occ: .5 }); }
+    this.tail = []; for (let i = 0; i < 12; i++) { const f = (i - 5.5) / 5.5; this.tail.push({ f, z: .175, h: 0, L: .186 - .066 * f * f, w: .0250, bo: -.12, curl: .2, tilt: .1, shape: .85, asym: .22 * abs(f), seed: R(), occ: .35 }); }
+    for (let k = 0; k < 2; k++) for (let i = 0; i < 9; i++) { const f = (i - 4) / 4.3; this.tail.push({ f, z: .150 - .012 * k, h: k ? -.018 : .026, L: .127 - .030 * f * f, w: .0205, bo: k ? 0 : -.12, curl: .4, tilt: .07, shape: .3, asym: 0, up: k ? -1 : 1, seed: R(), occ: .5 }); }
     // shaggy fore-neck: long pointed plumes low on the breast, shorter towards the head
     this.neckF = []; const NF = 620; for (let i = 0; i < NF; i++) {
       const r = 1 + floor((i / NF) ** 1.12 * (N_NECK + 2.5)), t = min(1, r / N_NECK), a = (i * .61803 % 1) * TAU + (R() - .5) * .25, front = .5 - .5 * cos(a), low = smooth(.62, .05, t), nape = (1 - front) * smooth(.45, 0, t);
