@@ -5,6 +5,7 @@
 | `data/` | The map, height, tree and satellite files behind `public/data`, and `rebuild.sh`. Exact sources and licences: [SOURCES.md](data/SOURCES.md) |
 | `photos/` | Reference photographs. Author, licence and link of each: [PHOTOS.md](photos/PHOTOS.md) |
 | `tools/` | Scripts used on the way: photo search, maps, pictures, tests. List: [README.md](tools/README.md) |
+| `marrakech/` | What the texts and the model of Marrakech rest on: [SOURCES.md](marrakech/SOURCES.md). Photographs looked at there: [PHOTOS.md](marrakech/PHOTOS.md) |
 | `council/` | The reviewers' rules, the builders' rules, and the review notes |
 
 The scripts that make the site's data are in the main `tools/` folder.

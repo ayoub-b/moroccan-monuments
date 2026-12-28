@@ -9,7 +9,8 @@
     "preview": "vite preview --port 4173",
     "bake": "sources/data/rebuild.sh bake",
     "shot": "node tools/shot.mjs",
-    "check": "node tools/walk.mjs"
+    "check": "node tools/walk.mjs",
+    "check:marrakech": "node tools/marrakech/walk.mjs"
   },
   "dependencies": {
     "@fontsource-variable/readex-pro": "^6.0.1",

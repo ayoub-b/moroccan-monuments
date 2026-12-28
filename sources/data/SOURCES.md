@@ -13,6 +13,18 @@ The files are cut out of the sources and turned to the site's own axes, not othe
 
 **Overture keeps only its last two releases online.** When 2026-12-16.0 is gone, `fetch` stops at that step; `restore` always works.
 
+## Marrakech
+
+`marrakech/` holds the same for the Koutoubia (24 MB), read by `tools/marrakech/bake_site.py`. Origin: the middle of the minaret, 31.62412 N, 7.99359 W, turned by 21.4 degrees to the walls of the mosque.
+
+| File in `marrakech/` | What it is | Exact source | Licence |
+|---|---|---|---|
+| building, water, land_use, segment, infra, land `.json` | Buildings, roads, walks, trees, walls, lamps, benches | Overture Maps, release **2026-12-16.0** (© OpenStreetMap contributors, Overture Maps Foundation) | ODbL 1.0 |
+| `s2.npz` | Colours of the ground, 20 km square | Sentinel-2, 16 March 2024, tiles 29RNQ, 29SNR, 29RPQ, 29SPR (addresses in `tools/marrakech/fetch_rasters.py`) | Contains modified Copernicus Sentinel data 2024 |
+| `dem.npz` | Heights of the ground, 20 km square | Copernicus DEM GLO-30, tiles N31 W008 and W009 | as above |
+| `atlas.npz` | Heights along 1,740 lines of sight towards the High Atlas | Copernicus DEM GLO-30, six tiles, listed in the file under `source` | as above |
+| `canopy.npz` | Heights of the trees | Meta and World Resources Institute, global canopy height v1, tile 033130100 | CC BY 4.0 |
+
 ## Not in the repository
 
 | What | Why | How to get it |

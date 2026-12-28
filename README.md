@@ -1,13 +1,15 @@
-# Moroccan monuments: Hassan Tower, Rabat
+# Moroccan monuments: Hassan Tower in Rabat, Koutoubia in Marrakech
 
 A browser model of the Hassan Tower esplanade as it stands today. You fly over it as a white stork, the bird of Rabat's old walls, or walk among the pillars as a calico street cat. The models are made in code. The [sound system](docs/audio/AUDIO_ARCHITECTURE.md) combines procedural Web Audio and original generated sound effects.
+
+The second page, `marrakech.html`, is the Koutoubia in Marrakech with the ruins of the first mosque, its gardens, the calèches, the ramparts, Jemaa el-Fna and the High Atlas on the horizon. The same stork and cat live there. As the cat you can ride round the quarter in a calèche. The start page of each city links to the other.
 
 Non-commercial. Not affiliated with any institution.
 
 ## Run it
 
     npm install
-    npm run dev        # http://localhost:5173
+    npm run dev        # http://localhost:5173 and http://localhost:5173/marrakech.html
     npm run build      # static site in dist/
 
 ## Controls
@@ -15,7 +17,7 @@ Non-commercial. Not affiliated with any institution.
 | | Stork | Cat |
 |---|---|---|
 | W A S D or arrows | steer | walk |
-| Space | hold to flap and climb, press to take off | jump, or climb a pillar when facing it |
+| Space | hold to flap and climb, press to take off | jump, climb a pillar (a palm in Marrakech) when facing it, get into a calèche |
 | Shift | slow down | run |
 | E | land where the ring is | |
 | C | clatter the bill | meow |
@@ -35,18 +37,21 @@ Drag to look round, scroll to move the camera closer. On a phone, the left half 
 - `sources/` keeps the original map and satellite files, the reference photographs with their licences, and the commands that rebuild `public/data/`. Start at [sources/README.md](sources/README.md).
 - `src/core/` is the engine: sky, light, haze, materials, collision and the final image.
 - `src/site/` builds the tower, pillars, court, walls, mausoleum, mosque, river, quay and traffic, bridges, kasbah, city walls, city, plants, birds and people.
+- `src/marrakech/` builds the Koutoubia, its gardens, the old town, the great square, calèches, traffic and people. `src/core/here.js` holds what differs between the two cities.
 - `src/stork.js` and `src/cat.js` are the animals; `src/player.js` flies, walks and films them.
 
 Rounds online: `PUSH=1 tools/pages.sh 3` builds the current commit and puts it at `/round-3/` on the `gh-pages` branch. Earlier rounds stay, and the front page opens the latest.
 
-Checks: `npm run check` drives both animals without drawing and tests flight, landings and collisions. `node tools/shot.mjs` takes repeatable screenshots, `node tools/stats.mjs` counts triangles per pass.
+Checks: `npm run check` drives both animals through Rabat without drawing and tests flight, landings and collisions. `npm run check:marrakech` does the same in Marrakech, and also rides the calèche, runs twelve minutes of traffic and listens to what the sound work is asked for. For screenshots of Marrakech put `PAGE=marrakech.html` in front. `node tools/shot.mjs` takes repeatable screenshots, `node tools/stats.mjs` counts triangles per pass.
 
-To rebuild the data: `tools/fetch_*.py`, then `tools/bake_*.py`, then `tools/pack.py`.
+To rebuild the data: `tools/fetch_*.py`, then `tools/bake_*.py`, then `tools/pack.py`. For Marrakech: the scripts in `tools/marrakech/`.
 
 ## What is measured and what is estimated
 
 Measured: positions of the 261 pillars, the walls and buildings (OpenStreetMap, checked against Caillé's plan of 1949), terrain, river and tree heights.
 Estimated: pillar heights where none is recorded, most city building heights, the depth of the carving, stone colours, the exact planting, street lamps, the levels of the quay and its road, the heights of the city walls, gates and most minarets, every car and boat, and every visitor and guard.
 The carved faces were drawn from photographs, not surveyed. The bands of calligraphy on the modern buildings are left blank on purpose. The inside of the mausoleum is drawn from photographs: its proportions are read from them, its scale is assumed, and so is which way each door faces. The cat stays on the visitors' gallery; it cannot go down to the tombs, and it does not run, jump or miaow there.
+
+For Marrakech, the same list is in [sources/marrakech/SOURCES.md](sources/marrakech/SOURCES.md). What the sound work still has to deliver there: [docs/audio/MARRAKECH.md](docs/audio/MARRAKECH.md).
 
 See [CREDITS.md](CREDITS.md) for sources and licences.

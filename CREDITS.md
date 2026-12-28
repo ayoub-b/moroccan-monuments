@@ -18,6 +18,8 @@
 | Typefaces | El Messiri, Readex Pro | SIL Open Font License 1.1 |
 | 3D library | three.js | MIT |
 
+Marrakech rests on the same kinds of sources, with other files and photographs: [sources/marrakech/SOURCES.md](sources/marrakech/SOURCES.md), [PHOTOS.md](sources/marrakech/PHOTOS.md) and [the data](sources/data/SOURCES.md#marrakech). Its ground colours contain modified Copernicus Sentinel-2 data of 16 March 2024.
+
 ## Facts in the texts
 
 | Statement | Where it comes from |
