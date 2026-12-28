@@ -9,7 +9,8 @@ const SEA = HERE.id === 'rabat' ? -32 : -1e9;   // level of the river; none in M
 // The second line is Marrakech: kinds without a recording stay silent until the bank has one.
 const beds = { fountain: 'jet', water: 'river', sea: 'surf', voices: 'voices',
   crowd: 'square', grill: 'grill', gnaoua: 'gnaoua', snakes: 'ghaita', tales: 'tale', drums: 'drums' };
-const crowds = ['voices','crowd','gnaoua','snakes','tales','drums','sellers','juice'];   // gone when the visitors are hidden
+const circles = ['gnaoua','snakes','tales','drums'];
+const crowds = ['voices','crowd',...circles,'sellers','juice'];   // gone when the visitors are hidden
 const asPoint = (p) => Array.isArray(p) ? point(p) : p;
 const jitter = () => between(-.09,.09);
 
@@ -140,9 +141,10 @@ export class Director {
     } else this.skimming=false;
     if (!this.skimming) this.skimHit=false;
     s.environment = env;
-    const room = zone(P,ear,s.places?.bridge);
+    const room = zone(P,ear,s.places?.bridge,s.walls);
     const indoors = room === 'hall';
-    const guests = w?.guests !== false;
+    const guests = w?.guests !== false && !s.places?.quietAt?.(ear);
+    const crowd = s.places?.crowdLevel ?? env.traffic;
     if (!guests) for (const v of m.active) if (v.group === 'people') m.stop(v);
     if (P.mode === 'cat' && P.c.still > 6 && P.c.ground && !P.c.pose?.drink && !P.hush?.(P.c.p)) {
       m.bed('purr','purr',.19 + .025*Math.sin(this.time*.73),.02,3400,'animals');
@@ -163,6 +165,12 @@ export class Director {
         offer(this.terrace);
       }
       this.gardenPass(P,best.get('birds'),night);
+      // Only a circle that is actually sounding can draw the ear away from its neighbours.
+      let inside = 0;
+      if (guests) for (const k of circles) {
+        const source = best.get(k);
+        if (source && source.d < 16 && m.sounding(k)) inside = Math.max(inside,clamp((16-source.d)/10));
+      }
       this.previous.clear();
       for (const [k,{p,d,pan,gain:g,cutoff,route}] of best) {
         if (crowds.includes(k) && !guests) continue;
@@ -171,7 +179,30 @@ export class Director {
         if (s.basins.includes(p)) this.basinGain = Math.max(this.basinGain,g);
         const group = crowds.includes(k) ? 'people' : ['storks','birds'].includes(k) ? 'animals' : 'world';
         const activity = p.tables?.length ? terraceActivity(this,p) : null;
-        if (beds[k]) m.bed(k,beds[k],g * (k === 'voices' ? .94*env.traffic*(activity?.gain ?? 1) : .98),pan,cutoff,group,1,p,route);
+        if (beds[k]) {
+          let level = .98, tone = cutoff;
+          if (k === 'voices') level = .94*crowd*(activity?.gain ?? 1);
+          if (k === 'crowd') level *= crowd;
+          // The ring of listeners screens the edge of the drums and reeds.
+          // Keep the crossing between circles gradual, with the closest one clear.
+          const circle = circles.includes(k);
+          if (circle) {
+            const outside = clamp((d-9)/20)*inside;
+            level *= 1 - .42*outside;
+            tone = Math.min(tone, 15500/(1+3.5*outside));
+            if (k === 'drums') level *= 1 - (1-crowd)*clamp((d-120)/50);
+          }
+          const voice = m.bed(k,beds[k],g*level,pan,tone,group,1,p,route);
+          if (circle && d < 16) {
+            m.library.load('applause');
+            // A short response at a successful handover only. No extra break in the music.
+            if (voice?.join != null && this.time >= this.quietUntil && this.time >= (this.nextClaps ?? 0) && Math.random() < .5) {
+              const wait = Math.max(0,voice.join-s.x.currentTime-.15);
+              m.play('applause',.38*g,pan,{group,at:p,route,cutoff,wait,priority:1});
+              this.nextClaps = this.time + between(40,80);
+            }
+          }
+        }
         const event = (id,kind,min,max,amount) => {
           if (amount*g < .004) return;
           m.library.load(kind);
@@ -201,12 +232,12 @@ export class Director {
           case 'birds': event(k,'coo',6,18,env.birds); break;
           case 'sea': event(k,'gull',16,40,.72*(1-night)); break;
           case 'buntings': event(k,'bunting',5,19,env.birds); break;
-          case 'sellers': event(k,'cups',3,9,.8*env.traffic); break;
+          case 'sellers': event(k,'cups',3,9,.8*crowd); break;
           case 'juice': event(k,'press',6,17,.6); break;
           case 'grill': event(k,'sizzle',4,14,.7); break;
           case 'voices':
             if (activity && !activity.active) break;
-            event(k,'whisper',10,24,.52*env.traffic);
+            event(k,'whisper',10,24,.52*crowd);
             if (!p.cafe && !p.name?.startsWith('cafe terrace') && (!cafe || p.x !== cafe[0])) break;
             event('glass','glass',5,20,.78);
             event('tea','tea',23,68,.65);
@@ -252,7 +283,7 @@ export class Director {
       if (who && !blocked(P.solid,e,who,closest)) {
         m.library.load('whisper');
         if (this.due('crowd',12,33,this.scoped))
-          m.play('whisper',.11*attenuation(closest,5),s.from(who).pan,{group:'people',cutoff:4900,priority:1,at:who});
+          m.play('whisper',.11*(s.places?.crowdLevel ?? 1)*attenuation(closest,5),s.from(who).pan,{group:'people',cutoff:4900,priority:1,at:who});
       }
     }
   }

@@ -1,12 +1,12 @@
 # Marrakech · Commande sonore
 
-La Koutoubia, ses jardins et Jemaa el-Fna (`marrakech.html`) utilisent le moteur de Rabat, avec ses règles de distance, de murs, de priorité et de silence. Les positions, les gestes et les moments sont déjà déclarés. Il manque les prises. **Une famille sans fichier reste muette et ne provoque aucune erreur**, donc chaque famille peut arriver seule.
+La Koutoubia, ses jardins et Jemaa el-Fna (`marrakech.html`) utilisent le moteur de Rabat, avec ses règles de distance, de murs, de priorité et de silence. La banque contient 58 coupes de Marrakech dans 17 familles, dont les trois gestes supplémentaires. Les sources sont des créations Sound montées pour cette scène. Les MP3 sont livrés dans `public/audio`. Les WAV source restent hors du dépôt.
 
-Les 31 familles de Rabat restent disponibles. Le chat, la cigogne, les pigeons, l’eau des bassins, les pas, les voix et la circulation en viennent. Rien à refaire pour elles.
+**À compléter** — `gnaoua` est en attente. Sound a bloqué cette prise. Le moteur demande le cercle à 104 BPM, mais il reste silencieux et ne masque pas ses voisins. Une demande signalée par le test de promenade ne prouve pas qu’un fichier a été décodé.
 
-La suite, en une page : [MARRAKECH_NEXT.md](MARRAKECH_NEXT.md) (quoi changer, et où).
+Les 31 familles de Rabat restent disponibles. Les deux dernières variations de bruant assemblent les deux cris courts en ordre inverse. Le conteur joue par souffles, sifflements et imitations, avec les rires du public.
 
-## À produire
+## Prises et déclenchements
 
 Mono, sauf `square`. Niveaux et filtres sont réglés par `prepare.py`. Prises sèches : la distance, les murs et l’espace sont ajoutés par le moteur.
 
@@ -16,19 +16,24 @@ Mono, sauf `square`. Niveaux et filtres sont réglés par `prepare.py`. Prises s
 | `wheels` | 2 | 8 à 12 s | Roues de calèche : bandage de caoutchouc, moyeu, bois de la caisse qui travaille. Texture continue, sans sabots | Fond continu, hauteur et niveau selon la vitesse (2,9 m/s au plus) |
 | `jingle` | 5 | 0,3 à 0,8 s | Grelots et boucles du harnais, un petit balancement | Toutes les 0,55 à 1,5 s en marche |
 | `snort` | 3 | 0,6 à 1,4 s | Cheval au repos qui souffle, tranquille | À l’arrêt, à moins de 20 m, toutes les 14 à 48 s |
-| `moped` | 2 | 6 à 10 s | Cyclomoteur deux-temps à régime stable, sans démarrage ni freinage | Le plus proche à moins de 46 m. Le moteur règle le régime et l’effet Doppler |
+| `moped` | 2 | 6 à 10 s | Cyclomoteur deux-temps à régime stable, sans démarrage ni freinage | Les trois plus proches à moins de 46 m, un seul en qualité basse. Le moteur règle le régime et l’effet Doppler |
 | `square` | 2, **stéréo** | 12 à 20 s | Rumeur d’une grande place le soir : foule large, aucune phrase reconnaissable, aucune musique | Fond de Jemaa el-Fna |
 | `grill` | 2 | 8 à 12 s | Braises, graisse qui crépite, soufflet au loin | Quatre étals de la place |
 | `sizzle` | 4 | 0,8 à 1,8 s | Viande posée sur le gril | Toutes les 4 à 14 s près des étals |
 | `press` | 3 | 1 à 2,2 s | Presse à levier, une orange écrasée, le jus dans le verre | Toutes les 6 à 17 s devant les charrettes |
 | `cups` | 5 | 0,6 à 1,4 s | Les gobelets et la clochette de laiton du guerrab, le porteur d’eau | Toutes les 3 à 9 s, quatre porteurs d’eau |
 | `bunting` | 5 | 0,8 à 1,8 s | Bruant du Sahara (*Emberiza sahari*, « tibibt »), chant court et grêle des toits | Toutes les 5 à 19 s de jour |
-| `gnaoua` | 3 | 16 à 30 s | Guembri grave, qraqeb métalliques, réponse d’un chœur d’hommes sans paroles distinctes | Le cercle des Gnaoua |
+| `gnaoua` | 0 sur 3 | 16 à 30 s | Guembri grave, qraqeb métalliques, réponse d’un chœur d’hommes sans paroles distinctes | Le cercle des Gnaoua |
 | `ghaita` | 3 | 14 à 24 s | Ghaïta et bendir des charmeurs de serpents, phrase nasillarde et ronde | Le cercle des serpents |
 | `tale` | 3 | 14 à 24 s | Conteur : le ton, le suspense, un silence, le rire du public. **Pas de mots intelligibles** tant qu’un locuteur n’a pas relu le texte | Le cercle du conteur |
 | `drums` | 3 | 12 à 20 s | Bendirs et tarijas, un cercle de rythme, claquements de mains | Le cercle des percussions |
+| `horn` | 3 | 0,68 à 1,33 s | Avertisseur de deux-roues | À moins de 18 m en approche, toutes les 35 à 75 s |
+| `click` | 4 | 0,46 à 0,76 s | Appel de langue du cocher | Départ après plus d’une seconde d’arrêt, à moins de 14 m |
+| `applause` | 1 | 3,76 s | Quelques mains répondent au cercle | À une jonction sur deux en moyenne, à moins de 16 m, avec 40 à 80 s de repos |
 
 ### Musiques et conte
+
+Les tambours jouent trois fois huit mesures à 112 BPM. La ghaïta alterne deux prises de huit mesures et une de dix à 132 BPM, avec une atténuation de 3 dB à 2,5 kHz. La première entrée suit l’horloge des gestes. Les suivantes sont programmées sur l’horloge audio. Depuis la lanterne, seuls les graves de la place et des tambours portent. Au sol, une zone de silence protège la mosquée et le tombeau.
 
 `gnaoua`, `ghaita`, `tale` et `drums` sont joués **en entier**, une prise après l’autre sans fondu ni variation de hauteur. Les autres fonds sont des tranches de 4,5 à 8,5 s prises au hasard dans la prise.
 
@@ -67,8 +72,8 @@ La liste complète vit dans `src/marrakech/sounds.js`, `jemaa.js`, `gardens.js` 
 
 ## Livrer
 
-1. Poser les WAV à côté des prises de Rabat et ajouter les lignes `cut('hoof','sabots',(…),…)` à `tools/audio/prepare.py`. Les familles continues et les musiques y sont déjà prévues.
-2. Lancer `python3 tools/audio/prepare.py /chemin/des/wav`. Le script réécrit `public/audio`, `cuts.json` et `src/audio/bank.js` : il lui faut donc aussi les prises de Rabat.
+1. Placer les WAV nommés dans `tools/audio/prepare.py` dans le même dossier. Les deux phrases `bunting-pairs` sont assemblées à partir de `buntingB.wav`.
+2. Lancer `python3 tools/audio/prepare.py /chemin/des/wav marrakech` pour conserver les coupes de Rabat. Le dernier argument accepte aussi `rabat`. L’omettre pour reconstruire les deux villes ensemble.
 3. `node --test tools/audio/check.test.mjs`, puis `node tools/marrakech/walk.mjs sound`. Le second se promène dans la ville, monte dans la calèche et affiche les familles demandées à chaque lieu.
 4. Écouter avec `marrakech.html?audioDebug` : la liste des voix actives s’affiche à l’écran.
 

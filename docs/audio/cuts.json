@@ -630,5 +630,387 @@
       "in": 3.64,
       "out": 4.71
     }
+  ],
+  "hoof": [
+    {
+      "file": "hoof-1",
+      "take": "hoof",
+      "in": 0.69,
+      "out": 0.88
+    },
+    {
+      "file": "hoof-2",
+      "take": "hoof",
+      "in": 1.69,
+      "out": 1.92
+    },
+    {
+      "file": "hoof-3",
+      "take": "hoof",
+      "in": 3.59,
+      "out": 3.8
+    },
+    {
+      "file": "hoof-4",
+      "take": "hoof",
+      "in": 5.63,
+      "out": 5.87
+    },
+    {
+      "file": "hoof-5",
+      "take": "hoof",
+      "in": 2.61,
+      "out": 2.8
+    },
+    {
+      "file": "hoof-6",
+      "take": "hoof",
+      "in": 4.61,
+      "out": 4.81
+    },
+    {
+      "file": "hoof-7",
+      "take": "hoof",
+      "in": 6.7,
+      "out": 6.91
+    },
+    {
+      "file": "hoof-8",
+      "take": "hoof",
+      "in": 8.88,
+      "out": 9.08
+    }
+  ],
+  "wheels": [
+    {
+      "file": "wheels-1",
+      "take": "wheels",
+      "in": 0.38,
+      "out": 10.43
+    },
+    {
+      "file": "wheels-2",
+      "take": "wheels",
+      "in": 10.45,
+      "out": 20.44
+    }
+  ],
+  "jingle": [
+    {
+      "file": "jingle-1",
+      "take": "jingle",
+      "in": 0.1,
+      "out": 0.64
+    },
+    {
+      "file": "jingle-2",
+      "take": "jingle",
+      "in": 0.73,
+      "out": 1.5
+    },
+    {
+      "file": "jingle-3",
+      "take": "jingle",
+      "in": 3,
+      "out": 3.72
+    },
+    {
+      "file": "jingle-4",
+      "take": "jingle",
+      "in": 3.9,
+      "out": 4.56
+    },
+    {
+      "file": "jingle-5",
+      "take": "jingle",
+      "in": 6.66,
+      "out": 7.44
+    }
+  ],
+  "square": [
+    {
+      "file": "square-1",
+      "take": "square",
+      "in": 0.1,
+      "out": 15.2
+    },
+    {
+      "file": "square-2",
+      "take": "square",
+      "in": 15.25,
+      "out": 29.3
+    }
+  ],
+  "drums": [
+    {
+      "file": "drums-1",
+      "take": "drums",
+      "in": 2.113,
+      "out": 19.255857142857142
+    },
+    {
+      "file": "drums-2",
+      "take": "drums",
+      "in": 19.255857142857142,
+      "out": 36.398714285714284
+    },
+    {
+      "file": "drums-3",
+      "take": "drums",
+      "in": 36.398714285714284,
+      "out": 53.54157142857143
+    }
+  ],
+  "ghaita": [
+    {
+      "file": "ghaita-1",
+      "take": "ghaita",
+      "in": 3.588,
+      "out": 18.133454545454544
+    },
+    {
+      "file": "ghaita-2",
+      "take": "ghaita",
+      "in": 18.133454545454544,
+      "out": 32.67890909090909
+    },
+    {
+      "file": "ghaita-3",
+      "take": "ghaita",
+      "in": 32.67890909090909,
+      "out": 50.860727272727274
+    }
+  ],
+  "grill": [
+    {
+      "file": "grill-1",
+      "take": "grill",
+      "in": 0.35,
+      "out": 9.22
+    },
+    {
+      "file": "grill-2",
+      "take": "grill",
+      "in": 9.82,
+      "out": 19.5
+    }
+  ],
+  "sizzle": [
+    {
+      "file": "sizzle-1",
+      "take": "sizzle",
+      "in": 0,
+      "out": 1.78
+    },
+    {
+      "file": "sizzle-2",
+      "take": "sizzle",
+      "in": 5.62,
+      "out": 7.35
+    },
+    {
+      "file": "sizzle-3",
+      "take": "sizzleB",
+      "in": 0.28,
+      "out": 1.34
+    },
+    {
+      "file": "sizzle-4",
+      "take": "sizzleB",
+      "in": 1.02,
+      "out": 2.42
+    }
+  ],
+  "press": [
+    {
+      "file": "press-1",
+      "take": "press",
+      "in": 8.24,
+      "out": 10.42
+    },
+    {
+      "file": "press-2",
+      "take": "pressB",
+      "in": 2.43,
+      "out": 4.55
+    },
+    {
+      "file": "press-3",
+      "take": "pressB",
+      "in": 7.12,
+      "out": 8.92
+    }
+  ],
+  "cups": [
+    {
+      "file": "cups-1",
+      "take": "cups",
+      "in": 0,
+      "out": 1.08
+    },
+    {
+      "file": "cups-2",
+      "take": "cups",
+      "in": 4,
+      "out": 5.34
+    },
+    {
+      "file": "cups-3",
+      "take": "cups",
+      "in": 7.15,
+      "out": 8.42
+    },
+    {
+      "file": "cups-4",
+      "take": "cupsB",
+      "in": 1.59,
+      "out": 2.32
+    },
+    {
+      "file": "cups-5",
+      "take": "cupsB",
+      "in": 4.88,
+      "out": 5.72
+    }
+  ],
+  "moped": [
+    {
+      "file": "moped-1",
+      "take": "moped",
+      "in": 0.1,
+      "out": 8.87
+    },
+    {
+      "file": "moped-2",
+      "take": "moped",
+      "in": 12.48,
+      "out": 18.96
+    }
+  ],
+  "snort": [
+    {
+      "file": "snort-1",
+      "take": "snort",
+      "in": 0.26,
+      "out": 1.34
+    },
+    {
+      "file": "snort-2",
+      "take": "snort",
+      "in": 1.54,
+      "out": 2.72
+    },
+    {
+      "file": "snort-3",
+      "take": "snort",
+      "in": 4.4,
+      "out": 5.79
+    }
+  ],
+  "bunting": [
+    {
+      "file": "bunting-1",
+      "take": "bunting",
+      "in": 4.92,
+      "out": 6.67
+    },
+    {
+      "file": "bunting-2",
+      "take": "buntingB",
+      "in": 0,
+      "out": 0.81
+    },
+    {
+      "file": "bunting-3",
+      "take": "buntingB",
+      "in": 4,
+      "out": 4.86
+    },
+    {
+      "file": "bunting-4",
+      "take": "bunting-pairs",
+      "in": 0,
+      "out": 1.25
+    },
+    {
+      "file": "bunting-5",
+      "take": "bunting-pairs",
+      "in": 1.42,
+      "out": 2.67
+    }
+  ],
+  "tale": [
+    {
+      "file": "tale-1",
+      "take": "taleB",
+      "in": 0,
+      "out": 16.3
+    },
+    {
+      "file": "tale-2",
+      "take": "taleB",
+      "in": 16.4,
+      "out": 31.9
+    },
+    {
+      "file": "tale-3",
+      "take": "taleB",
+      "in": 32,
+      "out": 48.95
+    }
+  ],
+  "horn": [
+    {
+      "file": "horn-1",
+      "take": "horn",
+      "in": 0.38,
+      "out": 1.06
+    },
+    {
+      "file": "horn-2",
+      "take": "horn",
+      "in": 3.6,
+      "out": 4.93
+    },
+    {
+      "file": "horn-3",
+      "take": "horn",
+      "in": 5.97,
+      "out": 6.79
+    }
+  ],
+  "click": [
+    {
+      "file": "click-1",
+      "take": "click",
+      "in": 0.03,
+      "out": 0.54
+    },
+    {
+      "file": "click-2",
+      "take": "click",
+      "in": 1.76,
+      "out": 2.28
+    },
+    {
+      "file": "click-3",
+      "take": "click",
+      "in": 3.31,
+      "out": 3.99
+    },
+    {
+      "file": "click-4",
+      "take": "click",
+      "in": 4.83,
+      "out": 5.59
+    }
+  ],
+  "applause": [
+    {
+      "file": "applause-1",
+      "take": "applause",
+      "in": 7.1,
+      "out": 10.86
+    }
   ]
 }

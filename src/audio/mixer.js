@@ -7,6 +7,12 @@ import { between, clamp } from './space.js';
 
 const groups = ['world', 'animals', 'people', 'interface'];
 const tunes = new Set(['gnaoua','ghaita','tale','drums']);   // the circles of Jemaa el-Fna
+const tempo = { gnaoua:104, ghaita:132, drums:112 };
+function nextBeat(kind, clock, t) {
+  if (!tempo[kind] || !Number.isFinite(clock)) return t;
+  const beat = 60 / tempo[kind];
+  return t + beat - clock % beat;
+}
 export function defaults() {
   let prefs;
   try { prefs = JSON.parse(localStorage.getItem(HERE.levels)); } catch { /* private browsing */ }
@@ -27,10 +33,24 @@ export class Mixer {
     this.buses = {};
     this.ambience = this.x.createGain();
     this.ambience.connect(sound.m);
+    // Marrakech sends each voice to the room separately, with the same user
+    // controls as its direct signal. Rabat keeps its post-master room.
+    if (HERE.id === 'marrakech') {
+      this.wet = this.x.createGain();
+      this.wetAmbience = this.x.createGain();
+      this.wetAmbience.connect(this.wet);
+      this.sends = {};
+    }
     for (const k of groups) {
       const bus = this.buses[k] = this.x.createGain();
       bus.gain.value = sound.levels[k];
-      bus.connect(k==='world' || k==='people' ? this.ambience : sound.m);
+      const ambient = k==='world' || k==='people';
+      bus.connect(ambient ? this.ambience : sound.m);
+      if (this.wet && k!=='interface') {
+        const send = this.sends[k] = this.x.createGain();
+        send.gain.value = sound.levels[k];
+        send.connect(ambient ? this.wetAmbience : this.wet);
+      }
     }
     this.stats = { played: 0, dropped: 0, high: 0 };
     if (world?.q?.has('audioDebug')) {
@@ -41,13 +61,16 @@ export class Mixer {
   }
   level(group, value) {
     this.buses[group].gain.setTargetAtTime(value, this.x.currentTime, .05);
+    this.sends?.[group]?.gain.setTargetAtTime(value, this.x.currentTime, .05);
   }
   focus(duration) {
     // Leave room for a nearby call without moving any of the four user faders.
-    const g = this.ambience.gain, t = this.x.currentTime;
-    g.cancelScheduledValues(t);
-    g.setTargetAtTime(.72,t,.032);
-    g.setTargetAtTime(1,t+Math.min(1.6,duration),.32);
+    const t = this.x.currentTime;
+    for (const g of [this.ambience.gain, this.wetAmbience?.gain]) if (g) {
+      g.cancelScheduledValues(t);
+      g.setTargetAtTime(.72,t,.032);
+      g.setTargetAtTime(1,t+Math.min(1.6,duration),.32);
+    }
   }
   stop(v) {
     if (v.stopped) return;
@@ -68,6 +91,12 @@ export class Mixer {
       const dt=v.route?.delay || 0;
       if(first) v.delay.delayTime.value=dt;
       else v.delay.delayTime.setTargetAtTime(dt,t,.13);
+    }
+    if(v.send) {
+      const d=v.at ? this.sound.from(v.at).d : 0;
+      const amount=.06 + 1.18*clamp((d-3)/57);
+      if(first) v.send.gain.value=amount;
+      else v.send.gain.setTargetAtTime(amount,t,.11);
     }
     if(v.field) {
       v.field.update(v.at,cutoff,first,v.route);
@@ -111,13 +140,16 @@ export class Mixer {
     const { group = 'animals', priority = 2, cutoff = 18000, slot, rate = between(.94,1.05) } = opts;
     let lowest;
     if (this.active.size >= this.limit) {
-      for (const v of this.active) if (!v.stopped && v.priority < priority && (!lowest || v.priority < lowest.priority)) lowest = v;
+      for (const v of this.active) {
+        if (v.stopped || (v.slot && v.at?.riding)) continue;
+        if (v.priority < priority && (!lowest || v.priority < lowest.priority)) lowest = v;
+      }
       if (!lowest || this.active.size >= this.limit + 3) { this.stats.dropped++; return; }
     }
     const take = this.library.take(kind);
     if (!take) return;
     if (lowest) this.stop(lowest);
-    const x = this.x, t = x.currentTime + (opts.wait ?? 0);
+    const x = this.x, t = opts.start ?? x.currentTime + (opts.wait ?? 0);
     const source = x.createBufferSource(), tone = x.createBiquadFilter(), side = x.createStereoPanner();
     const level = x.createGain(), edge = x.createGain();
     source.buffer = take.buffer;
@@ -134,7 +166,7 @@ export class Mixer {
     edge.gain.linearRampToValueAtTime(1,t+fade);
     edge.gain.setValueAtTime(1,t+duration-fade);
     edge.gain.linearRampToValueAtTime(0,t+duration);
-    const wide = slot && take.buffer.numberOfChannels===2 && ['river','surf','roll','voices'].includes(kind);
+    const wide = slot && take.buffer.numberOfChannels===2 && ['river','surf','roll','voices','square'].includes(kind);
     const delay = opts.route || (slot && opts.at) ? x.createDelay(.1) : null;
     const output=delay || level;
     if (delay) level.connect(delay);
@@ -145,7 +177,12 @@ export class Mixer {
     }
     const v = { source, tone, side, level, slot, group, priority, end: t+duration, fade, file: take.file };
     v.output=output; v.delay=delay; v.route=opts.route;
-    if(wide) v.field=stereoField(this.sound,output,this.buses[group],kind);
+    if (this.sends?.[group]) {
+      v.send=x.createGain();
+      v.send.connect(this.sends[group]);
+      if (!wide) output.connect(v.send);
+    }
+    if(wide) v.field=stereoField(this.sound,output,this.buses[group],kind,v.send);
     if(!slot && group!=='interface' && !opts.route && cutoff>1500 && this.sound.ear && this.sound.paths) {
       const s=this.sound;
       const hits=s.paths.reflect(s.ear,opts.at || s.ear);
@@ -156,6 +193,7 @@ export class Mixer {
     this.position(v,pan,cutoff,true);
     const dispose = () => {
       v.delay?.disconnect();
+      v.send?.disconnect();
       for(const tap of v.taps || []) for(const n of tap.nodes) n.disconnect();
       for(const n of v.hrtf?.nodes || []) n.disconnect();
       v.field?.disconnect();
@@ -173,7 +211,7 @@ export class Mixer {
       tail.start(); tail.stop(x.currentTime+.12);
     };
     source.start(t,offset,length);
-    if (priority >= 3 && this.sound.levels[group] > 0) this.focus(duration);
+    if (!slot && priority >= 3 && this.sound.levels[group] > 0) this.focus(duration);
     this.active.add(v);
     this.stats.played++;
     this.stats.high = Math.max(this.stats.high,this.active.size);
@@ -188,22 +226,29 @@ export class Mixer {
     }
     if (!slot) { slot = { kind, next: 0 }; this.slots.set(key,slot); }
     slot.used = true;
-    const t = this.x.currentTime;
+    const t = this.x.currentTime, whole = tunes.has(kind);
+    const priority = at?.riding ? 3 : whole ? 2 : 1;
+    let playing = false;
     for (const v of this.active) if (v.slot === slot && !v.stopped) {
+      playing = true;
+      v.priority = priority;
       v.level.gain.setTargetAtTime(gain,t,.14);
       v.at=at; v.route=route;
       this.position(v,pan,cutoff);
       v.source.playbackRate.setTargetAtTime(rate * v.pitch,t,.25);
     }
     // Music and stories are played whole, one take after the other on the beat; everything else in slices from anywhere in the take.
-    const whole = tunes.has(kind);
-    if (slot.next > t + (whole ? .3 : 0) && (slot.missed || this.sounding(key))) return;
+    if (slot.retry > t || (playing && slot.next > t + (whole ? .3 : 0))) return;
     const pitch = whole ? 1/rate : between(.97,1.03);
-    const v = this.play(kind,gain,pan,{ slot, group, cutoff, priority: whole ? 2 : 1, rate: rate*pitch, at, route, positional:key!=='purr',
-      ...(whole ? { fade: .004, wait: Math.max(0,slot.next-t) } : { length: between(4.5,8.5), fade: kind === 'roll' ? .4 : .85 }) });
-    if (v) v.pitch=pitch;
-    slot.missed = !v;
-    slot.next = v ? v.end - (whole ? 0 : v.fade) : t + .22;
+    // Keep the join on the audio clock, even after a voice-limit retry.
+    const start = playing ? Math.max(t,slot.next) : nextBeat(kind,this.sound.world?.many?.folk?.time,t);
+    const v = this.play(kind,gain,pan,{ slot, group, cutoff, priority, rate: rate*pitch, at, route, positional:key!=='purr',
+      ...(whole ? { fade: .004, start } : { length: between(4.5,8.5), fade: kind === 'roll' ? .4 : .85 }) });
+    if (!v) { slot.retry = t + (whole && playing ? .08 : .22); return; }
+    v.pitch = pitch;
+    slot.next = v.end - (whole ? 0 : v.fade);
+    if (whole && playing) v.join = start;
+    return v;
   }
   sounding(key) {
     const slot = this.slots.get(key);

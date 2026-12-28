@@ -56,8 +56,27 @@ export function reach(k,d,r) {
   return attenuation(d,r) * edge;
 }
 
-export function zone(player, eye, bridge) {
+// Ramparts use map northings, opposite to the scene's z axis.
+function atRampart(lines, eye) {
+  for (const line of lines || []) for (let i=1;i<line.length;i++) {
+    const [x,y]=line[i-1], dx=line[i][0]-x, dy=line[i][1]-y;
+    const a=eye.x-x, b=-eye.z-y;
+    const t=clamp((a*dx+b*dy)/(dx*dx+dy*dy || 1));
+    if ((a-t*dx)**2 + (b-t*dy)**2 < 13**2) return true;
+  }
+  return false;
+}
+
+export function zone(player, eye, bridge, walls) {
   if (player.hall?.(eye)) return 'hall';
+  if (!rabat) {
+    const {x,y,z}=eye;
+    const height=y-(player.solid?.land?.heightAt(x,z) ?? 0);
+    if (height<8 && atRampart(player.sound?.world?.site?.ramparts,eye)) return 'rampart';
+    if (height<12 && walls?.left>.17 && walls.right>.17) return 'lane';
+    if (height<19 && x>374 && x<580 && z<14 && z>Math.max(-124,(x-488)*.80-124,(398-x)*3-105)) return 'square';
+    return 'open';
+  }
   if (rabat && eye.x > -34 && eye.x < 38.6 && eye.z > 22.2 && eye.z < 47.6 && eye.y < 0) return 'court';
   if (rabat && Math.abs(eye.x + 44.9) < 12 && Math.abs(eye.z - 202) < 12 && eye.y < 11) return 'pavilion';
   if (eye.y < -15 && bridge?.some(([x,y,z]) => y > eye.y + 2 && Math.hypot(x-eye.x,z-eye.z) < 9)) return 'bridge';
@@ -77,11 +96,18 @@ export function transmission(solid, ear, p, d) {
 
 export function offerSource(best, previous, sound, solid, p) {
   const {d,pan} = sound.from(p), k = family(p);
-  const raw = (p.g ?? .2) * reach(k,d,p.r ?? 5);
+  let raw = (p.g ?? .2) * reach(k,d,p.r ?? 5);
+  // Above the rooftops only the broad murmur and the low drum strokes carry
+  // over the walls. Cross over to the ordinary direct sound on approach.
+  const skyline = !rabat && (k==='crowd' || k==='drums')
+    ? clamp((sound.ear.y-p.y-24)/24) * clamp((820-d)/320) : 0;
+  const distant = skyline * (k==='crowd' ? .019 : .013);
+  raw = Math.max(raw,distant);
   const bias = previous.get(k) === p ? 1.10 : 1;
   const target = best.get(k)?.score ?? 0;
   if (raw < .003 || raw*bias <= target) return;
   let {level,cutoff} = transmission(solid,sound.ear,p,d);
+  if (distant > 0) cutoff = Math.min(cutoff, 17000/(1+(d/90)**2));
   // Catch thin piers between samples, keeping the basin spill model intact.
   let route;
   if (!p.rimHeight && sound.paths?.screened(sound.ear,p)) {

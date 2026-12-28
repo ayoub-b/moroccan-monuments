@@ -33,11 +33,13 @@ export class Sound {
     this.recover = recover;
     for(const event of ['pointerup','keydown']) document.addEventListener(event,recover,{passive:true});
     const cp = x.createDynamicsCompressor();
+    if (AT.compressor) for (const [k,v] of Object.entries(AT.compressor)) cp[k].value = v;
     const floor = x.createBiquadFilter();
     floor.type = 'highpass'; floor.frequency.value = 58; floor.Q.value = -3;
     M.connect(cp).connect(floor).connect(x.destination);
     this.on = true;
-    this.room(x, M, cp);
+    if (this.mix.wet) this.room(x, this.mix.wet, M);
+    else this.room(x, M, cp);
     const n = x.createBuffer(2, x.sampleRate * 4, x.sampleRate); for (let c = 0; c < 2; c++) { const d = n.getChannelData(c); let b = 0; for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; b = .985 * b + .15 * w; d[i] = b * .55 + w * .12; } } this.noise = n;
     const layer = (type, f, q, g) => { const s = x.createBufferSource(); s.buffer = n; s.loop = true; s.loopStart = Math.random(); s.loopEnd=3.12+Math.random()*.87; const F = x.createBiquadFilter(); F.type = type; F.frequency.value = f; F.Q.value = q; const G = x.createGain(); G.gain.value = g; const side=x.createStereoPanner(); s.connect(F).connect(G).connect(side).connect(this.mix.buses.world); s.start(); return { F, G, side }; };
     this.wind = layer('bandpass', 380, .5, .0); this.rush = layer('highpass', 2200, .3, 0); this.city = layer('lowpass', 210, .4, .025); this.fount = layer('bandpass', 1900, .6, 0); this.sea = layer('lowpass', 480, .3, 0); this.palm = layer('bandpass', 4300, .5, 0); this.tyre = layer('bandpass', 720, .45, 0); this.rail = layer('bandpass', 310, 1.6, 0); this.next = 2;
@@ -202,14 +204,24 @@ export class Sound {
     s(this.fount.G.gain,g*(1-.58*walls.cover)*(this.mix.sounding('fountain') || this.mix.sounding('water') ? .28 : 1));
     const coast = AT.coast(c,clamp);
     s(this.sea.G.gain,.004+.052*coast+.018*(this.director.bankGain || 0));
-    const room = zone(P,c,this.places?.bridge), indoors = room === 'hall';
-    const [wet,delay] = {open:[.028,.018],hall:[.55,.034],court:[.2,.059],pavilion:[.12,.021],bridge:[.28,.092]}[room];
+    const room = zone(P,c,this.places?.bridge,walls), indoors = room === 'hall';
+    const [wet,delay] = {open:[this.mix.wet ? .085 : .028,.018],
+      square:[.14,.122],rampart:[.24,.052],lane:[.30,.017],
+      hall:[.55,.034],court:[.2,.059],pavilion:[.12,.021],bridge:[.28,.092]}[room];
     const enclosed=room==='open' ? walls.cover : 0;
     if (room !== this.lastRoom || walls !== this.lastWalls) {
       this.lastRoom = room;
       this.lastWalls = walls;
       const faces=this.paths.reflect(c,c);
       this.returns.forEach(({d,gain,side,tone},i) => {
+        // The distant perimeter remains wide even beside a stall or a counter.
+        if (room==='square') {
+          s(side.pan,i ? .88 : -.88);
+          s(tone.frequency,4250);
+          s(d.delayTime,delay*(1+.34*i));
+          s(gain.gain,wet*(i ? .46 : .60));
+          return;
+        }
         const h=faces[i];
         s(side.pan,h ? this.from(h.hit).pan : i ? .67 : -.67);
         s(tone.frequency,h?.cutoff ?? 12000);

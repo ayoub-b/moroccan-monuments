@@ -24,7 +24,7 @@ export function fieldEnds(kind,ear,at,tram) {
   if (kind==='roll' && tram?.length===5) return railEnds(tram,ear);
   const x=at ? at.x-ear.x : 0, z=at ? at.z-ear.z : -1;
   const r=Math.hypot(x,z);
-  const span={voices:3.6,river:14,surf:32,roll:12}[kind];
+  const span={voices:3.6,river:14,surf:32,roll:12,square:24}[kind];
   const dx=r>.25 ? -z/r : 1, dz=r>.25 ? x/r : 0;
   if (kind==='voices' && at?.tables?.length>1) {
     const tables=at.tables;
@@ -35,13 +35,14 @@ export function fieldEnds(kind,ear,at,tram) {
   return [-1,1].map(k=>({x:origin.x+k*span*dx,y:origin.y,z:origin.z+k*span*dz,power:1}));
 }
 
-export function stereoField(sound,source,bus,kind) {
+export function stereoField(sound,source,bus,kind,send) {
   const x=sound.x, split=x.createChannelSplitter(2);
   source.connect(split);
   const arms=[0,1].map(i=>{
     const level=x.createGain(), tone=x.createBiquadFilter(), pan=x.createStereoPanner();
     tone.Q.value=-.5;
     split.connect(tone,i);tone.connect(level).connect(pan).connect(bus);
+    if (send) level.connect(send); // after screening and air absorption, before head rotation
     return {level,tone,pan,side:pan};
   });
   return {

@@ -30,5 +30,22 @@ export const counts = {
   "glass": 3,
   "tea": 1,
   "tile": 3,
-  "paper": 2
+  "paper": 2,
+  "hoof": 8,
+  "wheels": 2,
+  "jingle": 5,
+  "square": 2,
+  "drums": 3,
+  "ghaita": 3,
+  "grill": 2,
+  "sizzle": 4,
+  "press": 3,
+  "cups": 5,
+  "moped": 2,
+  "snort": 3,
+  "bunting": 5,
+  "tale": 3,
+  "horn": 3,
+  "click": 4,
+  "applause": 1
 };
