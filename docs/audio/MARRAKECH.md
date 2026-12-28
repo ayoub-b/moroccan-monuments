@@ -50,7 +50,7 @@ Mètres, origine au pied du minaret, x vers l’est, z vers le sud. `r` : distan
 | `juice` | `press` | 402, −28 ; 452, −9 | 8 | .30 |
 | `sellers` | `cups` | 97, −10 (esplanade) ; 426, −9 ; 428, −10 ; 470, −24 | 9 | .40 |
 | `buntings` | `bunting` | −20, −6 ; 418, −70 ; 56, −50 | 18 à 24 | .18 à .22 |
-| calèches | `hoof`, `wheels`, `jingle`, `snort` | huit voitures. Celle où l’on monte attend en 114, 14 | 11 | |
+| calèches | `hoof`, `wheels`, `jingle`, `snort` | treize voitures, dont trois devant l’esplanade de la Koutoubia. Celle où l’on monte attend en 113,8 ; 5,6 | 11 | |
 | deux-roues | `moped` | sur les avenues | 8 | |
 
 La liste complète vit dans `src/marrakech/sounds.js`, `jemaa.js`, `gardens.js` et `wild.js`. Elle se lit en jeu dans `world.places.here.ears`.
