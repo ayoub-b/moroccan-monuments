@@ -10,7 +10,9 @@ export class Solid extends Firm {
     for (const s of [-1, 1]) for (const t of [-1, 1]) for (const [l, y] of [[.72, 62.62], [.50, 62.90], [.32, 63.14]]) { const e = 3.30, x = [s * e, s * (e - l)].sort((p, q) => p - q), z = [t * e, t * (e - .34)].sort((p, q) => p - q), x2 = [s * e, s * (e - .34)].sort((p, q) => p - q), z2 = [t * e, t * (e - l)].sort((p, q) => p - q); R(...x, ...z, y, 62); R(...x2, ...z2, y, 62); }
     this.perches.push(...[[-6.05, 6.05], [6.05, 6.05], [6.05, -6.05], [-6.05, -6.05]].map(([x, z]) => [x, 54.21, z, 'parapet']));
   }
-  take(o) { for (const s of o.solids || []) { this.shape(s.ring, s.y0, s.y1); if (s.hush || s.rail) { const L = this.near(s.ring.reduce((a, p) => a + p[0], 0) / s.ring.length, s.ring.reduce((a, p) => a + p[1], 0) / s.ring.length), t = L.find((q) => q.ring === s.ring); if (t) { t.hush = s.hush; t.rail = s.rail; } } } this.perches.push(...(o.perches || [])); this.pools.push(...(o.pools || []));
+  // what is only there from the afternoon on: the kitchens of the square
+  evening(open) { if (this.isOpen === open) return; this.isOpen = open; for (const o of this.eve || []) open ? this.put(o) : this.pull(o); }
+  take(o) { for (const s of o.solids || []) { const S = this.shape(s.ring, s.y0, s.y1); if (s.eve) { (this.eve ||= []).push(S); this.isOpen = true; } if (s.hush || s.rail) { const L = this.near(s.ring.reduce((a, p) => a + p[0], 0) / s.ring.length, s.ring.reduce((a, p) => a + p[1], 0) / s.ring.length), t = L.find((q) => q.ring === s.ring); if (t) { t.hush = s.hush; t.rail = s.rail; } } } this.perches.push(...(o.perches || [])); this.pools.push(...(o.pools || []));
     // The trunk list also holds bins, benches and lamps. Match the grove by
     // position, since grove() sorts by species before building its cylinders.
     const forks = new Map();

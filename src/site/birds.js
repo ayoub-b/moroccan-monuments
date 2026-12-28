@@ -7,7 +7,7 @@ import { rgb } from './stone.js'; import { LOD } from './esplanade.js';
 // Birds that live here: rock doves that feed on the esplanade and scatter, swifts round the tower, gulls over the river, storks soaring, and a pair of storks at home on the pillars.
 const M4 = THREE.Matrix4, V3 = THREE.Vector3, { sin, cos, min, max, PI, abs, floor, hypot, atan2 } = Math, TAU = PI * 2, clamp = THREE.MathUtils.clamp, lerp = THREE.MathUtils.lerp, step01 = THREE.MathUtils.smoothstep, wrap = (a) => a - TAU * Math.round(a / TAU);
 /* ---- far birds. One metre of wingspan, nose to -z. uv.x = distance along the wing (0 on the body), uv.y = chord */
-function shape(w) {
+export function shape(w) {
   const M = new Mesher(), pr = [[.001, -.285], [.006, -.262], [.011, -.248], [.028, -.236], [.036, -.215], [.034, -.192], [.029, -.172], [.036, -.145], [.056, -.105], [.072, -.05], [.074, 0], [.062, .06], [.040, .12], [.022, .17], [.001, .19]], seg = 10, loft = (pr, k, X = 0, Y = 0) => { const rows = pr.map(([r, z]) => { const a = []; for (let i = 0; i <= seg; i++) { const t = i / seg * TAU, c = cos(t), s = sin(t); a.push(M.v(X + c * r, Y + s * r * .95 + (!k && z < -.15 ? .018 : 0) - (!k && z > -.1 && z < .06 ? .008 : 0), z, c, s, 0, 0, z + (k ? 2 : 0), .75 + .25 * s)); } return a; });
     for (let j = 1; j < pr.length; j++) for (let i = 0; i < seg; i++) M.i.push(rows[j - 1][i], rows[j][i], rows[j][i + 1], rows[j - 1][i], rows[j][i + 1], rows[j - 1][i + 1]); }; loft(pr, 0);
   const tail = [[-.03, .13], [.03, .13], [.075 * w.tail, .33], [-.075 * w.tail, .33]].map(([x, z]) => M.v(x, .004, z, 0, 1, 0, 0, z, .9)); M.i.push(tail[0], tail[3], tail[2], tail[0], tail[2], tail[1]);
@@ -15,7 +15,7 @@ function shape(w) {
   if (w.short) for (let i = 0; i < M.p.length; i += 3) M.p[i + 2] *= .8;
   return M.geometry();
 }
-const SWIFT = { tail: .8, short: .65, wing: [[.02, -.1, .02], [.12, -.14, -.02], [.25, -.1, 0], [.4, .02, .08], [.5, .15, .165]] }, GULL = { tail: .9, wing: [[.02, -.09, .05], [.18, -.16, .0], [.3, -.12, .015], [.42, -.03, .05], [.5, .06, .075]] };
+export const SWIFT = { tail: .8, short: .65, wing: [[.02, -.1, .02], [.12, -.14, -.02], [.25, -.1, 0], [.4, .02, .08], [.5, .15, .165]] }, GULL = { tail: .9, wing: [[.02, -.09, .05], [.18, -.16, .0], [.3, -.12, .015], [.42, -.03, .05], [.5, .06, .075]] };
 // a white stork on the glide, half size: bill -.36, tail .18, feet .32, wing tips at .49. uv.x = place along the wing, uv.y = chord (body: z, legs: z + 2)
 function soaring() {
   const M = new Mesher(), seg = 10, loft = (pr, k, X, Y) => { const rows = pr.map(([r, z]) => { const a = []; for (let i = 0; i <= seg; i++) { const t = i / seg * TAU, c = cos(t), s = sin(t); a.push(M.v(X + c * r, Y(z) + s * r * .95, z, c, s, 0, 0, z + k, .75 + .25 * s)); } return a; }); for (let j = 1; j < pr.length; j++) for (let i = 0; i < seg; i++) M.i.push(rows[j - 1][i], rows[j][i], rows[j][i + 1], rows[j - 1][i], rows[j][i + 1], rows[j - 1][i + 1]); };
@@ -31,7 +31,7 @@ function soaring() {
   }
   return M.geometry();
 }
-const FAR = 'float wx = uv.x, sg = sign(position.x); if (wx > .01) { float k = iB.x, t1 = k * .9, o = max(wx - .2, 0.), i_ = min(wx, .2), t2 = t1 - .55 * cos(iB.x * 1.2) * .5 * (1. - iB.y); transformed = vec3(sg * (i_ * cos(t1) + o * cos(t2)), position.y + i_ * sin(t1) + o * sin(t2) + iB.y * o * o * .9, position.z); }';
+export const FAR = 'float wx = uv.x, sg = sign(position.x); if (wx > .01) { float k = iB.x, t1 = k * .9, o = max(wx - .2, 0.), i_ = min(wx, .2), t2 = t1 - .55 * cos(iB.x * 1.2) * .5 * (1. - iB.y); transformed = vec3(sg * (i_ * cos(t1) + o * cos(t2)), position.y + i_ * sin(t1) + o * sin(t2) + iB.y * o * o * .9, position.z); }';
 /* ---- a yellow-legged gull at rest: 58 cm from bill to wing tips, 38 cm tall, feet at the origin, bill to -z. uv.x: place along the body, 0 at the tail to 1 at the bill; + 2 on the wing (chord in uv.y), + 4 on legs and feet */
 function restingGull() {
   const M = new Mesher(), seg = 12, P = [[.305, .163, .010, .005], [.25, .170, .034, .012], [.18, .182, .050, .028], [.10, .199, .069, .050], [.02, .212, .080, .065], [-.06, .225, .081, .070], [-.125, .246, .070, .066], [-.165, .276, .051, .054], [-.186, .310, .037, .042], [-.199, .340, .032, .035], [-.217, .363, .0315, .034], [-.240, .371, .027, .029], [-.258, .369, .018, .020], [-.267, .366, .0095, .0135], [-.290, .363, .0072, .0110], [-.310, .359, .0056, .0108], [-.323, .351, .0022, .0045], [-.326, .347, .0004, .0006]], n = P.length; let p = null;
@@ -65,7 +65,7 @@ function resting(G) {
     for (const m of [o, fly]) m.instanceMatrix.needsUpdate = m.a.needsUpdate = true; dark.done(); };
   o.me = me; return o;
 }
-function flock(g, n, glsl, cast, vpre, lib = '') {
+export function flock(g, n, glsl, cast, vpre, lib = '') {
   const m = mat({ side: THREE.DoubleSide }, glsl, 'varying float vId; ' + lib), a = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); g.setAttribute('iB', a); a.setUsage(THREE.DynamicDrawUsage); m.userData.vlib = 'attribute vec4 iB; varying float vId;'; m.userData.vpre = vpre; m.userData.vpost = 'vId = iB.z;';
   const o = new THREE.InstancedMesh(g, m, n); o.frustumCulled = false; o.castShadow = cast; o.receiveShadow = true; if (cast) castIn(o, 1); o.a = a; o.instanceMatrix.setUsage(THREE.DynamicDrawUsage); return o;
 }

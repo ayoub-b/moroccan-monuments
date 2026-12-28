@@ -6,7 +6,7 @@ export class Firm {
   base(x, z) { return this.land.heightAt(x, z); }
   court() { return false; } surf() { return null; }   // a court with water in it, and its surface
   water(x, z) { return this.court(x, z) && this.surf(x, z) !== null; }
-  shape(ring, y0, y) { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const [x, z] of ring) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); } this.put({ ring, x0, x1, z0, z1, y0, y }); }
+  shape(ring, y0, y) { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const [x, z] of ring) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); } const o = { ring, x0, x1, z0, z1, y0, y }; this.put(o); return o; }
   key(i, j) { return i * 8192 + j; }
   put(o) { const c = this.cell, x0 = o.r ? o.x - o.r : o.x0, x1 = o.r ? o.x + o.r : o.x1, z0 = o.r ? o.z - o.r : o.z0, z1 = o.r ? o.z + o.r : o.z1; for (let i = Math.floor((x0 - .5) / c); i <= Math.floor((x1 + .5) / c); i++) for (let j = Math.floor((z0 - .5) / c); j <= Math.floor((z1 + .5) / c); j++) { const k = this.key(i + 3072, j + 3072); let a = this.map.get(k); if (!a) this.map.set(k, a = []); a.push(o); } }
   // take a solid out again
