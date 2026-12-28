@@ -50,3 +50,4 @@ body { background: none; }   /* so that the still picture behind the title is se
 @media (hover: none) and (pointer: coarse) and (max-height: 520px) { #slip { top: 70px; bottom: auto; max-width: 42vw; } #slip.fold { max-width: 33vw; } #ghost { bottom: 12px; gap: 5px; } #ghost span { display: inline; } }
 /* while the tower is still going up: the cat can already walk, the stork cannot fly yet */
 #soon { display: none; } .early #soon { display: block; margin-bottom: 6px; } body:not(.early) #wait { margin-top: 18px; } .early #swap { visibility: hidden; } .early #walk { background: var(--tile); border-color: #ffffff40; }
+@media (max-height: 480px) { .early :is(#wip, #other, #show) { display: none; } .early #go { margin-top: 14px; } .early #wait { margin-top: 12px; max-width: 560px; } .early #intro h1 { font-size: 2.5rem; } }

@@ -7,7 +7,7 @@ export const alley = (u, v) => [O[0] + N[1] * u + N[0] * v, O[1] - N[0] * u + N[
 export function clearAlley(D) {
   const near = (x, z) => { const a = x - O[0], b = z - O[1], v = a * N[0] + b * N[1], u = a * N[1] - b * N[0]; return Math.abs(u) < 2.6 && v > -1.2 && v < 12.4; };
   for (const k of ['doors', 'windows', 'lamps', 'climb']) D[k] = D[k].filter(([h, e, s]) => !(h === 186 && e === 5) && !(h === 187 && e === 2)); D.pots = D.pots.filter(([x, z]) => !near(x / 100, z / 100));
-  D.houses[186].y[2] = -55; D.houses[187].y[2] = -40; D.windows = D.windows.filter(([h, , , y]) => !(h === 187 && y > -200));
+  D.houses[186].y[2] = -55; D.houses[187].y[2] = -40; D.houses[84].y[2] = -32; D.houses[5].y[2] = -905; /* these two ended level with the battlements of the rampart they lean on, and filled the gaps with white */ D.windows = D.windows.filter(([h, , , y]) => !(h === 187 && y > -200));
   D.doors.push([186, 5, 330, -732, 5, 4, 5]); D.windows.push([187, 2, 335, -455, 4, 1], [187, 2, 640, -300, 0, 1], [186, 5, 520, -330, 3, 4], [186, 5, 900, -280, 3, 4], [187, 2, 900, -470, 0, 1]); D.lamps.push([187, 2, 760, -330, 1]);
   for (const [u, v, k] of [[-1.38, 5.0, 0], [1.38, 4.5, 1], [-1.40, 11.4, 1]]) { const [x, z] = alley(u, v); D.pots.push([Math.round(x * 100), Math.round(z * 100), -738, k]); } D.edges = { '186,5': 8 * 2 + 2, '187,2': 8 * 3 + 1 };
 }
