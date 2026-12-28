@@ -33,6 +33,10 @@ Not checked against the books: Basset and Terrasse, *Sanctuaires et forteresses 
 - The four faces of the minaret, the tile band, the lantern, its globes and the mast. Heights are good to about 20 cm.
 - Mosque walls, brown and green roof tiles, the tomb, the paving of the esplanade, lamps, the calèches with their harness, clothes, carts and stalls.
 
+## Texts: name, builders, turn of the second mosque
+
+From the article [Kutubiyya Mosque](https://en.wikipedia.org/wiki/Kutubiyya_Mosque) and the works it cites, read again on 28 December 2026: the name from *kutubiyyin*, booksellers; Abd al-Mu'min as builder of the second mosque, about 1158, and Ya'qub al-Mansur as the one who may have finished the minaret about 1195 (the medieval sources disagree, hence "perhaps"); the first mosque beside the Almoravid fortress, Ksar el-Hajjar; 154 degrees for the first and 159 or 161 for the second, so five to seven degrees between them. The map used here gives 6.6.
+
 ## Estimated or placed by rule
 
 - The ground is level from the gardens to the great square, where the height model has nothing usable between the houses.

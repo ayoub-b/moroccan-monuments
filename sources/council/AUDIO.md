@@ -81,6 +81,10 @@ Wings of other birds are a quarter as loud as in V1 (`near()`, `claps()`): the u
 | `src/sound.js`, `src/audio/director.js`, `carriage.js`, `mixer.js` | Marrakech, third round: `latency` (what the loudspeaker adds) is taken off the clock of claps, juice press, hooves and music; the front rows of snakes (132) and drums (112) have palms of their own. The bank and the cuts are untouched |
 | `src/core/shade.js`, `sky.js`, `here.js`, `src/style.css` | Marrakech, third round: a lamp may say how strong it is (`k`); the moon stands elsewhere; the map of lamp light reaches the pool in the west; text on the card of a phone |
 | `src/site/plants.js`, `life.js` | Marrakech: fuller heart of the orange trees, frayed at its rim. Both cities: storks do not circle in the dark |
+| `src/audio/director.js` | Marrakech, fourth round: every circle of listeners claps by itself, each palm with its own reach; the first ring of the water seller comes with his first shake |
+| `src/ui.js`, `src/core/here.js`, `src/style.css` | Marrakech, fourth round: the arrow to the next place skips what lies more than 40 m above the cat; the night light on the minaret grows towards the top; the lines of the phone app |
+| `src/site/people.js`, `folk.js`, `plants.js` | Marrakech, fourth round: shoulders that fall away from the neck, elbows that stay whole when bent, hair without furrows, denser date palms from afar. Gestures and their clock are untouched; Rabat is drawn as before |
+| `src/core/pocket.js` (new) | the Koutoubia as an app on a phone, offline. Only `src/marrakech/main.js` calls it. Sound files are part of `pack.json`, which `tools/offline.mjs` writes at each deployment: a new cut needs nothing else |
 
 ## Who changes what from now on
 - Sound work: `src/sound.js`, `src/audio/`, movement and timing of boats and tram (`crossings.js`, `passengers.js`), the sound calls in `world.js`.
