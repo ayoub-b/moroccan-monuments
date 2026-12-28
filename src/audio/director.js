@@ -1,11 +1,15 @@
 import { terraceActivity, deckResponse, tableEvent } from './encounters.js';
 import { HERE } from '../core/here.js';
 import { ferrySounds } from './ferry.js';
+import { carriageSounds, mopedSounds } from './carriage.js';
 import { impact, shelter } from './depth.js';
 import { attenuation, between, blocked, clamp, environment, offerSource, point, sources, zone } from './space.js';
 
 const SEA = HERE.id === 'rabat' ? -32 : -1e9;   // level of the river; none in Marrakech
-const beds = { fountain: 'jet', water: 'river', sea: 'surf', voices: 'voices' };
+// The second line is Marrakech: kinds without a recording stay silent until the bank has one.
+const beds = { fountain: 'jet', water: 'river', sea: 'surf', voices: 'voices',
+  crowd: 'square', grill: 'grill', gnaoua: 'gnaoua', snakes: 'ghaita', tales: 'tale', drums: 'drums' };
+const crowds = ['voices','crowd','gnaoua','snakes','tales','drums','sellers','juice'];   // gone when the visitors are hidden
 const asPoint = (p) => Array.isArray(p) ? point(p) : p;
 const jitter = () => between(-.09,.09);
 
@@ -161,11 +165,11 @@ export class Director {
       this.gardenPass(P,best.get('birds'),night);
       this.previous.clear();
       for (const [k,{p,d,pan,gain:g,cutoff,route}] of best) {
-        if (k === 'voices' && !guests) continue;
+        if (crowds.includes(k) && !guests) continue;
         this.previous.set(k,p);
         if (p === this.terrace) this.cafeGain = g/.18;
         if (s.basins.includes(p)) this.basinGain = Math.max(this.basinGain,g);
-        const group = k === 'voices' ? 'people' : ['storks','birds'].includes(k) ? 'animals' : 'world';
+        const group = crowds.includes(k) ? 'people' : ['storks','birds'].includes(k) ? 'animals' : 'world';
         const activity = p.tables?.length ? terraceActivity(this,p) : null;
         if (beds[k]) m.bed(k,beds[k],g * (k === 'voices' ? .94*env.traffic*(activity?.gain ?? 1) : .98),pan,cutoff,group,1,p,route);
         const event = (id,kind,min,max,amount) => {
@@ -196,6 +200,10 @@ export class Director {
           }
           case 'birds': event(k,'coo',6,18,env.birds); break;
           case 'sea': event(k,'gull',16,40,.72*(1-night)); break;
+          case 'buntings': event(k,'bunting',5,19,env.birds); break;
+          case 'sellers': event(k,'cups',3,9,.8*env.traffic); break;
+          case 'juice': event(k,'press',6,17,.6); break;
+          case 'grill': event(k,'sizzle',4,14,.7); break;
           case 'voices':
             if (activity && !activity.active) break;
             event(k,'whisper',10,24,.52*env.traffic);
@@ -296,5 +304,7 @@ export class Director {
     if(!train || dist>=100) this.distance=this.axial=undefined;
     this.departure=motion?.departure;
     for (const boat of p.ferries || []) ferrySounds(this,boat);
+    for (const c of p.carriages || []) carriageSounds(this,c);
+    if (p.mopeds) mopedSounds(this,p.mopeds);
   }
 }

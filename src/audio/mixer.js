@@ -116,7 +116,7 @@ export class Mixer {
     const take = this.library.take(kind);
     if (!take) return;
     if (lowest) this.stop(lowest);
-    const x = this.x, t = x.currentTime;
+    const x = this.x, t = x.currentTime + (opts.wait ?? 0);
     const source = x.createBufferSource(), tone = x.createBiquadFilter(), side = x.createStereoPanner();
     const level = x.createGain(), edge = x.createGain();
     source.buffer = take.buffer;
