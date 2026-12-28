@@ -21,6 +21,7 @@ export class Sound {
       if (!document.hidden && !this.off && !this.dark &&
           (x.state==='interrupted' || x.state==='suspended')) x.resume().catch(()=>{});
     };
+    window.addEventListener('online', () => this.mix.library.online());
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) x.suspend().catch(()=>{});
       else recover();
@@ -53,13 +54,13 @@ export class Sound {
   // crickets in the gardens after sunset: each one keeps its own pitch, place and rhythm
   crickets(dt, night, P) {
     this.bugs ||= Array.from({ length: 2 }, (_, i) => ({ x: [-88, 86][i], y: 0, z: [96, 40][i], f: 3900 + 210 * i + 90 * Math.random(), r: .62 + .09 * i, t: Math.random() * 2 }));
-    if (night < .35) return; for (const b of this.bugs) { if ((b.t -= dt) > 0) continue; b.t = b.r * (.92 + .16 * Math.random()) * (Math.random() < .06 ? 6 : 1); const { d, pan } = this.from(b), g = .013 * Math.min(1, (night - .35) * 2) / (1 + (d / 22) ** 2); if (g < .0012) continue; const x = this.x, o = this.side(pan, 1.2, 'world'), t = x.currentTime + .01, s = x.createOscillator(), G = x.createGain(); s.frequency.value = b.f; G.gain.setValueAtTime(0, t); for (let k = 0; k < 4; k++) { G.gain.linearRampToValueAtTime(g, t + k * .034 + .010); G.gain.linearRampToValueAtTime(g * .05, t + k * .034 + .030); } G.gain.linearRampToValueAtTime(0, t + .15); s.connect(G).connect(o); s.start(t); s.stop(t + .17); }
+    if (night < .35) return; for (const b of this.bugs) { if ((b.t -= dt) > 0) continue; b.t = b.r * (.92 + .16 * Math.random()) * (Math.random() < .06 ? 6 : 1); const { d, pan } = this.from(b), g = .013 * Math.min(1, (night - .35) * 2) / (1 + (d / 22) ** 2); if (g < .0012) continue; const x = this.x, o = this.side(pan, 1.2, 'animals'), t = x.currentTime + .01, s = x.createOscillator(), G = x.createGain(); s.frequency.value = b.f; G.gain.setValueAtTime(0, t); for (let k = 0; k < 4; k++) { G.gain.linearRampToValueAtTime(g, t + k * .034 + .010); G.gain.linearRampToValueAtTime(g * .05, t + k * .034 + .030); } G.gain.linearRampToValueAtTime(0, t + .15); s.connect(G).connect(o); s.start(t); s.stop(t + .17); }
   }
   // the town close by: talk and cups at the cafe, tyres on the road, the tram. Positions come from the city (sound.places)
   town(dt, c, indoors, night) {
     const p = this.places, t = this.x.currentTime; if (!p) return; const near = (l) => { let d = 1e9; for (const q of (typeof l === 'function' ? l() : l) || []) d = Math.min(d, Math.hypot(q[0] - c.x, q[1] - c.y, q[2] - c.z)); return d; };
     if (!indoors && (this.look = (this.look || 0) - dt) < 0) { this.look = .2; const a = near(p.cars), b = near(p.tram); this.tyre.G.gain.setTargetAtTime(.085 / (1 + (a / 7) ** 2), t, .3); this.rail.G.gain.setTargetAtTime(.087 * clamp((p.motion?.speed ?? 9.5)/9.5) / (1 + (b / 12) ** 2), t, .4); }
-    if (indoors || !p.cafe || this.world?.guests === false || this.mix.sounding('voices')) return; const q = { x: p.cafe[0], y: p.cafe[1] + 1, z: p.cafe[2] }, { d, pan } = this.from(q), g = (night > .5 ? .6 : 1) / (1 + (d / 7) ** 2); if (g < .02) return;
+    if (indoors || !p.cafe || this.world?.guests === false || this.mix.sounding('voices') || this.director.time < this.director.quietUntil) return; const q = { x: p.cafe[0], y: p.cafe[1] + 1, z: p.cafe[2] }, { d, pan } = this.from(q), g = (night > .5 ? .6 : 1) * this.director.cafeGain; if (g < .02) return;
     this.talk ||= Array.from({ length: 4 }, (_, i) => ({ t: Math.random() * 2, f: [104, 128, 176, 205][i], n: 0, s: (i - 1.5) * .22 }));
     for (const v of this.talk) { if ((v.t -= dt) > 0) continue; if (v.n <= 0) { v.n = 3 + (Math.random() * 9 | 0); v.t = .6 + Math.random() * 2.6; v.m = .9 + .25 * Math.random(); continue; } v.n--; const l = .07 + .10 * Math.random(); v.t = l + .03 + .05 * Math.random(); const x = this.x, a = t + .01, o = x.createOscillator(), F = x.createBiquadFilter(), H = x.createBiquadFilter(), G = x.createGain(), w = this.side(Math.max(-1, Math.min(1, pan + v.s)), 1, 'people'); o.type = 'sawtooth'; const f = v.f * v.m * (.9 + .22 * Math.random()); o.frequency.setValueAtTime(f, a); o.frequency.linearRampToValueAtTime(f * (.88 + .16 * Math.random()), a + l); F.type = 'bandpass'; F.frequency.value = 360 + 520 * Math.random(); F.Q.value = 2.4; H.type = 'lowpass'; H.frequency.value = 1300; G.gain.setValueAtTime(0, a); G.gain.linearRampToValueAtTime(.085 * g, a + l * .3); G.gain.linearRampToValueAtTime(0, a + l); o.connect(F).connect(H).connect(G).connect(w); o.start(a); o.stop(a + l + .02); }
     if ((this.cup = (this.cup ?? 1) - dt) < 0) { this.cup = 1.4 + Math.random() * 6; const x = this.x, w = this.side(pan + (Math.random() - .5) * .3, 2, 'people'), f = 2700 + 1500 * Math.random(); for (const [k, m] of [[1, .05], [2.41, .022]]) { const o = x.createOscillator(), G = x.createGain(); o.frequency.value = f * k; G.gain.setValueAtTime(0, t); G.gain.linearRampToValueAtTime(m * g, t + .003); G.gain.exponentialRampToValueAtTime(.00005, t + .16); o.connect(G).connect(w); o.start(t); o.stop(t + .2); } }
@@ -83,7 +84,7 @@ export class Sound {
   volume() {
     if (!this.x) return;
     const t = this.x.currentTime, quiet = this.off || this.dark;
-    if (quiet) this.mix.clear();
+    if (quiet) { this.mix.clear(); this.director.resetContacts(); }
     else this.recover?.();
     this.m.gain.cancelScheduledValues(t);
     this.m.gain.setTargetAtTime(quiet ? 0 : .8,t,quiet ? .045 : .16);
@@ -108,6 +109,7 @@ export class Sound {
     impact(this,'animals',-.08,between(93,112),.073,.245);
     impact(this,'animals',.17,178,.026,.125,.047);
     this.mix?.play('wood',.31,0,{rate:between(.82,1)});
+    this.mix?.play('hull',.105,.13,{group:'world',rate:between(.82,.93),cutoff:3700});
     this.burst(210,1.2,.26,.004,.12,'lowpass');
   }
   paw(leg,v) {
@@ -131,13 +133,13 @@ export class Sound {
   }
   // a flock going up: the wings strike each other above the back for the first few beats, then only whirr
   claps(p, n = 20) {
-    if (!this.x || this.off || this.dark) return; const { d, pan } = this.from(p), g = .30 / (1 + (d * .16) ** 1.6); if (g < .006) return; this.mix.play('flock',g*.26,pan); const o = [-.25, 0, .25].map((s) => this.side(Math.max(-1, Math.min(1, pan + s)), 4));
+    if (!this.x || this.off || this.dark) return; const { d, pan } = this.from(p), g = .30 / (1 + (d * .16) ** 1.6); if (g < .006) return; if (d<12) this.director.settle(2); this.mix.play('flock',g*.26,pan,{at:p}); const o = [-.25, 0, .25].map((s) => this.side(Math.max(-1, Math.min(1, pan + s)), 4));
     for (let i = 0; i < n * 2; i++) { const w = .04 + Math.random() * .30 + (i / (n * 2)) ** 1.3 * .85, k = 1 - w * .6; this.burst(900 + 900 * Math.random(), 1.1, .55 * g * k * (.5 + .5 * Math.random()), .0012, .020 + .015 * Math.random(), 'bandpass', 0, o[i % 3], w); }
     for (let b = 0; b < 17; b++) { const w = .10 + b * .112 + Math.random() * .02; this.burst(520 + 240 * Math.random(), .8, .26 * g * Math.exp(-b * .12), .025, .055, 'bandpass', 260, o[b % 3], w); }
   }
   // oo-rroo-coo, close to a feeding flock
   coo(p) {
-    if (!this.x || this.off || this.dark) return; const { d, pan } = this.from(p), g = .085 / (1 + (d / 4.5) ** 2); if (g < .003) return; if (this.mix.play('coo',g*2,pan)) return; const x = this.x, t = x.currentTime + .02, o = this.side(pan, 3), F = x.createBiquadFilter(), f0 = 290 + 60 * Math.random(); F.type = 'lowpass'; F.frequency.value = 620; F.Q.value = 1.4; F.connect(o);
+    if (!this.x || this.off || this.dark) return; const { d, pan } = this.from(p), g = .085 / (1 + (d / 4.5) ** 2); if (g < .003) return; if (this.mix.play('coo',g*2,pan,{at:p})) return; const x = this.x, t = x.currentTime + .02, o = this.side(pan, 3), F = x.createBiquadFilter(), f0 = 290 + 60 * Math.random(); F.type = 'lowpass'; F.frequency.value = 620; F.Q.value = 1.4; F.connect(o);
     for (const [a, l, f1, f2, roll, k] of [[0, .30, .92, 1.10, 0, .6], [.36, .62, 1.18, 1.02, 1, 1], [1.06, .34, 1.0, .86, 0, .75]]) { const s = x.createOscillator(), G = x.createGain(), A = x.createGain(); s.type = 'triangle'; s.frequency.setValueAtTime(f0 * f1, t + a); s.frequency.linearRampToValueAtTime(f0 * f2, t + a + l); G.gain.setValueAtTime(0, t + a); G.gain.linearRampToValueAtTime(g * k, t + a + .07); G.gain.setValueAtTime(g * k, t + a + l * .6); G.gain.linearRampToValueAtTime(0, t + a + l); if (roll) { const r = x.createOscillator(), R = x.createGain(); r.frequency.value = 23; R.gain.value = .45; A.gain.value = .55; r.connect(R).connect(A.gain); r.start(t + a); r.stop(t + a + l); } s.connect(A).connect(G).connect(F); s.start(t + a); s.stop(t + a + l + .02); }
   }
   // the sparrows in the nest: one to three hoarse little notes that rise and fall within a tenth of a second
@@ -146,9 +148,10 @@ export class Sound {
     for (let i = 0; i < n; i++) { const l = .055 + .045 * Math.random(), s = x.createOscillator(), G = x.createGain(), m = x.createOscillator(), M = x.createGain(); s.type = 'triangle'; s.frequency.setValueAtTime(f * .80, a); s.frequency.linearRampToValueAtTime(f * (1.18 + .1 * Math.random()), a + l * .35); s.frequency.linearRampToValueAtTime(f * .72, a + l); m.frequency.value = 170; M.gain.value = 260; m.connect(M).connect(s.frequency); G.gain.setValueAtTime(0, a); G.gain.linearRampToValueAtTime(g, a + .008); G.gain.setValueAtTime(g, a + l * .6); G.gain.linearRampToValueAtTime(0, a + l); s.connect(G).connect(o); for (const q of [s, m]) { q.start(a); q.stop(a + l + .01); } a += l + .05 + .09 * Math.random(); }
   }
   // a gull somewhere over the water: a few falling cries, dulled by the distance and answered by the cliff
-  gull(k) {
-    if (this.mix.play('gull',.14*k,this.from({x:230,y:-10,z:-190}).pan)) return;
-    const x = this.x, o = this.side(this.from({ x: 230, y: -10, z: -190 }).pan * .8 + (Math.random() - .5) * .3, 7), F = x.createBiquadFilter(), F2 = x.createBiquadFilter(), D = x.createDelay(1), E = x.createGain(); F.type = 'bandpass'; F.frequency.value = 1500; F.Q.value = 1.1; F2.type = 'lowpass'; F2.frequency.value = 2300; D.delayTime.value = .31; E.gain.value = .28; F.connect(F2); F2.connect(o); F2.connect(D); D.connect(E); E.connect(o); let a = x.currentTime + .02; const n = 3 + (Math.random() * 4 | 0), f = 760 + 120 * Math.random();
+  gull(k,at={x:230,y:-10,z:-190}) {
+    if (!this.x || this.off || this.dark) return;
+    if (this.mix.play('gull',.14*k,this.from(at).pan,{at})) return;
+    const x = this.x, o = this.side(this.from(at).pan * .8 + (Math.random() - .5) * .3, 7), F = x.createBiquadFilter(), F2 = x.createBiquadFilter(), D = x.createDelay(1), E = x.createGain(); F.type = 'bandpass'; F.frequency.value = 1500; F.Q.value = 1.1; F2.type = 'lowpass'; F2.frequency.value = 2300; D.delayTime.value = .31; E.gain.value = .28; F.connect(F2); F2.connect(o); F2.connect(D); D.connect(E); E.connect(o); let a = x.currentTime + .02; const n = 3 + (Math.random() * 4 | 0), f = 760 + 120 * Math.random();
     for (let i = 0; i < n; i++) { const l = i ? .24 + .05 * Math.random() : .52, s = x.createOscillator(), G = x.createGain(), q = f * (1 - i * .025); s.type = 'sawtooth'; s.frequency.setValueAtTime(q * .85, a); s.frequency.linearRampToValueAtTime(q * 1.42, a + l * .28); s.frequency.linearRampToValueAtTime(q * .92, a + l); G.gain.setValueAtTime(0, a); G.gain.linearRampToValueAtTime(.030 * k * (1 - i * .08), a + .04); G.gain.setTargetAtTime(0, a + l * .55, l * .16); s.connect(G).connect(F); s.start(a); s.stop(a + l + .1); a += l + .09; }
   }
   chime() { if (!this.x || this.off || this.dark) return; if (this.mix.play('tile',.27,0,{group:'interface',priority:3})) return; const x = this.x; [659, 988].forEach((f, i) => { const o = x.createOscillator(), g = x.createGain(), t = x.currentTime + i * .11; o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.09, t + .012); g.gain.exponentialRampToValueAtTime(.0005, t + .9); o.connect(g).connect(this.mix.buses.interface); o.start(t); o.stop(t + 1); }); }   // a place has been found
@@ -162,7 +165,7 @@ export class Sound {
     this.voiceUntil = voice?.end ?? now + .71;
     if (voice) { this.director.call(); return this.voiceUntil-now; }
     const x = this.x, t = x.currentTime, o = x.createOscillator(), G = x.createGain(), F = x.createBiquadFilter(), F2 = x.createBiquadFilter(); o.type = 'sawtooth'; o.frequency.setValueAtTime(430, t); o.frequency.linearRampToValueAtTime(690, t + .16); o.frequency.linearRampToValueAtTime(610, t + .38); o.frequency.linearRampToValueAtTime(400, t + .68); F.type = 'bandpass'; F.Q.value = 3.2; F.frequency.setValueAtTime(700, t); F.frequency.linearRampToValueAtTime(1750, t + .2); F.frequency.linearRampToValueAtTime(800, t + .65); F2.type = 'lowpass'; F2.frequency.value = 3200; G.gain.setValueAtTime(0, t); G.gain.linearRampToValueAtTime(.2, t + .07); G.gain.setValueAtTime(.2, t + .4); G.gain.linearRampToValueAtTime(0, t + .7); o.connect(F).connect(F2).connect(G).connect(this.mix.buses.animals); o.start(); o.stop(t + .75); }
-  chirp(k) { const x = this.x, t = x.currentTime, pan = x.createStereoPanner(); pan.pan.value = Math.random() * 1.6 - .8; const G = x.createGain(); G.connect(pan).connect(this.mix.buses.world); G.gain.value = .02 + Math.random() * .022; const n = k ? 1 : 3 + (Math.random() * 4 | 0); for (let i = 0; i < n; i++) { const o = x.createOscillator(), g = x.createGain(), a = t + i * .11, f = k ? 5200 : 2900 + Math.random() * 900; o.frequency.setValueAtTime(f, a); o.frequency.linearRampToValueAtTime(f * (k ? .82 : 1.25), a + (k ? .5 : .05)); g.gain.setValueAtTime(0, a); g.gain.linearRampToValueAtTime(1, a + .015); g.gain.linearRampToValueAtTime(0, a + (k ? .55 : .08)); if (k) { const l = x.createOscillator(), lg = x.createGain(); l.frequency.value = 46; lg.gain.value = 420; l.connect(lg).connect(o.frequency); l.start(a); l.stop(a + .6); } o.connect(g).connect(G); o.start(a); o.stop(a + .6); } }
+  chirp(k) { const x = this.x, t = x.currentTime, pan = x.createStereoPanner(); pan.pan.value = Math.random() * 1.6 - .8; const G = x.createGain(); G.connect(pan).connect(this.mix.buses.animals); G.gain.value = .02 + Math.random() * .022; const n = k ? 1 : 3 + (Math.random() * 4 | 0); for (let i = 0; i < n; i++) { const o = x.createOscillator(), g = x.createGain(), a = t + i * .11, f = k ? 5200 : 2900 + Math.random() * 900; o.frequency.setValueAtTime(f, a); o.frequency.linearRampToValueAtTime(f * (k ? .82 : 1.25), a + (k ? .5 : .05)); g.gain.setValueAtTime(0, a); g.gain.linearRampToValueAtTime(1, a + .015); g.gain.linearRampToValueAtTime(0, a + (k ? .55 : .08)); if (k) { const l = x.createOscillator(), lg = x.createGain(); l.frequency.value = 46; lg.gain.value = 420; l.connect(lg).connect(o.frequency); l.start(a); l.stop(a + .6); } o.connect(g).connect(G); o.start(a); o.stop(a + .6); } }
   update(dt, P, night, sceneTime) {
     this.mine = P.stork;
     this.ear = listener(P,this.ear);
@@ -180,8 +183,7 @@ export class Sound {
     s(this.wind.F.frequency,260+v*26);
     s(this.rush.G.gain,Math.max(0,v-10)*.0017+brake*.026);
     s(this.city.G.gain,(1-.69*walls.cover)*.038*this.environment.traffic*Math.max(.25,1-Math.max(0,y)/260));
-    let g = 0;
-    for (const b of this.basins) g = Math.max(g,b.g/(1+(this.from(b).d/Math.max(.1,b.r))**2));
+    const g = this.director.basinGain;
     s(this.fount.G.gain,g*(1-.58*walls.cover)*(this.mix.sounding('fountain') || this.mix.sounding('water') ? .28 : 1));
     const coast = clamp((-c.z-1180)/340)*clamp((-c.x-350)/250);
     s(this.sea.G.gain,.004+.052*coast+.018*(this.director.bankGain || 0));
@@ -201,7 +203,7 @@ export class Sound {
     s(this.echo.gain, wet+.32*enclosed); this.town(dt, c, indoors, night); if (indoors) for (const l of [this.rush, this.wind, this.city, this.sea, this.palm, this.fount, this.tyre, this.rail]) s(l.G.gain, .008);
     else { const w = this.environment.wind, q = Math.max(0, 1 - Math.min(Math.max(0, c.x + 72), Math.max(0, 74 - c.x)) / 45) * Math.max(0, 1 - Math.max(0, c.y) / 40); s(this.palm.G.gain, .030 * w * w * q); }
     this.crickets(dt, indoors ? 0 : night, P); if (!indoors && (this.scream = (this.scream ?? 6) - dt) < 0) { this.scream = 5 + Math.random() * 16; if (night < .3) this.swift({ x: 0, y: 44, z: 0 }); } if (!indoors && (this.crack = (this.crack ?? 3) - dt) < 0) { this.crack = 2.5 + Math.random() * 6; this.flap(FLAG); }
-    if ((this.next -= dt) < 0) { this.next = between(5,14)/(.4+this.environment.birds); if (night < .5 && !indoors && y<55 && !this.director.bankGain) this.chirp(Math.random() < .5); }
-    if (!indoors && (this.cry = (this.cry ?? 9) - dt) < 0) { this.cry = 13 + Math.random() * 22; const k = this.director.bankGain; if (night < .5 && k > .05) this.gull(k); }
+    if ((this.next -= dt) < 0) { this.next = between(5,14)/(.4+this.environment.birds); if (this.director.time >= this.director.quietUntil && night < .5 && !indoors && y<55 && !this.director.bankGain) this.chirp(Math.random() < .5); }
+    if (!indoors && (this.cry = (this.cry ?? 9) - dt) < 0) { this.cry = 13 + Math.random() * 22; const k = this.director.bankGain; if (this.director.time >= this.director.quietUntil && night < .5 && k > .05) this.gull(k); }
   }
 }

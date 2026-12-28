@@ -2,20 +2,30 @@ import { counts } from './bank.js';
 
 // Do not replay an old contact after the sample finally arrives.
 export class Library {
-  constructor(context, enabled) {
+  constructor(context, enabled, now = () => performance.now()) {
     this.context = context;
     this.enabled = enabled;
     this.files = new Map();
     this.bags = new Map();
     this.failures = new Set();
+    this.now = now;
+    this.retry = new Map();
     this.running = 0;
     this.queue = [];
+  }
+  online() {
+    // Recovery is demand-driven. Never replay a missed event on reconnection.
+    for (const r of this.retry.values()) r.at = 0;
   }
   load(kind) {
     if (!this.enabled || !counts[kind]) return;
     for (let i = 1; i <= counts[kind]; i++) {
       const file = kind + '-' + i;
-      if (this.files.has(file)) continue;
+      if (this.files.has(file)) {
+        const r = this.retry.get(file);
+        if (!r || r.at > this.now() || r.pending) continue;
+        r.pending = true;
+      }
       this.files.set(file, null);
       this.queue.push(file);
     }
@@ -30,13 +40,25 @@ export class Library {
   async decode(file) {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 12000);
+    let transient = true;
     try {
       const response = await fetch('./audio/' + file + '.mp3', { signal: controller.signal });
-      if (!response.ok) throw Error(response.status);
-      const data = await this.context.decodeAudioData(await response.arrayBuffer());
+      if (!response.ok) {
+        transient = response.status >= 500 || [408,429].includes(response.status);
+        throw Error(response.status);
+      }
+      const bytes = await response.arrayBuffer();
+      transient = false;
+      const data = await this.context.decodeAudioData(bytes);
+      this.retry.delete(file);
+      this.failures.delete(file);
       this.files.set(file, data);
     } catch {
       this.failures.add(file);
+      if (transient) {
+        const delay = Math.min(60000, (this.retry.get(file)?.delay ?? 250) * 4);
+        this.retry.set(file,{delay, at:this.now()+delay});
+      } else this.retry.delete(file);
     } finally { clearTimeout(timeout); }
   }
   take(kind) {

@@ -1,5 +1,6 @@
+import { ferrySounds } from './ferry.js';
 import { impact, shelter } from './depth.js';
-import { attenuation, between, blocked, clamp, environment, family, reach, point, sources, zone } from './space.js';
+import { attenuation, between, blocked, clamp, environment, offerSource, point, sources, zone } from './space.js';
 
 const beds = { fountain: 'jet', water: 'river', sea: 'surf', voices: 'voices' };
 const asPoint = (p) => Array.isArray(p) ? point(p) : p;
@@ -13,7 +14,10 @@ export class Director {
     this.time = 0;
     this.next = new Map();
     this.scoped = new Map();
-    this.lastStroke = new WeakMap();
+    this.previous = new Map();
+    this.quietUntil = 0;
+    this.basinGain = 0;
+    this.ferries = new WeakMap();
     this.lastBell = -Infinity;
     this.phase = 0;
   }
@@ -23,23 +27,54 @@ export class Director {
     scope.set(id,this.time + between(min,max) * (next === undefined ? .36 : 1));
     return next !== undefined;
   }
+  resetContacts() {
+    this.ferries = new WeakMap();
+    this.caller = this.replyAt = this.garden = this.axial = this.distance = undefined;
+    this.departure = this.s.places?.motion?.departure;
+    this.quietUntil = 0;
+  }
+  settle(seconds) {
+    this.quietUntil = Math.max(this.quietUntil,this.time+seconds);
+  }
+  gardenPass(P,source,night) {
+    const a = P.s.p;
+    const flying = P.mode === 'stork' && P.s.state === 'fly' && P.s.v > 8;
+    if (!source || !flying || !a || night>.45) { this.garden = null; return; }
+    const {p,pan,gain,cutoff} = source;
+    const near = Math.abs(a.y-p.y)<5 && Math.hypot(a.x-p.x,a.z-p.z)<8 && cutoff>1000;
+    if (near && this.garden !== p && this.time >= (this.nextPass ?? 0)) {
+      this.nextPass = this.time + between(14,26);
+      this.settle(2.4);
+      const v = this.mix.play('flock',gain*.83,pan,{at:p,cutoff,rate:between(1,1.14)});
+      if (v) v.district = true;
+    }
+    this.garden = near ? p : null;
+  }
   call() {
     if (this.replyAt || this.time < (this.restUntil ?? 0) || Math.random() > .48) return;
-    if (this.world?.places?.here?.g?.life?.cats?.length)
-      this.replyAt = this.time + between(1.9,3.8);
+    const here = this.world?.places?.here;
+    const P = this.world?.player;
+    if (!here || P?.mode !== 'cat' || P.hush?.(this.s.ear)) return;
+    this.caller = this.neighbour(P,here);
+    if (this.caller) this.replyAt = this.time + between(1.9,3.8);
+  }
+  neighbour(P,here,chosen) {
+    let nearest = 14, candidate;
+    for (const cat of here?.g?.life?.cats || []) {
+      if ((chosen && chosen !== cat) || cat.clip === 'sleep' || P.hush?.(cat.p)) continue;
+      const {d} = this.s.from(cat.p);
+      if (d>=nearest || blocked(P.solid,this.s.ear,cat.p,d)) continue;
+      nearest=d; candidate=cat;
+    }
+    return candidate;
   }
   reply(P,here) {
     if (!this.replyAt || this.time < this.replyAt) return;
     this.replyAt = null;
     if (P.mode !== 'cat' || P.hush?.(this.s.ear)) return;
-    let nearest = 14, side, at;
-    for (const cat of here?.g?.life?.cats || []) {
-      if (cat.clip === 'sleep' || P.hush?.(cat.p)) continue;
-      const {d,pan} = this.s.from(cat.p);
-      if (d>=nearest || blocked(P.solid,this.s.ear,cat.p,d)) continue;
-      nearest=d; side=pan; at=cat.p;
-    }
-    if (side === undefined) return;
+    const at = this.neighbour(P,here,this.caller)?.p;
+    if (!at) return;
+    const {d:nearest,pan:side} = this.s.from(at);
     const voice = this.mix.play('meow',.24*attenuation(nearest,5),side,{rate:between(.82,.92),cutoff:6500,at});
     if (voice) { voice.district=true; this.restUntil=this.time+between(55,100); }
   }
@@ -53,6 +88,7 @@ export class Director {
     }
     if (this.mode !== P.mode) {
       this.mode = P.mode;
+      if (P.mode !== 'cat') this.replyAt = this.caller = null;
       this.flight = P.s.state;
       for (const id of P.mode === 'cat' ? ['meow','stone','call','claw','lap'] : ['wing','feather','flock'])
         m.library.load(id);
@@ -63,8 +99,9 @@ export class Director {
     const here = w?.places?.here;
     if (here?.ears !== this.ears) {
       this.scoped.clear();
+      this.previous.clear();
+      this.resetContacts();
       this.nextProbe=0;
-      this.replyAt = null;
       for (const v of m.active) if (v.district) m.stop(v);
       this.ears = here?.ears;
       this.phase = 0;
@@ -99,29 +136,35 @@ export class Director {
     if (P.mode === 'cat' && P.c.still > 6 && P.c.ground && !P.c.pose?.drink && !P.hush?.(P.c.p)) {
       m.bed('purr','purr',.19 + .025*Math.sin(this.time*.73),.02,3400,'animals');
     }
+    this.basinGain = this.bankGain = 0;
+    this.cafeGain = 0;
     if (!indoors) {
+      this.transport(P,env);
       const best = new Map();
-      const offer = (p) => {
-        const {d,pan} = s.from(p), k = family(p);
-        const gain = (p.g ?? .2) * reach(k,d,p.r ?? 5);
-        if (gain < .003 || (best.get(k)?.gain ?? 0) >= gain) return;
-        best.set(k,{p,d,pan,gain});
-      };
+      const offer = p => offerSource(best,this.previous,s,P.solid,p);
       for (const p of sources(s.basins,here?.ears)) offer(p);
       const cafe = s.places?.cafe;
-      if (guests && cafe) offer({...point(cafe),kind:'voices',g:.18,r:8});
-      // One representative of each family avoids a wall of identical emitters.
-      for (const [k,{p,d,pan,gain}] of best) {
+      if (guests && cafe) {
+        if (cafe !== this.cafe) {
+          this.cafe = cafe;
+          this.terrace = {...point(cafe),kind:'voices',g:.18,r:8,cafe:true};
+        }
+        offer(this.terrace);
+      }
+      this.gardenPass(P,best.get('birds'),night);
+      this.previous.clear();
+      for (const [k,{p,d,pan,gain:g,cutoff}] of best) {
         if (k === 'voices' && !guests) continue;
-        const cut = blocked(P.solid,ear,p,d);
-        const g = gain * (cut ? .38 : 1), cutoff = cut ? 880 : 17000/(1+d/50);
+        this.previous.set(k,p);
+        if (p === this.terrace) this.cafeGain = g/.18;
+        if (s.basins.includes(p)) this.basinGain = Math.max(this.basinGain,g);
         const group = k === 'voices' ? 'people' : ['storks','birds'].includes(k) ? 'animals' : 'world';
         if (beds[k]) m.bed(k,beds[k],g * (k === 'voices' ? .94*env.traffic : .98),pan,cutoff,group,1,p);
         const event = (id,kind,min,max,amount) => {
           if (amount*g < .004) return;
           m.library.load(kind);
-          if (!this.due(id,min,max,this.scoped)) return;
-          const v = m.play(kind,amount*g,pan,{group,cutoff,priority:1,at:p});
+          if (this.time < this.quietUntil || !this.due(id,min,max,this.scoped)) return;
+          const v = m.play(kind,amount*g,pan,{group:kind==='gull'?'animals':group,cutoff,priority:1,at:p});
           if (v) v.district = true;
         };
         switch (k) {
@@ -146,7 +189,6 @@ export class Director {
         }
       }
       this.nearby(P,env,guests,best);
-      this.transport(P,env);
     }
     m.sweep();
     m.report(room,here?.s.id || 'Hassan');
@@ -172,6 +214,7 @@ export class Director {
         m.bed('bank',ocean?'surf':'river',.27*attenuation(nearest,10),pan*.76,13500);
       }
     }
+    if (this.time < this.quietUntil) return;
     if (e.y < 20 && w?.land?.green?.(e.x,e.z) && env.wind > .37 && this.due('leaves',6,19))
       m.play('leaves',.17*env.wind,between(-.67,.67),{group:'world',priority:1});
     if (guests && !P.hush?.(e) && P.crowd?.length && !best.has('voices')) {
@@ -203,10 +246,11 @@ export class Director {
       const {pan,d:bodyDistance} = s.from(centre), cut = blocked(P.solid,s.ear,train,dist);
       s.rail.side.pan.setTargetAtTime(pan,s.x.currentTime,.12);
       const speed = clamp((motion?.speed ?? 9.5)/9.5);
+      if (speed>.35 && dist<22 && !cut) this.settle(1.7);
       const g = .63 * attenuation(dist,19) * (cut ? .42 : 1);
       const approach = clamp(((this.distance ?? bodyDistance)-bodyDistance)/Math.max(.09,this.time-(this.seenAt ?? 0)),-22,22);
       this.distance=bodyDistance; this.seenAt=this.time;
-      for (const id of ['roll','joint','bell']) m.library.load(id);
+      for (const id of ['roll','joint','bell','gull']) m.library.load(id);
       m.bed('rail','roll',g*speed,pan,cut?740:9500,'world',(.7+.3*speed)*343/(343-approach),centre);
       // The centre of each carriage crosses the listener's plane only once.
       // Reject jumps when switching animal or visiting a distant district.
@@ -233,29 +277,6 @@ export class Director {
     }
     if(!train || dist>=100) this.distance=this.axial=undefined;
     this.departure=motion?.departure;
-    for (const boat of p.ferries || []) {
-      const {d,pan} = s.from(boat);
-      const last = this.lastStroke.get(boat);
-      this.lastStroke.set(boat,boat.stroke);
-      if (d>48) continue;
-      const gain = .33*attenuation(d,9);
-      m.library.load('row'); m.library.load('hull');
-      if (last !== undefined && last !== boat.stroke && boat.effort>.12) {
-        const side = boat.stroke%2 ? 1 : -1;
-        const blade = {x:boat.x+side*1.6*Math.sin(boat.yaw),y:boat.y,z:boat.z+side*1.6*Math.cos(boat.yaw)};
-        const opposite = s.from({x:2*boat.x-blade.x,y:boat.y,z:2*boat.z-blade.z});
-        if(d<15) {
-          const g=gain*boat.effort;
-          // A second splash and stray drops trail the opposite working blade.
-          impact(s,'world',opposite.pan,between(92,118),.105*g,.21,.057);
-          const out=s.side(opposite.pan,1.3,'world');
-          s.burst(960,.95,.26*g,.026,.26,'bandpass',440,out,.064);
-          for(let i=0;i<3;i++)
-            s.burst(between(1800,3900),4,between(.04,.11)*g,.003,.052,'bandpass',1350,out,.64+i*.087+between(0,.05));
-        }
-        m.play('row',gain*boat.effort*between(.76,1.08),s.from(blade).pan,{group:'world',at:blade,cutoff:13000/(1+d/23)});
-      }
-      if (this.due('hull'+boat.index,4,14)) m.play('hull',gain*.7,pan,{group:'world',at:boat});
-    }
+    for (const boat of p.ferries || []) ferrySounds(this,boat);
   }
 }

@@ -126,7 +126,11 @@ export class Mixer {
   bed(key, kind, gain, pan, cutoff, group = 'world', rate = 1, at) {
     if (gain < .003) return;
     let slot = this.slots.get(key);
-    if (!slot) { slot = { next: 0 }; this.slots.set(key,slot); }
+    if (slot && slot.kind !== kind) {
+      for (const v of this.active) if (v.slot === slot) this.stop(v);
+      slot = null;
+    }
+    if (!slot) { slot = { kind, next: 0 }; this.slots.set(key,slot); }
     slot.used = true;
     const t = this.x.currentTime;
     for (const v of this.active) if (v.slot === slot && !v.stopped) {
@@ -135,11 +139,12 @@ export class Mixer {
       this.position(v,pan,cutoff);
       v.source.playbackRate.setTargetAtTime(rate * v.pitch,t,.25);
     }
-    if (slot.next > t && this.sounding(key)) return;
+    if (slot.next > t && (slot.missed || this.sounding(key))) return;
     const pitch = between(.97,1.03);
     const v = this.play(kind,gain,pan,{ slot, group, cutoff, priority: 1, rate: rate*pitch, at, positional:key!=='purr',
       length: between(4.5,8.5), fade: kind === 'roll' ? .4 : .85 });
     if (v) v.pitch=pitch;
+    slot.missed = !v;
     slot.next = v ? v.end - v.fade : t + .22;
   }
   sounding(key) {
