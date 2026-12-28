@@ -444,7 +444,8 @@ varying vec3 vBind, vBindN, vCoat, vComb; varying vec4 vPaint; varying float vH,
 uniform float uShells;`;
 const COAT_FRAG = /* glsl */`
 varying vec3 vBind, vBindN, vCoat, vComb; varying vec4 vPaint; varying float vH, vLen;
-uniform sampler2D uHair; uniform float uShells;
+uniform sampler2D uHair; uniform float uShells, uSoak;
+float soaked(vec4 h) { return smoothstep(uSoak + 0.012, uSoak - 0.012, vBind.y + 0.02 * (h.b - 0.5)) * step(0.004, uSoak); }     // legs that stood in water: dark, flat hair up to the waterline
 vec4 hairAt(vec3 q, float s) {                               // projected along the dominant bind-pose axis
   vec3 a = abs(vBindN), p = q * s, dx = dFdx(vBind) * s, dy = dFdy(vBind) * s;
   if (a.x > a.y && a.x > a.z) return textureGrad(uHair, p.zy, dx.zy, dy.zy);
@@ -463,7 +464,7 @@ vec3 coatColor(vec4 h, float lvl) {                  // lvl: 0 root .. 1 tip
   b *= 1.0 - 0.75 * smoothstep(0.62, 0.86, h.a + 0.25 * (h.b - 0.5)) * smoothstep(0.55, 0.15, vCoat.y); g = max(g, smoothstep(0.62, 0.86, h.a) * smoothstep(0.0, 0.2, vCoat.y));  // ginger flecks in the black
   vec3 ginger = mix(vec3(0.60, 0.345, 0.155), vec3(0.44, 0.205, 0.078), bars * 0.7) * mix(0.72, 1.12, lvl);
   vec3 black = mix(vec3(0.030, 0.020, 0.014), vec3(0.046, 0.028, 0.018), bars * 0.5 + 0.5 * h.a) * mix(0.8, 1.25, lvl);
-  return mix(mix(mix(white, ginger, g), black, b) * tone, vPaint.rgb, vPaint.a);
+  return mix(mix(mix(white, ginger, g), black, b) * tone * mix(vec3(1.0), vec3(0.50, 0.46, 0.41), soaked(h)), vPaint.rgb, vPaint.a);
 }
 // Wrapped diffuse, light through the tips, and a soft strand highlight. directLight.color already holds the shadow.
 void RE_Direct_Fur(const in IncidentLight L, const in vec3 P, const in vec3 N, const in vec3 V, const in vec3 Nc, const in PhysicalMaterial m, inout ReflectedLight r) {
@@ -497,7 +498,7 @@ function coatMaterial(uniforms, shell) {
     sh.fragmentShader = sh.fragmentShader.replace('#include <lights_physical_pars_fragment>', '#include <lights_physical_pars_fragment>\n' + COAT_FRAG)
       .replace('#include <map_fragment>', shell ? /* glsl */`
         if (vLen < 0.0003) discard;
-        vec4 hr = hairAt(vBind, 16.5); if (hr.r < vH * 0.62) discard;
+        vec4 hr = hairAt(vBind, 16.5); if (hr.r < vH * 0.62 || vH > 0.35 && soaked(hr) > 0.5) discard;
         vec4 lock = lockAt(); float lk = 0.5 + clamp((lock.b - 0.5) * 2.2, -0.5, 0.5) * smoothstep(0.0006, 0.0045, vLen), tall = hr.r * (0.55 + 0.65 * lk) * mix(1.0, 0.62 + 0.55 * smoothstep(0.30, 0.68, lock.b), smoothstep(0.0045, 0.0085, vLen));
         diffuseColor.a = clamp(0.5 + (tall - vH * 0.80) * 5.0, 0.0, 1.0);
         diffuseColor.rgb = coatColor(vec4(hr.r, hr.g, lk, lock.a), vH); diffuseColor.rgb *= mix(0.72 + 0.2 * diffuseColor.rgb, vec3(1.0), smoothstep(0.0, 0.7, vH + 0.35 * (lk - 0.5)));` : /* glsl */`
@@ -597,7 +598,7 @@ export class Cat {
     const skin = buildSkin(), furry = [];
     for (let i = 0; i < skin.idx.length; i += 3) if (max(skin.fur[skin.idx[i] * 4 + 3], skin.fur[skin.idx[i + 1] * 4 + 3], skin.fur[skin.idx[i + 2] * 4 + 3]) > 0.0004) furry.push(skin.idx[i], skin.idx[i + 1], skin.idx[i + 2]);
     const base = skin.geometry(skin.idx), fur = new THREE.InstancedBufferGeometry(); fur.setIndex(furry); for (const k in base.attributes) fur.setAttribute(k, base.attributes[k]);
-    this.uniforms = { uHair: { value: hairTexture() }, uShells: { value: shells }, uPupil: { value: 0.27 } };
+    this.uniforms = { uHair: { value: hairTexture() }, uShells: { value: shells }, uPupil: { value: 0.27 }, uSoak: { value: 0 } };
     this.materials = [coatMaterial(this.uniforms, false), coatMaterial(this.uniforms, true), eyeMaterial(this.uniforms)];
 
     this.bones = BONES.map(p => { const b = new THREE.Bone(); b.matrixAutoUpdate = false; b.position.fromArray(p); return b; });
@@ -719,7 +720,7 @@ export class Cat {
     // ── trunk ──
     const g = this.phase, c2 = cos((g * 2 - 0.12) * TAU), gal = run * (1 - air), breath = sin(t * mix(2.2, 9, moving)), gait = walk + 0.55 * trot * (1 - run), sway = sin(ph) * gait;
     const bob = walk * 0.0035 * c2 + trot * (1 - run) * -0.008 * cos((g * 2 - duty) * TAU) + gal * 0.020 * sin((g - 0.60) * TAU);
-    const flex = gal * (0.40 * cos((g - 0.92) * TAU) - 0.02) + air * mix(0.16, -0.30, sstep(-0.6, 1.2, s.vy)) + walk * 0.02 * c2 + s.squash * -6 + sit * SEAT.flex + this.camp * 0.34 * sin((this.cph - 0.16) * TAU) * climb;
+    const flex = gal * (0.40 * cos((g - 0.92) * TAU) - 0.02) + air * mix(0.16, -0.30, sstep(-0.6, 1.2, s.vy)) + walk * 0.02 * c2 + s.squash * -6 + sit * SEAT.flex + climb * (0.12 + this.camp * 0.30 * sin((this.cph - 0.16) * TAU));
     const pitch = s.slope * 0.92 * (1 - air) + gal * 0.13 * sin((g - 0.47) * TAU) + air * clamp(s.vy * 0.16, -0.24, 0.50) + sit * SEAT.pitch * (1 - climb) + climb * (PI / 2 - 0.05), roll = s.turn * 0.046 * moving * min(v, 3);
     const root = B[0]; root.position.set(sway * 0.007 + idle * 0.0025 * sin(t * 0.43), BONES[0][1] + bob + s.squash - 0.004 * walk - 0.006 * walk * v - 0.010 * trot - 0.018 * gal - SEAT.y * sit - 0.050 * s.crouch, BONES[0][2] - sit * SEAT.z + 0.022 * s.rise * sin(PI * s.sitT) * -1);
     if (s.rise) root.position.y += 0.012 * s.rise * sin(PI * clamp(s.sitT * 1.4));      // the push
@@ -748,10 +749,10 @@ export class Cat {
       if (sit > 0 && l.hind) { v1.set(l.s * 0.05, 0.02, 1); lean.lerp(v1.normalize(), l.sw); }
       if (bk && l.hind) { v1.set(l.s * 0.04, 0.55, 1); lean.lerp(v1.normalize(), bk * 0.55 * sstep(0.212, 0.165, D.py) * (1 - need)); }      // crouching, the heel comes down
       if (bk && !l.hind) { v1.set(l.s * 0.05, 1, -0.14); lean.lerp(v1.normalize(), bk * 0.9 * sstep(0.13, 0.10, D.ny)); }                                                     // and the wrist stands over the paw, so that the elbow stays down
-      if (climb && l.hind) { v1.set(l.s * 0.22, -0.80, 0.48); lean.lerp(v1.normalize(), climb * 0.85 * (1 - need)); }      // on a shaft the heel hangs down along the stone
+      if (climb && l.hind) { v1.set(-l.s * 0.42, -0.78, 0.50); lean.lerp(v1.normalize(), climb * 0.85 * (1 - need)); }      // on a shaft the heel hangs down along the stone
       lean.normalize().applyAxisAngle(side, -l.curl * (l.hind ? 0.35 : 0.95) * (1 - air) + air * (l.hind ? 0.5 * sstep(0, 1, s.vy) : -0.75 * sstep(-0.2, 1, s.vy)));
       wrist.copy(ball).addScaledVector(lean, l3);
-      this.pole.set(l.s * (l.hind ? 0.10 : 0.05), l.hind ? 0.1 : -0.1, l.hind ? -1 : 1).applyQuaternion(girdle.quaternion); if (l.hind && climb) this.pole.lerp(v1.set(l.s * 1.1, -0.05, -0.55).applyQuaternion(girdle.quaternion), climb); if (l.hind && sit > 0) this.pole.lerp(v1.set(l.s * SEAT.out, 1, -0.45), sit); if (!l.hind) this.pole.add(v1.set(climb * l.s * 0.5, 0, 0.5).applyQuaternion(this.cq)); if (!l.hind && bk) { const q = bk * sstep(0.20, 0.10, D.ny); this.pole.x += l.s * 0.09 * q; this.pole.y += 1.1 * bk * sstep(0.075, 0.035, D.ny); } if (i === wa.leg && s.wash > 0.002) this.pole.lerp(v1.set(l.s * 0.75, -1, 0.35), s.wash);
+      this.pole.set(l.s * (l.hind ? 0.10 : 0.05), l.hind ? 0.1 : -0.1, l.hind ? -1 : 1).applyQuaternion(girdle.quaternion); if (l.hind && climb) this.pole.lerp(v1.set(l.s * 0.80, 0.10, -0.80).applyQuaternion(girdle.quaternion), climb); if (l.hind && sit > 0) this.pole.lerp(v1.set(l.s * SEAT.out, 1, -0.45), sit); if (!l.hind) this.pole.add(v1.set(climb * l.s * 1.0, climb * 0.25, 0.5).applyQuaternion(this.cq)); if (!l.hind && bk) { const q = bk * sstep(0.20, 0.10, D.ny); this.pole.x += l.s * 0.09 * q; this.pole.y += 1.1 * bk * sstep(0.075, 0.035, D.ny); } if (i === wa.leg && s.wash > 0.002) this.pole.lerp(v1.set(l.s * 0.75, -1, 0.35), s.wash);
       v6.copy(ball); twoBone(knee, hip, wrist, l1, l2, this.pole); ball.copy(wrist).addScaledVector(lean, -l3);
       if (climb && l.hind) { v1.subVectors(wrist, knee).cross(v2.subVectors(knee, hip)); if (v1.lengthSq() > 1e-9) side.lerp(v1.normalize(), climb).normalize(); }                     // knees out: the hinge turns with the thigh
       const b0 = B[ids[0]], b1 = B[ids[1]], b2 = B[ids[2]], b3 = B[ids[3]], toe = this.pole;
@@ -845,7 +846,7 @@ export class Cat {
   }
   // Out of the water a standing cat shakes one paw after another for a few seconds; the least movement ends it.
   shakePaw(dt, pose, v, spin) {
-    const W = this.wet, s = this.s; if (pose.wade > 0.02) { W.left = 7; W.next = 0.7; W.n = 0; } if (!W.left && !W.k) return;
+    const W = this.wet, s = this.s, K = this.uniforms.uSoak; K.value = pose.wade > 0.02 ? damp(K.value, pose.wade + 0.022, 5, dt) : damp(K.value, 0, 0.09, dt); if (pose.wade > 0.02) { W.left = 7; W.next = 0.7; W.n = 0; } if (!W.left && !W.k) return;
     const calm = !(pose.wade > 0.005) && v < 0.05 && !(pose.speed > 0.02) && !pose.rise && !s.sitT && !this.D.k && spin < 0.1 && s.air < 0.05 && !s.climb; if (!(pose.wade > 0.02)) W.left = max(W.left - dt, 0);
     if (!calm) { W.t = -1; W.next = max(W.next, 0.5); } else if (W.t >= 0) { if ((W.t += dt) > 0.85) { W.t = -1; W.next = 0.7 + 0.35 * (W.n * 7 % 4); } } else if (W.left && (W.next -= dt) < 0 && this.legs.every(l => l.u < 0)) { W.t = 0; W.leg = [1, 0, 3, 2][W.n++ % 4]; this.onShake?.(W.leg); }
     W.k = damp(W.k, W.t >= 0 ? sstep(0, 0.16, W.t) * sstep(0.85, 0.66, W.t) : 0, W.t >= 0 ? 30 : 22, dt); if (W.k < 1e-3 && W.t < 0) W.k = 0; if (!W.k) return;
@@ -863,7 +864,7 @@ export class Cat {
   climbLegs(dt, pose, climb) {
     const sp = pose.climbSpeed || 0, r = clamp(pose.radius || 0.6, 0.2, 9), sg = sp < 0 ? -1 : 1, go = abs(sp) > 0.015, k = sstep(0, 1, climb); this.cph += abs(sp) * dt / BOUND; this.camp = damp(this.camp, go ? 1 : 0, go ? 7 : 5, dt) * (climb > 0.5 ? 1 : climb * 2);
     this.legs.forEach((l, i) => {
-      const home = l.hind ? 0.034 : mix(0.402, 0.440, this.camp), wide = (l.hind ? 0.070 : mix(0.132, 0.105, clamp((r - 0.4) / 0.3))) * l.s, S = BOUND * HOLD, lp = frac(sg > 0 ? this.cph - CLIMB[i] + HOLD * 0.5 : this.cph + CLIMB[i] + HOLD * 0.5); if (l.cy !== l.cy) l.cy = home + (l.s > 0 ? 0.018 : -0.014);
+      const home = l.hind ? 0.060 : mix(0.368, 0.392, this.camp), wide = (l.hind ? 0.142 : mix(0.112, 0.092, clamp((r - 0.4) / 0.3))) * l.s, S = BOUND * HOLD, lp = frac(sg > 0 ? this.cph - CLIMB[i] + HOLD * 0.5 : this.cph + CLIMB[i] + HOLD * 0.5); if (l.cy !== l.cy) l.cy = home + (l.s > 0 ? 0.018 : -0.014);
       l.cy -= sp * dt; if (l.cu < 0 && climb > 0.9 && go && (lp > HOLD || abs(l.cy - home) > S * 0.62)) { l.cu = 0; l.cf = l.cy; } if (l.cu >= 0) { l.cf -= sp * dt; l.cu += dt / clamp(BOUND * (1 - HOLD) / max(abs(sp), 0.2), 0.10, 0.24); l.cy = mix(l.cf, home + (go ? sg * S * 0.5 : 0), sstep(0, 1, l.cu)); if (l.cu >= 1) { l.cu = -1; this.steps++; if (go) this.onStep?.(i, 0.6); } }
       const a = Math.asin(clamp(wide / r, -0.9, 0.9)), h = l.cu >= 0 ? 0.030 * sin(PI * l.cu) : 0; l.nrm.set(sin(a), 0, cos(a)); v1.set(sin(a) * (r + h), l.cy, cos(a) * (r + h) - r); l.pos.lerp(v1, k); l.nrm.lerp(AY, 1 - k).normalize(); l.load = 1; l.curl *= 1 - k;
     });
@@ -883,7 +884,7 @@ export class Cat {
     for (let i = 0; i < TAIL_N; i++) {
       const k = i / (TAIL_N - 1); let e = TAIL_STAND[i] * wS + TAIL_WALK[i] * wW + TAIL_RUN[i] * wR + TAIL_AIR[i] * wA; e = mix(e, TAIL_UP[i], up * (1 - climb) * (1 - air)); e = mix(e, TAIL_CLIMB[i], climb); e = mix(e, TAIL_SIT[i], sit) * D2R;
       e += hipPitch * (0.75 - 0.5 * k) * calm + M.e * sway * (1 - 0.3 * k) - air * clamp(s.vy * 0.20, -0.55, 0.45) * (1 - 0.3 * k) + abs(tip) * k * k * (0.30 - 0.1 * sit);
-      const h = mix(hipYaw * (1.5 - 0.4 * k) + M.h * sway * (0.4 + 0.8 * k) - s.turn * (0.16 + 0.22 * k) * (1 - climb), TAIL_WRAP[i] * D2R + s.turn * 0.1, sit) + tip * k * k * (0.9 - 0.25 * sit); T[i].D.set(sin(h) * cos(e), sin(e), cos(h) * cos(e)).applyQuaternion(gq); if (tp) { T[i].d.copy(T[i].D); T[i].w.set(0, 0, 0); }
+      const h = mix(hipYaw * (1.5 - 0.4 * k) + M.h * sway * (0.4 + 0.8 * k) - s.turn * (0.16 + 0.22 * k) * (1 - climb) + climb * (0.62 * sin(k * 4.4) * (1 + 0.25 * sin(this.t * 0.8)) - 0.10), TAIL_WRAP[i] * D2R + s.turn * 0.1, sit) + tip * k * k * (0.9 - 0.25 * sit); T[i].D.set(sin(h) * cos(e), sin(e), cos(h) * cos(e)).applyQuaternion(gq); if (tp) { T[i].d.copy(T[i].D); T[i].w.set(0, 0, 0); }
     }
     this.tailFresh = false; const n = Math.ceil(dt * 120 - 1e-6), hs = dt / max(n, 1), speed = this.tailVel.length();
     for (let c = 0; c < n; c++) for (let i = 0; i < TAIL_N; i++) {

@@ -53,6 +53,7 @@ vec4 G = texture2D(uGr, (vWP.xz - uGrAt.xy + .5) * uGrAt.zw), A = nz(vWP.xz * .0
 float bare = smoothstep(.44, .66, G.r * .75 + (a.r - .5) * .55 + (b.a - .5) * .25 + (c.r - .5) * .30), tr = G.g + (b.a - .5) * .34 + (e0.r - .5) * .22 + (c.g - .5) * .10, path = smoothstep(.44, .56, tr), rim = smoothstep(.12, .42, tr) * (1. - path), dry = smoothstep(.30, .70, A.r * .5 + a.a * .3 + e0.g * .2);
 vec3 grass = mix(${rgb(.31, .335, .17)}, ${rgb(.40, .405, .215)}, a.r); grass = mix(grass, ${rgb(.56, .50, .335)}, .25 + .60 * dry); grass *= (.50 + .55 * c.r + .4 * d.g) * (.76 + .36 * b.g);
 grass = mix(grass, ${rgb(.43, .345, .25)} * (.7 + .5 * d.r), smoothstep(.54, .70, c.a * .5 + b.r * .5) * .7);
+grass = mix(grass, sward(grass, vWP.xz, px), .72);
 vec3 soil = pal(${rgb(.40, .315, .24)}, ${rgb(.475, .385, .30)}, ${rgb(.545, .455, .36)}, a.r * .5 + b.g * .3 + e0.a * .2) * (.66 + .34 * c.g + .34 * d.r); soil = mix(soil, soil * vec3(.80, .77, .74), smoothstep(.50, .72, e0.b * .6 + b.r * .4));
 vec3 way = pal(${rgb(.445, .385, .32)}, ${rgb(.515, .45, .38)}, ${rgb(.465, .39, .315)}, b.r) * (.78 + .18 * c.g + .24 * d.g) * (.90 + .16 * e0.r); alb = mix(grass, soil, max(bare, rim * .85)); alb = mix(alb, way, path); alb *= 1. - .30 * rim * smoothstep(.25, .42, tr);
 float leaf = G.a * smoothstep(.35, .65, b.r); alb = mix(alb, mix(${rgb(.29, .215, .14)}, ${rgb(.44, .335, .21)}, c.r) * (.6 + .6 * d.g), leaf * .85 * (1. - path));

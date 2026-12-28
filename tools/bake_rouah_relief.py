@@ -83,6 +83,34 @@ def leafwork(sh, region, rnd, R0, R1, stems=.0095, H=.034, n=12000, fill=True, k
             w = int(r * 3.2 * sh.k) + 2; a0, a1, b0, b1 = max(0, yy - w), yy + w, max(0, xx - w), xx + w; sub = dist[a0:a1, b0:b1]; sub[np.hypot(sh.x[a0:a1, b0:b1] - x, sh.y[a0:a1, b0:b1] - y) < r * 1.32] = 0
         g = unary_union([g, unary_union(more).intersection(region)]); M += mids
     m = sh.mask(g); h = up(sh.inside(m), .020) * H; rib = sh.mask(lines([q for q in M if len(q) > 1], .0030)); h -= np.where(m, .011 * np.clip(1 - sh.to(rib) / .006, 0, 1), 0); s = sh.mask(lines(st, stems).intersection(region)); ds = sh.inside(s); near = sh.to(s); h = np.where(near < .006, 0, h); return np.maximum(h, up(ds, stems) * H * .95)
+def vine(sh, region, rnd, keep, start, H=.036, top=.36, low=.085):
+    """one growing vine: every scroll springs from the outer turn of another and winds the other way, so that a stem can be followed from scroll to scroll through the whole field; between the stems the ground stays free. Largest first, and only the corners that stay empty get a leaf"""
+    k = 80; x0, y0, x1, y1 = region.bounds; X, Y = np.meshgrid(np.arange(x0, x1, 1 / k), np.arange(y1, y0, -1 / k)); im = Image.new('1', (X.shape[1], X.shape[0])); d_ = ImageDraw.Draw(im); q = lambda g: [((x - x0) * k, (y1 - y) * k) for x, y in g.exterior.coords]; d_.polygon(q(region), fill=1); d_.polygon(q(keep), fill=0)
+    clear = edt(np.pad(np.asarray(im), 1))[1:-1, 1:-1] / k - .030; C = []
+    def put(x, y, r, j): C.append((x, y, r, -C[j][3] if j >= 0 else 1, j))
+    i = np.argmin(np.hypot(X - start[0], Y - start[1])); put(X.flat[i], Y.flat[i], min(top, clear.flat[i]), -1)
+    while len(C) < 400:
+        D = np.stack([np.hypot(X - c[0], Y - c[1]) - c[2] for c in C]); j = D.argmin(0); near = np.take_along_axis(D, j[None], 0)[0]; np.put_along_axis(D, j[None], 9, 0); other = D.min(0) - .020 if len(C) > 1 else np.full_like(near, 9)
+        ok = (near <= clear) & (near <= other) & (near <= top) & (near >= low); v = np.where(ok, near + .05 * np.minimum(clear, .3), 0); i = int(v.argmax())
+        if v.flat[i] <= 0: break
+        put(X.flat[i], Y.flat[i], near.flat[i], int(j.flat[i]))
+    main, thin, G, M = [], [], [], []
+    for x, y, R, d, j in C:
+        a0 = math.atan2(C[j][0] - x, C[j][1] - y) if j >= 0 else 0; T = 1.62 if R > .22 else 1.42 if R > .13 else 1.18; f = lambda t: (R * (1 - .60 * max(0, (t * T - .72) / (T - .72)) ** 1.15), a0 + d * t * T * 2 * PI)
+        P = [(x + r * math.sin(a), y + r * math.cos(a)) for r, a in (f(i / 90) for i in range(91))]; c = int(90 * .80 / T); main.append(P[:c + 1]); thin.append(P[c:])
+        r, a = f(1); b = a + d * (PI / 2 + .55); u, v = x + r * math.sin(a), y + r * math.cos(a)
+        for e, l, w, z in ((0, .92, .27, .8), (-1.0, .60, .19, -.9)): g, m = leaf(u, v, b + d * e, R * l, R * w, d * z); G.append(g); M.append(m[1:-2])
+        for t in ((.16, .40, .66, .90, 1.12) if R > .22 else (.20, .50, .80) if R > .13 else (.35,)):      # leaves on the inner side of the turn
+            r, a = f(t / T); g, m = leaf(x + r * math.sin(a), y + r * math.cos(a), a + d * (PI / 2 + .55), R * (.54 if t < .8 else .36), R * (.165 if t < .8 else .13), d * .95); G.append(g); M.append(m[1:-2])
+    st = lines(main, .0185); ti = lines(thin, .0140); g = unary_union(G).intersection(region); taken = sh.mask(unary_union([g, st, ti, *[Point(c[0], c[1]).buffer(c[2]) for c in C]])); dist = sh.inside(sh.mask(region.difference(keep)) & ~taken); more = []
+    for _ in range(160):                                              # the three-cornered gaps between the scrolls
+        i = int(dist.argmax()); r = dist.flat[i]
+        if r < .036: break
+        yy, xx = np.unravel_index(i, sh.n); u, v = sh.x[yy, xx], sh.y[yy, xx]; r = min(r, .10); c = min(C, key=lambda c: math.hypot(c[0] - u, c[1] - v) - c[2]); a = math.atan2(u - c[0], v - c[1]); o = math.hypot(u - c[0], v - c[1]) - c[2]
+        for e, l in ((0, 1.0), (.95, .62), (-.95, .62)): p, m = leaf(u - math.sin(a) * o, v - math.cos(a) * o, a + e, (o + r * .85) * l, r * .46 * (1 if e == 0 else .8), .3 * (e or .6)); more.append(p); M.append(m[1:-2])
+        w = int(r * 2.2 * sh.k) + 2; sub = np.s_[max(0, yy - w):yy + w, max(0, xx - w):xx + w]; dist[sub][np.hypot(sh.x[sub] - u, sh.y[sub] - v) < r * 2] = 0
+    g = unary_union([g, unary_union(more).intersection(region)]); m = sh.mask(g); h = up(sh.inside(m), .018) * H * .86; rib = sh.mask(lines([q for q in M if len(q) > 1], .0030)); h -= np.where(m, .010 * np.clip(1 - sh.to(rib) / .006, 0, 1), 0)
+    s = sh.mask(st.union(ti).intersection(region)); h = np.where(sh.to(s) < .007, 0, h); return np.maximum(h, up(sh.inside(s), .0135) * H), C
 def lobes(r, yc, n, a, bulge, dart=0):
     """the scalloped edge of an arch from -a to +a about the crown: n round lobes biting outwards, between them pointed ones if dart > 0 (their share of a lobe)"""
     o, cusp = [], []; tot = n + (n - 1) * dart; t = -a
@@ -155,7 +183,7 @@ def outer():
     roll = np.sqrt(np.clip(1 - ((r - R2) / .036) ** 2, 0, 1)); h = np.where(P1 & above & (np.abs(r - R2) < .05), np.maximum(-.035, -.035 + .062 * roll), h)
     out = np.sqrt(np.clip(1 - ((r - R4) / .030) ** 2, 0, 1)); h = np.where(above & (np.abs(r - R4) < .045), -.040 + .060 * out, h)
     # spandrels
-    FX, FY = 5.60, 10.14; field = box(0, IMP + .02, FX - .05, FY - .05).difference(Point(0, YC).buffer(R4 + .05, quad_segs=64)); field = max(getattr(field, 'geoms', [field]), key=lambda g: g.area); sx, sy = 4.45, 9.13; disc = Point(sx, sy).buffer(.50); lw = leafwork(sh, field, rnd, .40, .075, keep=disc); fm = sh.mask(field.buffer(.0)); h = np.where(fm, -.036 + lw, h); s, on = shell(sh, sx, sy, .40, .066); ringm = np.sqrt(np.clip(1 - ((np.hypot(sh.x - sx, sh.y - sy) - .475) / .02) ** 2, 0, 1)); h = np.where(on, np.maximum(-.050 + s, -.050 + .05 * ringm), h)
+    FX, FY = 5.60, 10.14; field = box(0, IMP + .02, FX - .05, FY - .05).difference(Point(0, YC).buffer(R4 + .05, quad_segs=64)); field = max(getattr(field, 'geoms', [field]), key=lambda g: g.area); sx, sy = 4.45, 9.13; disc = Point(sx, sy).buffer(.50); lw = vine(sh, field, rnd, disc, (3.66, 9.50))[0]; fm = sh.mask(field.buffer(.0)); h = np.where(fm, -.036 + lw, h); s, on = shell(sh, sx, sy, .40, .066); ringm = np.sqrt(np.clip(1 - ((np.hypot(sh.x - sx, sh.y - sy) - .475) / .02) ** 2, 0, 1)); h = np.where(on, np.maximum(-.050 + s, -.050 + .05 * ringm), h)
     # frame: a roll, then a band with a plain running scroll, then another roll
     side = (sh.x > FX) & (sh.y > IMP); d = np.where(sh.y > FY + (sh.x - FX), sh.y - FY, sh.x - FX); isband = (d > 0) & above; B0, B1 = .05, .62
     bs = [];

@@ -74,6 +74,12 @@ Wings of other birds are a quarter as loud as in V1 (`near()`, `claps()`): the u
 | `src/player.js` | Round 14: pillars are caught by a jump from nearly any side, by a running jump and by leaning on them; `sound.pat` and `sound.claw` are called as before |
 | `src/site/fountains.js`, `court.js`, `royal.js`, `src/core/solid.js` | Round 14: the six great star basins now hold water (`solid.pools`), so the cat splashes there; the floor of every basin lies 12 to 13 cm under its water, in the districts too. River and shore are unchanged |
 | `src/site/kasbah*.js`, `chellah*.js` | Round 14: more visitors, a rampart tower and foam at the Kasbah, new arrival point at its gate; ids of the sights and the sound points are unchanged |
+| `src/player.js`, `src/cat.js` | Round 15: the look after an arrival finishes even while the cat walks; the guided flight starts on another corner of the tower. The cat's climbing pose, wet fur and rings round its legs in a basin are only drawn. `sound.pat`, `sound.claw` and the splashes are called as before |
+| `src/site/folk.js`, `life.js`, `quay.js` | Round 15: people use their hands, 26 sit on the boulders of the river (`land.sitters`, called from `world.js` once the stones are solid), and some children run along the walks. Existing walkers keep their steps. Nobody new makes a sound |
+| `src/world.js`, `src/core/contact.js`, `quay.js` | Round 15: only light. The farthest shadow map reaches 3500 m instead of 1500, and the bluff over the riverside road throws a shadow |
+| `src/site/plants.js`, `src/core/air.js` | Round 15: thicker trunks and larger crowns of the fan palms, for the cat and the stork as well |
+| `src/site/detail.js`, `districts.js` | Round 15: only light. The town's street lamps inside an open district are put out (`world.lights.skip`); the district has its own |
+| `src/site/esplanade.js` | Round 15: the pillars are not drawn from more than 900 m away; they stay solid |
 
 ## Who changes what from now on
 - Sound work: `src/sound.js`, `src/audio/`, movement and timing of boats and tram (`crossings.js`, `passengers.js`), the sound calls in `world.js`.
