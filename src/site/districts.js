@@ -1,7 +1,7 @@
 import * as THREE from 'three'; import { release } from '../core/geo.js'; import { U, light, bakeLamps, cutOf, cutShadow } from '../core/shade.js'; import { LOD } from './esplanade.js'; import { steps, whole, rest } from '../core/steps.js';
 // Places far from the tower. Each is a module of its own (rules: sources/council/DISTRICTS.md), built a little in every frame when a visitor comes near and thrown away when they leave, so that a phone never holds two of them.
 const CODE = import.meta.glob('./{chellah,kasbah,rouah}.js');
-export const SITES = [{ id: 'chellah', x: -690, z: 1790, r: 190, n: 100 }, { id: 'kasbah', x: -745, z: -1225, r: 250, n: 100 }, { id: 'rouah', x: -1757, z: 568, r: 130, n: 100 }], OPEN = 430, SHUT = 640, WIDE = 260;
+export const SITES = [{ id: 'chellah', x: -690, z: 1790, r: 190, n: 100 }, { id: 'kasbah', x: -745, z: -1225, r: 250, n: 100 }, { id: 'rouah', x: -1757, z: 568, r: 215, n: 100 }], OPEN = 430, SHUT = 640, WIDE = 260;
 const inRing = (R, x, z) => { let q = false; for (let i = 0, j = R.length - 1; i < R.length; j = i++) { const [ax, az] = R[j], [bx, bz] = R[i]; if ((az > z) !== (bz > z) && x < (bx - ax) * (z - az) / (bz - az) + ax) q = !q; } return q; };
 export class Districts {
   constructor(w) { this.w = w; this.here = null; this.busy = null; this.n = 0; this.spots = []; this.bad = new Set(); }

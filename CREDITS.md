@@ -32,6 +32,8 @@
 | Kasbah: mosque of 1150, restored in the 18th century, minaret joined to it in 1940; signal platform; sqala and Tower of the Corsairs; palace of Moulay Ismail | Wikipedia, "Kasbah of the Udayas", and the works it cites |
 | Bab Oudaia, 1195 to 1199; three rooms and a passage that turns | Wikipedia, "Bab Oudaya", and the works it cites |
 | Chellah: gate finished in July 1339; Abu al-Hasan, died in 1351; school and minaret; eels and the women who fed them | Wikipedia, "Chellah" (English), and the works it cites |
+| Bab Rouah: plan, four rooms, a passage that turns four times at a right angle | Small plan printed by J. de La Nézière in 1921; Wikipedia, "Bab er-Rouah" |
+| Bent passages in gates were meant to slow an attack | How such gates work in general; not a finding about Bab Rouah in particular |
 | Positions of the ruins of Sala: forum, Capitol, arch, shops | Plans of the ruins on Wikimedia Commons, linked from the same article |
 | The mosque built with the mausoleum, on the qibla side of the old one | Wikipedia, "Mausoleum of Mohammed V", for the complex built together; the position is read from the map and Caillé's plan |
 | The four faces carved differently | Photographs of the four faces (see [sources/photos](sources/photos/PHOTOS.md)) |
@@ -48,6 +50,7 @@
 - The fountain court: its outline is mapped; the pool, bowls, paving and wall panel are read from photographs. The medallions carry writing in reality and are left blank here.
 - Buildings with no mapped height get an estimated one.
 - Bab Oudaia: size and direction come from the map, the carving from photographs. It is simplified. The photographs settle which side is the carved front that faces the town.
+- Bab Rouah: heights of the rooms, and the storeys, shops and traffic lights around the square, are assumed. Roads and outlines of houses are mapped.
 - West wall: the holes left by the building frames, the worn top and the colours follow photographs in kind, not hole by hole.
 - Pillars: positions are mapped. Heights, drum joints and colours vary by rule within what photographs show.
 - Trees and hedges: positions near the tower are mapped or follow the tree-height data; the kinds are read from photographs.
