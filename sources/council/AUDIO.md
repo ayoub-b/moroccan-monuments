@@ -70,6 +70,13 @@ Wings of other birds are a quarter as loud as in V1 (`near()`, `claps()`): the u
 | `src/ui.js`, `src/style.css`, `src/places.js` | Marrakech: words for getting in and down, a link from each city to the other |
 | `src/site/people.js`, `passengers.js`, `folk.js`, `rouah_traffic.js` | Marrakech: horses, figures with things in their hands, softer shoulders and lanes for its streets. Rabat is drawn as before, compared picture by picture |
 | `src/core/shade.js` | Marrakech: `tall` lamps throw a wider pool on the map of lamp light |
+| `src/core/shade.js`, `stage.js` | Marrakech, second round: `big` lamps (the masts of the square) and a warmer, lighter shade (`uBounce`). Only where `HERE.id` is `marrakech` or a lamp says `big` |
+| `src/player.js` | Marrakech, second round: `put()` shows the whole cat first, then the look rises to the monument; moving takes over at once |
+| `src/site/people.js` | Marrakech, second round: `group.lag` lets the gestures catch up with the music at 8 % at most; figures with `stay` (coachmen) remain when the visitors are hidden |
+| `src/audio/mixer.js` | Marrakech, second round: the music is never realigned, `keepTime()` tells the figures how far they are from the nearest circle |
+| `src/audio/director.js`, `carriage.js` | Marrakech, second round: the kitchens are heard only while they stand (evening) |
+| `src/site/folk.js`, `plants.js`, `birds.js`, `rouah_life.js`, `src/core/firm.js` | Marrakech, second round: softer faces and seams, fuller plants, `birds.js` exports its shapes for the swifts, a roost for the pigeons. The palms, shrubs, faces and pigeons are shared: Rabat shows them too |
+| `src/ui.js` | Marrakech, second round: the nearest main place is looked for up to 420 m away |
 
 ## Who changes what from now on
 - Sound work: `src/sound.js`, `src/audio/`, movement and timing of boats and tram (`crossings.js`, `passengers.js`), the sound calls in `world.js`.

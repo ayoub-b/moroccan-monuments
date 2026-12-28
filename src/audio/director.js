@@ -383,8 +383,30 @@ export class Director {
           case 'birds': if (!marrakech || d<54) event(k,'coo',6,18,env.birds); break;
           case 'sea': event(k,'gull',16,40,.72*(1-night)); break;
           case 'buntings': event(k,'bunting',5,19,env.birds); break;
-          case 'sellers': event(k,'cups',3,9,.8*crowd); break;
-          case 'juice': event(k,'press',6,17,.6); break;
+          case 'sellers': {
+            // The bell rings while the hand shakes it (water in crowd.js).
+            const t = w?.many?.folk?.time;
+            if (!p.of || !Number.isFinite(t)) event(k,'cups',3,9,.8*crowd);
+            else if (Math.sin(t*.5+p.of.x) > .35) event(k,'cups',1.7,2.4,.8*crowd);
+            else this.scoped.delete(k);
+            break;
+          }
+          case 'juice': {
+            // The lever comes down once in every turn of its own sine (the sellers in crowd.js).
+            const t = w?.many?.folk?.time, turn = (t*1.3+p.lever)/6.28318;
+            if (!Number.isFinite(turn)) event(k,'press',6,17,.6);
+            else {
+              const n = Math.ceil(turn), wait = (n-turn)*6.28318/1.3;
+              if (this.pressed?.at !== p) this.pressed = {at:p,n:wait < .13 ? n-1 : n};
+              m.library.load('press');
+              if (wait < .13 && this.pressed.n !== n && this.time >= this.quietUntil) {
+                this.pressed.n = n;
+                const v = m.play('press',.6*g,pan,{group:'people',cutoff,priority:1,at:p,route,wait});
+                if (v) v.district = true;
+              }
+            }
+            break;
+          }
           case 'grill': event(k,'sizzle',4,14,.7); break;
           case 'voices':
             if (activity && !activity.active) break;

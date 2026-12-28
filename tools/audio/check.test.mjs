@@ -11,6 +11,7 @@ import { ferry, service } from '../../src/site/crossings.js';
 import { ridingPoint, landing, docks } from '../../src/site/passengers.js';
 import { Director } from '../../src/audio/director.js';
 import { Sound } from '../../src/sound.js';
+import { Mixer } from '../../src/audio/mixer.js';
 const json = path => JSON.parse(readFileSync(path,'utf8'));
 test('cut list, files and runtime totals match',()=>{
   const sheet=json('docs/audio/cuts.json');
@@ -413,4 +414,18 @@ test('the dancer lands on alternate beats and palms close at the pose maximum',t
   assert.equal(contacts.length,4);assert.equal(contacts[3].at.x,dancer.x);
   s.ear.x=50;folk.time=2.95*beat;d.circleFoley(1);
   assert.equal(contacts.length,4);
+});
+
+test('music runs on without a break and the hands follow the nearest circle',()=>{
+  // every take is a whole number of beats, so that one can follow the other on the audio clock
+  const sheet=json('docs/audio/cuts.json'), tempo={drums:112,ghaita:132};
+  for(const [k,bpm] of Object.entries(tempo)) for(const a of sheet[k]) {
+    const beats=(a.out-a.in)*bpm/60;assert(Math.abs(beats-Math.round(beats))<.001,a.file);
+  }
+  const beat=60/112, folk={time:0,lag:0}, sound={world:{folk,many:{folk}}}, m={sound}, keep=(slot,gain,t)=>Mixer.prototype.keepTime.call(m,'drums',slot,gain,t);
+  const near={first:10};
+  folk.time=5*beat+.25*beat;keep(near,.5,10+3*beat);assert.equal(folk.lag,0);          // together, whole beats apart
+  folk.time-=.12;keep(near,.5,10+3*beat);assert(Math.abs(folk.lag-.12)<1e-9);          // the pictures fell behind
+  keep({first:10.3},.2,10+3*beat+.1);assert.equal(m.lead.slot,near);                    // a farther circle does not pull them away
+  keep({first:99},.9,20);assert.equal(m.lead.slot,near);                                // nor one that has not begun
 });

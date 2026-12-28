@@ -480,13 +480,13 @@ export const HOLD = {
   lance: (f) => { for (let i = 0; i < 3; i++) { const l = off + 11 * 12 + i * 4, b = Js.KNU[1]; wj[i] = D[l] * b[0] + D[l + 1] * b[1] + D[l + 2] * b[2] + D[l + 3]; } eul(root[3], .03, -.03, Rt); put(25, Rt, wj, PO, 1); },
 };
 function horsePose(f, t) {
-  f.root(t, root); D = f.data; off = f.row * TW * 4; f.x = root[0]; f.y = root[1]; f.z = root[2]; const y = root[3], sd = f.sd, n = .5 + .5 * drift(t, sd, 7, .22), a = (f.gait ? .02 + .12 * n * (1 - min(1, f.gait.v)) : .10 + .26 * n) + .015 * sin(t * .9) + (f.gait ? .03 * min(1, f.gait.v) * sin(f.gait.ph * 2 * TAU) : 0), q = .10 * drift(t, sd + 1, 6, .25), O = (R, o, b) => put(b, R, o, HB[b], 1), chain = (R, o, a_, b_, r) => { const A = HB[a_], B = HB[b_]; return xf(R, B[0] - A[0], B[1] - A[1], B[2] - A[2], r, o, 1); };
+  f.root(t, root); D = f.data; off = f.row * TW * 4; f.x = root[0]; f.y = root[1]; f.z = root[2]; const y = root[3], sd = f.sd, n = .5 + .5 * drift(t, sd, 7, .22), rest = f.gait ? (f.rest = (f.rest ?? (f.gait.v < .02 ? 1 : 0)) + ((f.gait.v < .02 ? 1 : 0) - (f.rest ?? 0)) * .04) : 1, a = (f.gait ? .02 + .12 * n * (1 - min(1, f.gait.v)) + rest * (.10 + .20 * hsh(sd, 9) + .16 * n) : .10 + .26 * n) + .015 * sin(t * .9) + (f.gait ? .03 * min(1, f.gait.v) * sin(f.gait.ph * 2 * TAU) : 0), q = .10 * drift(t, sd + 1, 6, .25), O = (R, o, b) => put(b, R, o, HB[b], 1), chain = (R, o, a_, b_, r) => { const A = HB[a_], B = HB[b_]; return xf(R, B[0] - A[0], B[1] - A[1], B[2] - A[2], r, o, 1); };
   eul(y, 0, 0, Rp); oP[0] = 0; oP[1] = 1.1 + (f.gait ? bob(f.gait) : 0); oP[2] = 0; O(Rp, oP, 0); eul(q * .6, a * .7, 0, Rt); mul(Rp, Rt, Rc); chain(Rp, oP, 0, 1, oC); O(Rc, oC, 1); eul(q * .8, a * .5, 0, Rt); mul(Rc, Rt, Rn); chain(Rc, oC, 1, 2, oN); O(Rn, oN, 2); eul(q * .5, -a * .85 + .04 * drift(t, sd + 7, 2.3, .3), 0, Rt); mul(Rn, Rt, Rh); chain(Rn, oN, 2, 3, oH); O(Rh, oH, 3);
   for (const [b, k] of [[5, 1], [9, -1]]) { const e = drift(t, sd + 30 + k, 2.1, .12); eul(k * (.25 + .7 * max(0, e)), -.12 + .25 * min(0, e), -k * .10, Rt); mul(Rh, Rt, Rq); chain(Rh, oH, 3, b, wj); O(Rq, wj, b); }
   const sw = sin(t * 1.9 + sd) * (.05 + .22 * ss(.35, .7, drift(t, sd + 4, 5, .2))), s2 = sin(t * 1.9 + sd - .8) * (.08 + .34 * ss(.35, .7, drift(t, sd + 4, 5, .2))); eul(0, 0, sw, Rt); mul(Rp, Rt, Rs); chain(Rp, oP, 0, 4, oS); O(Rs, oS, 4); eul(0, 0, s2, Rt); mul(Rs, Rt, Rq); chain(Rs, oS, 4, 21, wj); O(Rq, wj, 21);
   // every 36 to 52 s one hind leg goes slack for half a minute, then the other: stifle forward, hock bent, the hoof on its toe
-  if (f.gait) return stride(f, Rp, O);
-  const per = 44 + 8 * sin(sd * 3), c = t / per + hsh(sd, 5), i = floor(c), u = (c - i) * per; for (let k = 0; k < 2; k++) { const w = (i & 1) === k ? ss(3, 4.6, u) * (1 - ss(per - 9, per - 7.6, u)) : 0, up = .035 * sin(PI * w) * w; hindLeg(k ? 10 : 6, w, up, O, chain); }
+  if (f.gait) { stride(f, Rp, O); if (rest < .02) return; }
+  const per = 44 + 8 * sin(sd * 3), c = t / per + hsh(sd, 5), i = floor(c), u = (c - i) * per; for (let k = 0; k < 2; k++) { const w = rest * ((i & 1) === k ? ss(3, 4.6, u) * (1 - ss(per - 9, per - 7.6, u)) : 0), up = .035 * sin(PI * w) * w; if (!f.gait || w > .001) hindLeg(k ? 10 : 6, w, up, O, chain); }
 }
 // Walk below 1.5 m/s: four beats, each foot on the ground for more than half of the time; trot above 2.3: the legs move in diagonal pairs. gait = { v: speed, ph: strides made so far }. A foot that carries stands still on the ground while the horse passes over it
 const bob = (g) => { const w = ss(1.5, 2.3, g.v); return min(1, g.v * 2) * (w * .024 * cos(2 * TAU * (g.ph - .02)) - .006); };
@@ -562,10 +562,11 @@ export function* peopleSteps(site, solid, opt = {}) {
   const L0 = STANCE; void L0; let time = opt.t0 ?? 40, n = 0, guests = true;
   // those who come for the last sun (late: 0..1, how early they come; 0 first). They are thinned in and out over a few seconds, and nobody comes or goes right before the camera: he waits until it looks elsewhere
   const fwd = new THREE.Vector3(), show = (f, i) => { for (let k = 0; k < 4; k++) B.setVisibleAt(i * 4 + k, guests && f.fd > 0 && !!f.parts[k]); }, evening_ = (dt, cam) => { const y = U.uSunDir.value, k = max((y.x < 0 ? 1 : 0) * ss(.58, .30, y.y), 0) * (1 - .85 * U.uNight.value); if (cam) cam.getWorldDirection(fwd);
-    for (let i = 0; i < all.length; i++) { const f = all[i]; if (f.late === undefined) continue; const want = f.late < k ? 1 : 0, was = f.fd; if (was === want) continue; if (was === undefined || !cam || n < 5) f.fd = want; else { const p = f.at0 ||= f.root(time, [0, 0, 0, 0, 0]).slice(), dx = p[0] - cam.position.x, dz = p[2] - cam.position.z, d = hypot(dx, dz), seen = (dx * fwd.x + dz * fwd.z) / (d || 1) > .35; if (seen && d < 16 && (was === 0 || was === 1)) continue; f.fd = seen || d < 5 ? min(1, max(0, was + (want ? dt : -dt) / 3)) : want; if (f.fd === want) f.at0 = null; }
+    for (let i = 0; i < all.length; i++) { const f = all[i]; if (f.late === undefined && !f.when) continue; const want = (f.when ? f.when() : f.late < k) ? 1 : 0, was = f.fd; if (was === want) continue; if (was === undefined || !cam || n < 5) f.fd = want; else { const p = f.at0 ||= f.root(time, [0, 0, 0, 0, 0]).slice(), dx = p[0] - cam.position.x, dz = p[2] - cam.position.z, d = hypot(dx, dz), seen = (dx * fwd.x + dz * fwd.z) / (d || 1) > .35; if (seen && d < 16 && (was === 0 || was === 1)) continue; f.fd = seen || d < 5 ? min(1, max(0, was + (want ? dt : -dt) / 3)) : want; if (f.fd === want) f.at0 = null; }
       data[(i * TW + NB * 3 + 7) * 4 + 1] = 1 - f.fd; tex.needsUpdate = true; if ((was > 0) !== (f.fd > 0) || was === undefined) { show(f, i); f.lt = undefined; if (!f.fd) f.x = f.z = 9e4; } } };
-  grp.add(B); grp.mesh = B; grp.material = m; grp.figures = all; grp.parts = parts;
+  grp.add(B); grp.mesh = B; grp.material = m; grp.figures = all; grp.parts = parts; Object.defineProperty(grp, 'time', { get: () => time });   // the clock of every gesture
   grp.tick = (dt, cam) => {
+    if (grp.lag) { const k = Math.max(-.08 * dt, Math.min(.08 * dt, grp.lag)); time += k; grp.lag -= k; if (Math.abs(grp.lag) < .004) grp.lag = 0; }   // the hands catch up with the music they play, too gently to be seen (audio/mixer.js)
     time += dt; n++; const cx = cam ? cam.position.x : 0, cy = cam ? cam.position.y : 0, cz = cam ? cam.position.z : 0, zoom = cam && cam.fov ? Math.tan(cam.fov * PI / 360) / .52 : 1; let moved = false; evening_(dt, cam);
     for (let i = 0; i < all.length; i++) { const f = all[i]; if (f.fd === 0) continue; const d = hypot(f.x - cx, f.y + 1 - cy, f.z - cz) * zoom, h = f.lod, L = d < LODS[0] + (h === 0 ? 1.5 : 0) ? 0 : d < LODS[1] + (h <= 1 ? 4 : 0) ? 1 : 2; if (n > 2 && L > 0 && (n + i) % (L === 2 ? 4 : 2) && dt < .5) continue;
       const e = f.lt === undefined ? 9 : time - f.lt; f.lt = time; if (f.kind === 6) horsePose(f, time); else solve(f, time, e, cam, L < 2);
@@ -574,7 +575,7 @@ export function* peopleSteps(site, solid, opt = {}) {
     if (moved) tex.needsUpdate = true;
   };
   // visitors can be sent home; the guards and their horses are part of the place and stay
-  grp.stays = all.filter((f) => /^(g|gr|horse|draft)$/.test(f.body)); grp.visit = (on) => { guests = on; const S = new Set(grp.stays); all.forEach((f, i) => { if (!S.has(f)) for (let k = 0; k < 4; k++) B.setVisibleAt(i * 4 + k, on && f.fd !== 0 && !!f.parts[k]); }); };
+  grp.stays = all.filter((f) => f.stay || /^(g|gr|horse|draft)$/.test(f.body)); grp.visit = (on) => { guests = on; const S = new Set(grp.stays); all.forEach((f, i) => { if (!S.has(f)) for (let k = 0; k < 4; k++) B.setVisibleAt(i * 4 + k, on && f.fd !== 0 && !!f.parts[k]); }); };
   grp.at = (t) => { time = t; n = 0; for (const f of all) f.lt = undefined; };
   grp.tick(0, null); return grp;
 }

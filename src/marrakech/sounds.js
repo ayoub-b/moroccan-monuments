@@ -1,4 +1,4 @@
-import { strideOf } from '../site/people.js';
+import { strideOf } from '../site/people.js'; import { evening } from './jemaa.js';
 // What there is to hear in Marrakech, and where: only positions, movement and moments. The sounds themselves are chosen in src/audio; a kind that has no recording yet is silent. The list for the sound work is docs/audio/MARRAKECH.md.
 export function sounds(W) {
   const life = { cats: [], storks: [] }, ears = [], here = { s: { id: 'marrakech' }, g: { life, spots: [], shine: null, ground: (x, z) => W.land.tread(x, z) }, in: () => true, ears: null }, T = () => W.traffic?.T, cars = [], carriages = [], mopeds = [], seen = new Set();
@@ -31,13 +31,13 @@ export function sounds(W) {
   }
   function market(square) {
     put('voices',440,-28,1.5,34,.20,'the square');
-    put('voices',446,-88,1.4,22,.30,'tables of the food stalls',{ cafe:true });
+    put('voices',446,-88,1.4,22,.30,'tables of the food stalls',{ cafe:true, eve:1 });
     // The first four grills come from square.sounds. Follow the remaining
     // plumes too, and place the presses at the actual carts in both rows.
     for (const [x,y,z] of square.fires.slice(4))
-      ears.push({ kind:'grill', x,y,z, r:9, g:.26, name:'grill' });
+      ears.push({ kind:'grill', x,y,z, r:9, g:.26, name:'grill', eve:1 });
     for (const [x,z,a,kind] of square.vendors) if (kind === 'juice')
-      put('juice',x+.82*Math.sin(a),z+.82*Math.cos(a),1.2,8,.30,'juice cart');
+      put('juice',x+.82*Math.sin(a),z+.82*Math.cos(a),1.2,8,.30,'juice cart',{ lever:x });
 
     // Café chairs face their tables, 64 cm away. Reunite chairs of the same
     // table, then keep the service on the terrace and floor it belongs to.
@@ -75,12 +75,15 @@ export function sounds(W) {
         put('avenue',x,z,2,91,.053,'city beyond the gardens');
       // Ground pigeons are voiced at their animated positions by Director.
       put('birds', -30, 118, 7, 26, .20, 'doves in the palms'); put('buntings', -20, -6, 8, 24, .22, 'house buntings on the old wall'); put('buntings', 418, -70, 7, 22, .18, 'house buntings on the roofs of the square'); put('buntings', 56, -50, 5, 18, .20, 'house buntings by the tomb');
-      here.ears = ears; return this; },
+      this.open = null; this.evening(); return this; },
+    // the kitchens are heard only while they stand there
+    evening() { const open = evening(); if (open !== this.open) { this.open = open; here.ears = open ? ears : ears.filter(p => !p.eve); } },
     // once a picture: what moves
     update(P) {
       // Use the clock of the visible crowd, including when traffic is disabled.
       const Folk = W.many?.folk?.constructor;
       this.crowdLevel = Folk?.hour?.() ?? .40;
+      if (here.ears) this.evening();
       const t = T(); if (!t) return; cars.length = 0; mopeds.length = 0; let n = 0; const e = W.cam.position; for (const c of t.cars) { if (!c.on || c.type === 'caleche') continue; const x = c.px, z = c.pz, d = Math.hypot(x - e.x, z - e.z); if (d > 90 || c.v < .4) continue; if (c.type === 'car' || c.type === 'bus') cars.push([x, (c.y || 0) + .4, z]); else if (c.kind !== 3) { const o = c.ear ||= { x: 0, y: 0, z: 0, speed: 0 }; o.x = x; o.y = (c.y || 0) + .5; o.z = z; o.speed = c.v; mopeds.push(o); } }
       for (const c of t.caleches) { const o = c.ear ||= { id: 'caleche' + n, horses: { x: 0, y: 0, z: 0 } }; n++; o.x = c.x; o.y = (c.y || 0) + .7; o.z = c.z; o.yaw = c.yaw; o.speed = c.v || 0; o.stride = c.gait.ph; o.length = strideOf(c.v || 0); o.horses.x = c.hx ?? c.x + Math.sin(c.yaw) * 3.4; o.horses.y = (c.hyy ?? c.y ?? 0) + .5; o.horses.yaw = c.hy; o.horses.z = c.hz ?? c.z + Math.cos(c.yaw) * 3.4; o.riding = P?.ferry === c; if (!carriages.includes(o)) carriages.push(o); } } };
   return places;

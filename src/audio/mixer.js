@@ -10,8 +10,9 @@ const tunes = new Set(['gnaoua','ghaita','tale','drums']);   // the circles of J
 const tempo = { gnaoua:104, ghaita:132, drums:112 };
 function nextBeat(kind, clock, t) {
   if (!tempo[kind] || !Number.isFinite(clock)) return t;
-  const beat = 60 / tempo[kind];
-  return t + beat - clock % beat;
+  // The hands of the drummers and the piper's drum (beatK in crowd.js) strike a quarter of a beat after the full one.
+  const beat = 60 / tempo[kind], at = kind === 'gnaoua' ? 0 : .25*beat;
+  return t + beat - (((clock-at) % beat)+beat) % beat;
 }
 export function defaults() {
   let prefs;
@@ -237,18 +238,32 @@ export class Mixer {
       this.position(v,pan,cutoff);
       v.source.playbackRate.setTargetAtTime(rate * v.pitch,t,.25);
     }
+    if (playing && tempo[kind]) this.keepTime(kind,slot,gain,t);
     // Music and stories are played whole, one take after the other on the beat; everything else in slices from anywhere in the take.
     if (slot.retry > t || (playing && slot.next > t + (whole ? 1 : 0))) return;
     const pitch = whole ? 1/rate : between(.97,1.03);
     // Keep the join on the audio clock, even after a voice-limit retry.
-    const start = playing ? Math.max(t,slot.next) : nextBeat(kind,this.sound.world?.many?.folk?.time,t);
+    const clock = this.sound.world?.many?.folk?.time;
+    const start = playing ? Math.max(t,slot.next) : nextBeat(kind,clock,t);
     const v = this.play(kind,gain,pan,{ slot, group, cutoff, priority, rate: rate*pitch, at, route, positional:key!=='purr' && key!=='soar',
       ...(whole ? { fade: .004, start } : { length: between(4.5,8.5), fade: kind === 'roll' ? .4 : .85 }) });
     if (!v) { slot.retry = t + (whole && playing ? .08 : .22); return; }
     v.pitch = pitch;
+    if (whole && !playing) slot.first = start;
     slot.next = v.end - (whole ? 0 : v.fade);
     if (whole && playing) v.join = start;
     return v;
+  }
+  // The music runs on the audio clock without a break. When pictures come too slowly the hands fall behind it:
+  // the loudest circle tells the figures how far (people.js), and they catch up.
+  keepTime(kind, slot, gain, t) {
+    const folk = this.sound.world?.folk, clock = this.sound.world?.many?.folk?.time;
+    if (!folk || !Number.isFinite(clock) || !(slot.first < t)) return;
+    const lead = this.lead;
+    if (lead && lead.slot !== slot && lead.gain >= gain && t-lead.t < .5) return;
+    this.lead = { slot, gain, t };
+    const beat = 60/tempo[kind], off = (t-slot.first)-(clock-(kind === 'gnaoua' ? 0 : .25*beat)), lag = off-beat*Math.round(off/beat);
+    folk.lag = Math.abs(lag) > .03 ? lag : 0;
   }
   sounding(key) {
     const slot = this.slots.get(key);
