@@ -24,7 +24,7 @@ Five things came together in Rabat. A monument that has all five can be built th
 | 4 | Heri es-Souani | Meknes | yes, roofless | well | yes | good | yes | Same recipe. |
 | 5 | Hassan II Mosque | Casablanca | yes | very well | yes, but a great deal of it | superb | needs a gull | Same recipe at three times the size. |
 | 6 | Volubilis | near Meknes | yes | partly | partly | superb | storks on the columns | Same recipe, with one honest gap: the mosaics. |
-| 7 | Kasbah of the Udayas | Rabat | yes | partly | yes, the great gate | superb | yes | One new piece: a lived-in quarter. |
+| 7 | Kasbah of the Udayas | Rabat | yes | partly | yes, the great gate | superb | yes | One new piece: a planted garden. |
 | 8 | Essaouira ramparts | Essaouira | yes | well | partly | superb | needs a gull | One new piece: the sea. |
 | 9 | Aït Benhaddou | near Ouarzazate | yes | poorly | yes | superb | yes | One new piece: a hill town with no heights. |
 | 10 | Mazagan and its cistern | El Jadida | half | well | yes | good | yes | The best first interior: one room. |
@@ -118,11 +118,14 @@ A Roman town on a hill among olive groves: an arch, a basilica, a temple on a po
 
 ### 7. Kasbah of the Udayas, Rabat
 
-- **On the map.** 337 house outlines, 38 with a floor count. The great gate as an outline of 39 by 14 m. Borj Khanzira. The museum. The Andalusian garden with 36 flowerbeds. The walls, the beach and the ocean.
-- **Photographs.** 80, with five sub-categories.
+- **What it is here.** The lower enclosure of the kasbah: the Andalusian garden, the pavilion that is now the museum, the Café Maure, and the crenellated walls around them, with the palm-lined front and the great gate at its top corner. The blue and white lanes of the upper kasbah, the mosque, the platform and the sea walls are outside this entry. Scope set by the project owner on 28 December 2026.
+- **On the map.** The garden as an outline of 110 by 59 m with 36 flowerbeds. The museum as an outline of 60 by 30 m. The great gate as an outline of 39 by 14 m. The walls, the beach and the ocean.
+- **Measured in the UNESCO nomination text** (whc.unesco.org/document/169121, section II.7.4). The enclosure of Moulay Rachid is an irregular hexagon with four gates, 132 m long on its front. Its wall is 1 m thick and 8.60 to 17 m high, with a wall-walk, pyramid-capped merlons, oblong towers and two bastions. The pavilion's tower is 17.97 m high on a base of 8.01 by 4.29 m, with five floors and a green tiled roof. Its court is paved in green and white zellij. The key of the great gate's arch is at 7.08 m. The garden is described part by part: an ironwork gate, a large basin at the highest point, rectangular beds laid out in symmetry, stone basins where the paths cross, a water wheel, wooden pergolas on stone posts, orange, loquat and fig trees.
+- **Photographs.** 299 on Wikimedia Commons, counted with sub-categories and sorted by eye: 69 of the garden, 39 of the museum, 63 of the walls and gates, 56 of the great gate, 19 of the Café Maure, 51 from before 1950, 2 plans. Another 303 show the lanes and the rest of the kasbah.
 - **What carries over.** It is in the Rabat model already, as stepped houses and a gate. Bab Oudaia is Almohad carved stone of the same years as the Hassan Tower, so the face tools apply directly.
-- **The new piece.** A quarter where people live: blue and white lanes, steps, doors, a café terrace. Houses come from outlines with heights by rule.
-- **Fun.** Lanes at cat height, a garden, a terrace over the river mouth, the Atlantic for the stork.
+- **The new piece.** A planted garden: beds, hedges, trees by kind, pergolas, a water wheel, basins and channels.
+- **Fun.** Garden paths at cat height, the tower and the walls for the stork, a terrace over the river.
+- **Later, as a piece of its own.** The upper kasbah: a quarter where people live, with lanes, steps and doors. Houses would come from 337 outlines with heights by rule.
 - **Verdict.** With Chellah, it would make Rabat a world of three monuments.
 
 ### 8. Essaouira ramparts
