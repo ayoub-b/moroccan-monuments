@@ -1,6 +1,6 @@
 import { Stage } from '../core/stage.js'; import { bakeLamps } from '../core/shade.js'; import { takeLamps } from '../core/lamplight.js'; import { json, bytes, faces, feed } from '../core/data.js'; import { steps, whole, rest, breath } from '../core/steps.js';
 import { Player, Input } from '../player.js'; import { Sound } from '../sound.js'; import { Stork } from '../stork.js'; import { Cat } from '../cat.js';
-import { minaretSteps } from './minaret.js'; import { land } from './land.js'; import { Solid } from './solid.js'; import { mosqueSteps } from './mosque.js'; import { gardenSteps } from './gardens.js'; import { citySteps, sift } from './city.js'; import { atlas } from './atlas.js'; import { trafficSteps } from './traffic.js'; import { castSteps } from './crowd.js'; import { jemaaSteps } from './jemaa.js';
+import { minaretSteps } from './minaret.js'; import { land } from './land.js'; import { Solid } from './solid.js'; import { mosqueSteps } from './mosque.js'; import { gardenSteps } from './gardens.js'; import { citySteps, sift } from './city.js'; import { atlas } from './atlas.js'; import { trafficSteps } from './traffic.js'; import { castSteps, folkSteps } from './crowd.js'; import { wild } from './wild.js'; import { jemaaSteps } from './jemaa.js';
 export class World extends Stage {
   view = [[46, 5, -58], [0, 27, 0]];
   async start() {
@@ -16,7 +16,8 @@ export class World extends Stage {
     await beat(.02); const { buf, stalls } = await this.plan; await beat(.05); if (on('city')) { this.solid.city(buf); this.city = await take(await run(.08, .4, 2100)(citySteps(buf, site, land))); }
     if (on('square')) this.square = await take(await run(.42, .60, 30)(jemaaSteps(site, land, this.solid, stalls, { low: this.low }))); bakeLamps([...(this.gardens?.lamps || []), ...(this.square?.lamps || [])]);
     if (on('traffic')) { this.traffic = await take(await run(.62, .74, 60)(trafficSteps(this.solid, { low: this.low }))); this.player.rides = this.traffic.T.ride; }
-    if (on('people')) { this.folk = await this.join(await run(.76, .94, 150)(castSteps({ site }, { solid: this.solid, traffic: this.traffic?.T, low: this.low })), add); }
+    if (on('people')) { this.folk = await this.join(await run(.76, .90, 150)(castSteps({ site }, { solid: this.solid, traffic: this.traffic?.T, square: this.square, low: this.low })), add); this.visitors(this.guests !== false); this.many = await this.join(await run(.90, .94, 40)(folkSteps({ site }, { solid: this.solid, square: this.square, low: this.low })), add); }
+    if (on('wild')) { this.wild = await this.join(await wild(this, { solid: this.solid, city: this.city, gardens: this.gardens, mosque: this.mosque, square: this.square, traffic: this.traffic, low: this.low, wait: live ? () => (this.dark ? breath() : rest()) : async () => {} }), add); }
     this.full = true; this.pc = null; this.fresh = true; ui?.more(1);
   }
 }
