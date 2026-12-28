@@ -17,7 +17,7 @@ const KT = [0, 34, 0], RU = [-30, 1, -34], JM = [430, 2, -10];
 const MARRAKECH = { id: 'marrakech', data: 'marrakech/', levels: 'marrakech.levels',
   lat: 31.62412, turn: 21.4, decl: -11,                                                        // late February: snow on the High Atlas, almond blossom, storks on their eggs
   over: 6, lampAt: [-190, -190, 768], bulbs: '1., .75, .50',
-  night: 'spill(p, n, vec4(0., 0., 6.4, 6.4), .16) + wash(p, n, vec4(0., 0., 6.4, 6.4), .02, 9., 6.6) * vec3(1., 1.04, 1.) * (1. + 1.4 * smoothstep(36., 60., p.y)) + wash(p, n, vec4(0., 0., 3.4, 3.4), 51.9, 2.6, 2.3)',
+  night: 'spill(p, n, vec4(0., 0., 6.4, 6.4), .16) + wash(p, n, vec4(0., 0., 6.4, 6.4), .02, 9., 6.6) * vec3(1., 1.04, 1.) * (1. + 2.7 * smoothstep(12., 56., p.y)) + wash(p, n, vec4(0., 0., 3.4, 3.4), 51.9, 2.6, 3.6)',
   floods: [[0, 0, 6.4, 6.4, .02, 9, 6.6]], town: { x: 60, z: 0, r: 760 },
   play: {                                                                                       // from the parapet to the snow and back: over the gardens, the ramparts, the great square, low over the ruins, once round the minaret, and down onto a stump of the first mosque
     flight: [[-26, 52, 40], [-70, 40, 110], [-120, 27, 170], [-60, 24, 236], [30, 30, 250, KT], [140, 34, 190, KT], [235, 30, 110, JM], [330, 26, 50, JM], [410, 22, 26, JM], [470, 26, -40, JM], [430, 34, -110, KT], [320, 36, -120, KT], [215, 30, -92, KT], [130, 22, -78, KT], [66, 13, -74, KT], [14, 9.5, -72, KT], [-36, 12, -62, KT], [-52, 22, -26, KT], [-46, 33, 14, KT], [-18, 42, 40, KT], [24, 48, 34, KT], [42, 50, 0, KT], [30, 50, -30, KT], [-4, 44, -44, KT], [-44, 30, -60, RU], [-66, 18, -52, RU], [-56, 9, -44, RU]], rest: [-30.07, -39.92, 'stump'], start: [6.05, 54.21, 6.05, 2.38],
