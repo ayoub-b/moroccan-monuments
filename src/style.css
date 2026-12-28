@@ -49,3 +49,4 @@ body:not([data-mode=intro]) :is(#intro, #intro *) { visibility: hidden; pointer-
 body { background: none; }   /* so that the still picture behind the title is seen while the model loads */
 /* a phone on its side: the words stand above the thumb, not under it, and leave the animal free */
 @media (hover: none) and (pointer: coarse) and (max-height: 520px) { #slip { top: 70px; bottom: auto; max-width: 42vw; } #slip.fold { max-width: 33vw; } #ghost { bottom: 12px; gap: 5px; } #ghost span { display: inline; } }
+@media (max-width: 760px) { html[data-city="marrakech"] #slip p { font-size: 1rem; line-height: 1.45; } html[data-city="marrakech"] #slip em { font-size: .875rem; } }   /* read in the sun, at arm's length */
