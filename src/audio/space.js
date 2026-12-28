@@ -60,3 +60,26 @@ export function zone(player, eye, bridge) {
   if (eye.y < -15 && bridge?.some(([x,y,z]) => y > eye.y + 2 && Math.hypot(x-eye.x,z-eye.z) < 9)) return 'bridge';
   return 'open';
 }
+
+// A recessed pool can spill sound over a low coping. Keep the direct ray
+// intact for voices and retain full screening behind a second or tall wall.
+export function transmission(solid, ear, p, d) {
+  if (!blocked(solid,ear,p,d)) return {level:1, cutoff:17000/(1+d/50)};
+  if (p.rimHeight && d < 16 && !blocked(solid,ear,{...p,y:p.y+p.rimHeight},d)) {
+    const spill = clamp((16-d)/6);
+    return {level:.38+.32*spill, cutoff:880+3400*spill};
+  }
+  return {level:.38, cutoff:880};
+}
+
+export function offerSource(best, previous, sound, solid, p) {
+  const {d,pan} = sound.from(p), k = family(p);
+  const raw = (p.g ?? .2) * reach(k,d,p.r ?? 5);
+  const bias = previous.get(k) === p ? 1.10 : 1;
+  const target = best.get(k)?.score ?? 0;
+  if (raw < .003 || raw*bias <= target) return;
+  const {level,cutoff} = transmission(solid,sound.ear,p,d);
+  const gain = raw*level;
+  // Hysteresis affects selection only, never the audible level.
+  if (gain*bias > target) best.set(k,{p,d,pan,gain,cutoff,score:gain*bias});
+}

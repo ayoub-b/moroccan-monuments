@@ -223,6 +223,8 @@ export function birds(site, solid, sound) {
     b.peck = damp(b.peck, feed ? (floor(b.n) % 5 < 3 ? .30 + .70 * k : .12) : 0, 26, dt); b.pit = damp(b.pit, feed ? -.02 - .16 * k : .20, 14, dt); if ((b.lk -= dt) < 0) { b.lk = .5 + r() * 1.8; b.look = b.m === 'look' || shy ? (r() - .5) * 2.4 : (r() - .5) * .5; } b.turn = damp(b.turn || 0, feed ? 0 : b.look, 14, dt); b.fold = damp(b.fold, 1, 9, dt); if (b.fold > .995) b.fold = 1;
   };
   /* two storks at home on their nest. They answer when another stork clatters (hear) */
+  const passing = Array.from({length:16},()=>({lift:0}));
+  let nextGull = 0;
   const home = pair(site, solid, G, sound); G.wild = home; G.wake = () => home.wake?.(); G.hear = (at, len) => { for (const w of home) { if (w.state !== 'stand') continue; const d = hypot(at.x - w.x, at.y - w.y, at.z - w.z); if (d < 140 && !(w.wait > 0)) { w.wait = .9 + r() * .9 + d * .003; w.len = 2.2 + r() * 1.4; w.to = at; } } };
   G.tick = (dt, cam) => {
     T += dt; G.at.forEach((a, i) => { const v = dt > 0 ? a.distanceTo(was[i]) / dt : 0; quick[i] = damp(quick[i], v < 40 ? v : 0, 6, dt); was[i].copy(a); });
@@ -234,7 +236,30 @@ export function birds(site, solid, sound) {
         else { if (!b.air) { b.jx = b.x - b.from[0]; b.jz = b.z - b.from[2]; } b.air += dt; const k = sin(PI * u), slip = 1 - step01(u, 0, .2), lift = min(1, u * 5) * min(1, (1 - u) * 4), m = sm(u); track(b, i, f, u, f.dir, XZ); const x = XZ[0] + b.jx * slip, z = XZ[1] + b.jz * slip, g_ = (b.from[1] - H) * (1 - m) + b.dst[1] * m, up_ = sm(lift) * (9 + b.or[1]) + .5 * step01(b.air, 0, .5) * (1 - m), fj = u * NS, j0 = min(NS - 1, floor(fj)); b.over = damp(b.over || 0, max(0, lerp(b.floor[j0], b.floor[j0 + 1], fj - j0) - g_ - up_), 5, dt); const y = g_ + H + up_ + b.over * step01(1 - u, 0, .06); const vx = x - b.x, vy = y - b.y, vz = z - b.z, l = hypot(vx, vz); if (l > 1e-4) { const yw = atan2(-vx, -vz), dy = wrap(yw - b.yaw); b.roll = damp(b.roll || 0, clamp(dy / max(dt, .001) * .35, -1.1, 1.1) * step01(b.air, .4, 1) * (1 - step01(u, .80, .90)), u > .8 ? 8 : 4, dt); b.yaw += dy * (1 - Math.exp(-dt * lerp(7, 40, step01(b.air, 0, 1)))); } b.x = x; b.y = y; b.z = z; b.fold = damp(b.fold, 0, 22, dt); if (b.fold < .004) b.fold = 0;
           const by = 1 - step01(y - g_ - H, .08, .42), /* close to the ground the wings beat above the back, not through the paving */ down = step01(u, .9, .97), gl = max(step01(u, .78, .86) * (1 - down), step01(sin(T * 1.3 + b.a), .7, .9) * step01(b.air, 1.6, 2.4)) * (1 - down), pitch = clamp(atan2(vy, l + .001), -.7, 1.1) * .75 + down * .6; b.climb = damp(b.climb ?? 0, pitch, 9, dt); if (b.air < dt * 1.5) b.climb = .2; b.gear = max(1 - step01(b.air, .05, .4), step01(u, .92, .975)); b.peck = max(step01(u, .88, .95), (1 - step01(b.air, .25, .9)) * step01(b.air, 0, .12)); set(pig, i, x, y, z, b.yaw, b.climb, b.roll || 0, 1, (sin(T * 50 + b.ph * 7) * (1.0 + .15 * (1 - step01(b.air, 0, 1))) * (1 - .45 * by) + .12 + .62 * by) * (1 - gl) + .28 * gl, b.fold); pig.c.setXYZW(i, 0, b.peck, b.step, -b.gear); spots.set(i, 0, 0, 0, 0, 0, 0); } } }
     for (let i = 0; i < 44; i++) { const h = swifts.ids[i], j = i * 2.399, sp = .42 + h * .25, f = (t) => { const a = t * sp + j; let x = cos(a) * (22 + 8 * sin(t * .23 + j)) + 4 * sin(t * .71 + h * 9), z = sin(a) * (22 + 8 * sin(t * .23 + j)) + 4 * cos(t * .6 + h * 4); const q = (1 + (13 / hypot(x, z)) ** 6) ** (1 / 6); return [x * q, 37 + 11 * sin(t * .31 + j * 1.7) + 4 * sin(t * .9 + h * 5), z * q]; }, a = f(T), b = f(T + .05), c = f(T + .1), yw = atan2(-(b[0] - a[0]), -(b[2] - a[2])), y2 = atan2(-(c[0] - b[0]), -(c[2] - b[2])); set(swifts, i, ...a, yw, atan2(b[1] - a[1], hypot(b[0] - a[0], b[2] - a[2])), clamp(wrap(y2 - yw) * 11, -1.3, 1.3), .42, ((k) => sin(T * 60 + j) * .5 * k - .06 * (1 - k))(step01(sin(T * 1.1 + j), .05, .3)), 0); }
-    for (let i = 0; i < 16; i++) { const j = i * 1.93, h = gulls.ids[i], cx = 230 + 150 * sin(j * 3.1), cz = -190 + 120 * cos(j * 2.3), R = 30 + 30 * h, a = T * (.16 + .06 * h) * (i % 2 ? 1 : -1) + j, sg = i % 2 ? 1 : -1; set(gulls, i, cx + cos(a) * R, -10 + 22 * h + 3 * sin(T * .3 + j), cz + sin(a) * R, atan2(sin(a) * sg, -cos(a) * sg), 0, -sg * .35, 1.3, ((k) => sin(T * 17 + j) * .5 * k + .12 * (1 - k))(step01(sin(T * .5 + j * 3), .4, .65)), 0); }
+    // Only gulls near a moving carriage climb. Keep the call attached to
+    // the same bird as it banks away, even if the listener turns.
+    const rail = sound?.places;
+    const moving = !dark && rail?.motion?.speed > 3.5;
+    for (let i = 0; i < passing.length; i++) {
+      const j = i * 1.93, h = gulls.ids[i], cx = 230 + 150 * sin(j * 3.1), cz = -190 + 120 * cos(j * 2.3);
+      const R = 30 + 30 * h, sg = i % 2 ? 1 : -1, a = T * (.16 + .06 * h) * sg + j;
+      const bird = passing[i], y = -10 + 22 * h + 3 * sin(T * .3 + j);
+      bird.x = cx + cos(a) * R; bird.z = cz + sin(a) * R;
+      let distance = 42;
+      if (moving) for (const q of rail.tram || [])
+        distance = min(distance,hypot(q[0]-bird.x,q[1]-y,q[2]-bird.z));
+      const target = 1-step01(distance,16,42), rising = target>bird.lift;
+      bird.lift = damp(bird.lift,target,rising ? 1.7 : .62,dt);
+      bird.y = y + 6*bird.lift;
+      if (bird.lift>.32 && !bird.alert && T>nextGull && sound?.ear) {
+        const d = sound.from(bird).d;
+        if (d<65) { sound.gull(.78/(1+(d/32)**2),bird); nextGull = T+18; }
+      }
+      bird.alert = bird.lift>.32;
+      const flap = max(bird.lift,step01(sin(T * .5 + j * 3), .4, .65));
+      set(gulls, i, bird.x,bird.y,bird.z, atan2(sin(a)*sg,-cos(a)*sg), .42*(target-bird.lift),
+        -sg*(.35+.24*bird.lift),1.3,sin(T*17+j)*.5*flap+.12*(1-flap),0);
+    }
     for (let i = 0; i < 7; i++) { const h = storks.ids[i], gp = i < 4 ? 0 : 1, a = T * (.30 + .05 * h) + i * 2.1, R = (gp ? 34 : 22) + 9 * h, cx = gp ? 130 : 16, cz = gp ? -60 : -6; set(storks, i, cx + cos(a) * R + 5 * sin(T * .11 + i), (gp ? 48 : 74) + i * 6 + 5 * sin(T * .09 + i * 2), cz + sin(a) * R, PI - a, 0, -.36, 2, .10 + .015 * sin(T * .8 + i), 1); }   // they circle clockwise seen from above, leaning into the turn
     roost.tick(dt, U.uTime.value, cam, G.at, set, startled);
     for (const o of [pig, swifts, gulls, storks]) { o.instanceMatrix.needsUpdate = true; o.a.needsUpdate = true; } pig.c.needsUpdate = true; spots.done(); { let k = 49; PREY.on = false; const a = G.at[0]; for (const b of me) { if (b.air || b.g.up || abs(b.y - a.y) > 2) continue; const q = (b.x - a.x) ** 2 + (b.z - a.z) ** 2; if (q < k) { k = q; PREY.x = b.x; PREY.y = b.y; PREY.z = b.z; PREY.on = true; } } } home.tick(dt, T, cam, G.at[1]);

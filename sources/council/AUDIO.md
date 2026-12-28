@@ -46,6 +46,8 @@ Wings of other birds are a quarter as loud as in V1 (`near()`, `claps()`): the u
 | `src/site/detail.js` | Joint branch: lamp reflections on the river no longer add up to white when seen from a boat at night |
 | `tools/walk.mjs` | Resolve Playwright from the project, accept CHROMIUM and allow slow software rendering. |
 | `src/site/landmarks.js`, `crossings.js` | V10 audio samples both blade tips at the ripple, varies the cadence and preserves service times and pier alignment. |
+| `src/site/chellah.js` | V10 adds the height of the coping above the recessed spring for sound propagation. |
+| `src/site/birds.js` | V10 attaches a bank, climb and occasional call to gulls near moving tram carriages. |
 
 ## Who changes what from now on
 - Sound work: `src/sound.js`, `src/audio/`, movement and timing of boats and tram (`crossings.js`, `passengers.js`), the sound calls in `world.js`.

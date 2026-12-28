@@ -45,7 +45,7 @@ export function spatial(x,side,bus) {
 // Six short horizontal probes and an overhead clearance test. Ignore geometry
 // if the camera interpolation temporarily puts the ear inside a wall.
 export function shelter(solid,e) {
-  const open={cover:0,left:0,right:0};
+  const open={ceiling:false,cover:0,left:0,right:0};
   if (!solid?.inside || solid.inside(e.x,e.y,e.z)) return open;
   let left=0,right=0;
   for (const sign of [-1,1]) {
@@ -60,8 +60,9 @@ export function shelter(solid,e) {
       }
     }
   }
-  const ceiling=[1.6,2.7,4.2,6.4,8].some(d=>solid.inside(e.x,e.y+d,e.z));
-  return {cover:clamp((left+right)*.52+(ceiling ? .36 : 0)),left,right};
+  // Include the domes of Bab Rouah (9.4 and 10 m above the sill).
+  const ceiling=[1.6,2.7,4.2,6.4,8,10].some(d=>solid.inside(e.x,e.y+d,e.z));
+  return {ceiling,cover:clamp((left+right)*.52+(ceiling ? .36 : 0)),left,right};
 }
 
 // A short damped resonance with a downward pitch bend. It shares the event's
