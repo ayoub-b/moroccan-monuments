@@ -60,9 +60,11 @@ def crescents(hw, y0, apex, k, r, path, fat=.50):
         c = Point(x, y).buffer(r * .985, 14).difference(Point(x - nx * r * fat, y - ny * r * fat).buffer(r * 1.0, 14)); out += [c] if x == 0 else [c, scale(c, -1, 1, origin=(0, 0))]
     return U(out)
 def stepped(F, foot, frame, wins, apex):
-    """pointed arch with a scalloped edge: every lobe a deep hollow with its own shadow, joined at the cusps, and one smooth band that follows them all without a break and stands out from the field round it"""
-    k, r = 5, .37; sp = apex - 3.75; path = arch_path(2.62, sp, apex - .15); o = U([lobed(2.62, sp, apex - .15, k, r, foot, path), box(-2.70, foot, 2.70, sp + .1)]); fx, f0, f1 = frame
-    line = o.buffer(.25, join_style=1); up = box(-9, sp - .1, 9, f1 - .02); F.dig(.06, box(-fx, f0, fx, f1).difference(line.difference(o).intersection(up))); F.dig(.13, box(-fx + .16, sp - .1, fx - .16, f1 - .14).difference(line)); F.dig(.02, line.difference(o).intersection(up)); F.dig(.36, o); F.dig(.70, crescents(2.62, sp, apex - .15, k, r, path).intersection(box(-9, sp - .25, 9, 60)))
+    """the lowest arch as plate III of 1921 shows it: a gable that climbs in small scallops at about 45 degrees, with an upright notch in the middle of each flank, at its foot and at the point; a thin smooth edge follows it; the two small windows stand outside the slope"""
+    r, up = .24, [(2.52, 2.32), (2.49, 2.76), (2.28, 3.16), (1.96, 3.50), (1.58, 3.80), (1.36, 4.18), (1.10, 4.52), (.74, 4.84), (.50, 5.22), (.22, 5.52)]; P = [(x, foot + y * (apex - foot) / 6.3) for x, y in up]; fx, f0, f1 = frame; q = (apex - foot) / 6.3
+    body = mirror([(2.40, foot + 2.0)] + [(x - .02, y - .02) for x, y in P] + [(0, foot + 5.62 * q)]); lob = [Point(s * x, y).buffer(r, 12) for x, y in P for s in (-1, 1)] + [Point(0, foot + 5.62 * q).buffer(.19, 12)]
+    notch = [U([box(x - .095, foot + a * q, x + .095, foot + (b - .095) * q), Point(x, foot + (b - .095) * q).buffer(.095, 8)]) for x, a, b in ((2.02, 3.4, 4.12), (-2.02, 3.4, 4.12), (.96, 4.5, 5.16), (-.96, 4.5, 5.16), (0, 5.6, 6.24))]
+    o = U([body, box(-2.74, foot, 2.74, foot + 2.12)] + lob + notch); o = U([Polygon(p.exterior) for p in getattr(o, 'geoms', [o])]); line = o.buffer(.13, join_style=1); F.dig(.06, box(-fx, f0, fx, f1).difference(line)); F.dig(.12, box(-fx, f0, fx, f1).difference(box(-fx + .07, f0 - 1, fx - .07, f1 - .07))); F.dig(.38, o)
     for x in (-2.2, 2.2): F.dig(1.5, at(U([box(-.25, wins[0], .25, wins[1] - .25), Point(0, wins[1] - .25).buffer(.25)]), x))
     y1 = wins[2]
     for x in (-.93, .97): F.dig(.52, box(x - .72, y1 - 1.45, x + .72, y1 + .72)); F.dig(1.6, at(horse(.92, foot, y1), x))
