@@ -6,11 +6,11 @@
 [3] EN: Kasbah of the Udayas
 [3] AR: قصبة الأوداية
 [4] EN: An Almohad fortress above the mouth of the river. Its carved gate, Bab Oudaia, was built between 1195 and 1199 for Yaʿqub al-Mansur, who also ordered the Hassan Tower.
-[4] AR: حصن موحدي يشرف على مصب النهر. شُيد بابها المنقوش، باب الوداية، بين سنتي 1195 و1199 في عهد يعقوب المنصور الذي أمر أيضا ببناء صومعة حسان.
+[4] AR: حصن موحدي يشرف على مصب النهر. شُيد بابها المنقوش، باب الأوداية، بين سنتي 1195 و1199 بأمر من يعقوب المنصور الذي أمر أيضا ببناء صومعة حسان.
 [5] EN: Chellah
 [5] AR: شالة
-[6] EN: A Marinid necropolis finished in 1339, beside the ruins of Roman Sala. Storks nest on its minaret.
-[6] AR: مقبرة مرينية اكتملت سنة 1339 قرب أطلال مدينة سلا كولونيا الرومانية، وعلى صومعتها تعشش اللقالق.
+[6] EN: A Marinid necropolis, walled in 1339, beside the ruins of Roman Sala. Storks nest on its minaret.
+[6] AR: مقبرة مرينية اكتمل بناء سورها سنة 1339 قرب أطلال مدينة سالا كولونيا الرومانية، وعلى صومعتها تعشش اللقالق.
 [7] EN: Bab Rouah
 [7] AR: باب الرواح
 [8] EN: A great gate in the Almohad wall of Rabat, from the late 12th century. The way through leads across four rooms and turns four times at right angles, so that nobody could rush in.
@@ -22,7 +22,7 @@
 [11] EN: The pillars of the mosque
 [11] AR: أعمدة جامع حسان
 [12] EN: The whole mosque, courts included, was laid out at about 183 by 139 metres. Its columns are stacked stone drums; the 1755 earthquake damaged what stood. In the 20th century archaeologists dug the site and rebuilt what was left.
-[12] AR: خُطط الجامع كله بصحونه على نحو 183 مترا على 139. أعمدته أسطوانات حجرية متراكبة، وقد أضر زلزال 1755 بما كان قائما منه. وفي القرن العشرين نقب علماء الآثار في الموقع وأعادوا بناء ما تبقى.
+[12] AR: خُطط الجامع كله بصحونه بأبعاد تقارب 183 مترا في 139. أعمدته أسطوانات حجرية متراكبة، وقد أضر زلزال 1755 بما كان قائما منه. وفي القرن العشرين نقب علماء الآثار في الموقع وأعادوا بناء ما تبقى.
 [13] EN: The fountain court
 [13] AR: ساحة النافورة
 [14] EN: A modern sunken court with a lobed basin, between the tower and the columns.
@@ -30,9 +30,9 @@
 [15] EN: Mausoleum of Mohammed V
 [15] AR: ضريح محمد الخامس
 [16] EN: Designed by Vo Toan and finished in 1971. It holds the tombs of the late King Mohammed V and his sons, the late King Hassan II and the late Prince Moulay Abdallah. The cat may go in, quietly, through the open door on the side of the esplanade, and keeps to the visitors’ gallery. The inscriptions are left blank.
-[16] AR: صممه المهندس فو توان واكتمل سنة 1971. يضم قبور الملك الراحل محمد الخامس وابنيه الملك الراحل الحسن الثاني والأمير الراحل مولاي عبد الله. يمكن للقط أن يدخله بهدوء من الباب المفتوح جهة الساحة، ويبقى في شرفة الزوار. وقد تُركت مواضع النقوش الكتابية فارغة.
+[16] AR: صممه المهندس المعماري فو توان واكتمل سنة 1971. يضم قبور الملك الراحل محمد الخامس وابنيه الملك الراحل الحسن الثاني والأمير الراحل مولاي عبد الله. يمكن للقطة أن تدخله بهدوء من الباب المفتوح جهة الساحة، وتبقى في شرفة الزوار. وقد تُركت مواضع النقوش الكتابية فارغة.
 [17] EN: The modern Hassan Mosque
-[17] AR: مسجد حسان
+[17] AR: مسجد حسان الحديث
 [18] EN: Built with the mausoleum, on the side of the old mosque that faced the qibla.
 [18] AR: شُيد مع الضريح في جهة القبلة من الجامع القديم.
 [19] EN: The western pavilion
@@ -40,13 +40,13 @@
 [20] EN: An arcade of polylobed arches that answers the mausoleum across the axis. It was designed as a museum.
 [20] AR: رواق بأقواس مفصصة يقابل الضريح على الجانب الآخر من المحور، وقد صُمم ليكون متحفا.
 [21] EN: The great west wall
-[21] AR: السور الغربي
+[21] AR: السور الغربي الكبير
 [22] EN: Rammed earth and lime. The rows of holes held the timbers of the formwork, lift after lift.
 [22] AR: من التراب المدكوك والجير. كانت صفوف الثقوب تحمل أخشاب القالب، طبقة فوق طبقة.
 [23] EN: The Bouregreg
 [23] AR: نهر أبي رقراق
 [24] EN: The river between Rabat and Salé, about two kilometres from the ocean here.
-[24] AR: النهر الفاصل بين الرباط وسلا، على بعد نحو كيلومترين من المحيط.
+[24] AR: النهر الفاصل بين الرباط وسلا، وهو هنا على بعد نحو كيلومترين من المحيط.
 [25] EN: Royal Theatre of Rabat
 [25] AR: المسرح الملكي بالرباط
 [26] EN: Designed by Zaha Hadid. It opened to the public in April 2026.
@@ -61,9 +61,9 @@
 [30] AR: الأخت الكبرى للرباط، على الضفة الأخرى.
 ## kasbah_spots.js
 [31] EN: Bab Oudaia
-[31] AR: باب الوداية
+[31] AR: باب الأوداية
 [32] EN: The great gate of the Kasbah, set into older walls between 1195 and 1199 for the caliph Yaʿqub al-Mansur, who also ordered the Hassan Tower.
-[32] AR: باب القصبة الكبير، أُدخل بين سنتي 1195 و1199 في أسوار أقدم منه، في عهد الخليفة يعقوب المنصور الذي أمر أيضًا ببناء صومعة حسان.
+[32] AR: باب القصبة الكبير، شُيّد بين سنتي 1195 و1199 ضمن أسوار أقدم منه، بأمر من الخليفة يعقوب المنصور الذي أمر أيضًا ببناء صومعة حسان.
 [33] EN: Inside the gate
 [33] AR: داخل الباب
 [34] EN: Three rooms make a passage that turns a corner: two under domes, the third under a long vault. The way out to the lanes lies straight ahead.
@@ -71,7 +71,7 @@
 [35] EN: The twin fountain
 [35] AR: السقاية المزدوجة
 [36] EN: Two niches of cut tile under a small green roof, on the first square behind the gate.
-[36] AR: قوسان من الزليج تحت سقف أخضر صغير، في أول ساحة خلف الباب.
+[36] AR: حنيّتان من الزليج تحت سقف أخضر صغير، في أول ساحة خلف الباب.
 [37] EN: The Old Mosque
 [37] AR: الجامع العتيق
 [38] EN: Founded in 1150 and largely restored in the 18th century. The square stone minaret dates from that restoration and was joined to the mosque only in 1940.
@@ -79,7 +79,7 @@
 [39] EN: White above, blue below
 [39] AR: أبيض في الأعلى، أزرق في الأسفل
 [40] EN: Lime wash, studded doors in stone frames, a lantern, a few pots. The houses are homes, so their doors stay shut.
-[40] AR: جير أبيض، وأبواب بمسامير في إطارات من الحجر، وفانوس وبعض الأصص. هذه بيوت مسكونة، لذلك تبقى أبوابها مغلقة.
+[40] AR: جير أبيض، وأبواب مرصّعة بالمسامير في إطارات من الحجر، وفانوس وبعض الأصص. هذه بيوت مسكونة، لذلك تبقى أبوابها مغلقة.
 [41] EN: The signal platform
 [41] AR: منصّة الإشارة
 [42] EN: Built in the early 17th century to signal to ships. Below lie the mouth of the Bou Regreg, the ocean and, across the water, Salé.
@@ -87,15 +87,15 @@
 [43] EN: The sqala
 [43] AR: السقالة
 [44] EN: A battery facing the sea, below the platform. The round Tower of the Corsairs, of the 18th century, stands a little farther up the river.
-[44] AR: بطارية مدافع تواجه البحر أسفل المنصّة. ويقوم برج القراصنة المستدير، من القرن الثامن عشر، أبعد قليلًا على النهر.
+[44] AR: بطارية مدافع تواجه البحر أسفل المنصّة. ويقوم برج القراصنة المستدير، من القرن الثامن عشر، على مسافة قصيرة في اتجاه المنبع.
 [45] EN: The Andalusian garden
 [45] AR: الحديقة الأندلسية
 [46] EN: Laid out between 1915 and 1918 inside the old walls: clipped edges, orange trees, cypresses and a bowl fountain where the paths meet.
-[46] AR: أُنشئت بين سنتي 1915 و1918 داخل الأسوار القديمة: حواشٍ مقلّمة وأشجار برتقال وسرو ونافورة عند ملتقى الممرّات.
+[46] AR: أُنشئت بين سنتي 1915 و1918 داخل الأسوار القديمة: حوافّ نباتية مقلّمة وأشجار برتقال وسرو ونافورة على هيئة قصعة عند ملتقى الممرّات.
 [47] EN: The palace pavilion
 [47] AR: جناح القصر
 [48] EN: Built for Sultan Moulay Ismail at the end of the 17th century; today a museum. Beside it stands the wooden wheel that lifted water for the garden.
-[48] AR: بُني للسلطان مولاي إسماعيل في أواخر القرن السابع عشر، وهو اليوم متحف. وبجانبه الناعورة الخشبية التي كانت ترفع ماء الحديقة.
+[48] AR: بُني للسلطان مولاي إسماعيل في أواخر القرن السابع عشر، وهو اليوم متحف. وبجانبه الناعورة الخشبية التي كانت ترفع الماء لريّ الحديقة.
 [49] EN: The café over the river
 [49] AR: المقهى المطلّ على النهر
 [50] EN: The terrace of the Café Maure: tiled benches, blue tables and the river below.
@@ -110,13 +110,13 @@
 [54] EN: Behind the walls of rammed earth the garden falls towards the old Roman town and the spring.
 [54] AR: خلف أسوار التراب المدكوك تنحدر الحديقة نحو المدينة الرومانية والعين.
 [55] EN: Main street of Sala
-[55] AR: الشارع الرئيسي لسلا كولونيا
+[55] AR: الشارع الرئيسي لسالا كولونيا
 [56] EN: The Roman town of Sala Colonia stood here long before Rabat. The four broad bases carried an arch over the street.
-[56] AR: قامت هنا مدينة سلا كولونيا الرومانية قبل الرباط بزمن طويل. وكانت القواعد الأربع العريضة تحمل قوسًا فوق الشارع.
+[56] AR: قامت هنا مدينة سالا كولونيا الرومانية قبل الرباط بزمن طويل. وكانت القواعد الأربع العريضة تحمل قوسًا فوق الشارع.
 [57] EN: Nine vaulted shops
-[57] AR: تسعة دكاكين مقبّبة
+[57] AR: تسعة دكاكين مسقوفة بأقبية
 [58] EN: Nine vaulted rooms opened onto the street under the great temple of the town, the Capitol, perhaps dedicated about the year 120.
-[58] AR: تسع غرف مقبّبة كانت تنفتح على الشارع تحت معبد المدينة الكبير، الكابيتول، الذي ربما دُشّن نحو سنة 120.
+[58] AR: تسع غرف مسقوفة بأقبية كانت تنفتح على الشارع تحت معبد المدينة الكبير، الكابيتول، الذي ربما كُرّس نحو سنة 120.
 [59] EN: The forum
 [59] AR: الساحة العامة
 [60] EN: The open square of the Roman town. Statues once stood on the small bases along its side.
@@ -124,11 +124,11 @@
 [61] EN: Gate of the necropolis
 [61] AR: باب المقبرة المرينية
 [62] EN: The Marinid rulers buried their dead here, beside a mosque of about 1284. Please walk round the tombs.
-[62] AR: دفن المرينيون موتاهم هنا بجوار مسجد بُني نحو 1284. يُرجى الالتفاف حول القبور.
+[62] AR: دفن سلاطين بني مرين موتاهم هنا بجوار مسجد بُني نحو سنة 1284. يُرجى السير من حول القبور.
 [63] EN: The old mosque
 [63] AR: المسجد العتيق
 [64] EN: Built about 1284, with three naves. Its roof is gone; the arches and the niche that shows the direction of prayer remain.
-[64] AR: بُني نحو 1284 بثلاثة أروقة. اختفى سقفه وبقيت الأقواس والمحراب الذي يدل على اتجاه القبلة.
+[64] AR: بُني نحو سنة 1284 بثلاثة أروقة. اختفى سقفه وبقيت الأقواس والمحراب الذي يدل على اتجاه القبلة.
 [65] EN: Court of the long basin
 [65] AR: صحن الحوض الطويل
 [66] EN: A school of the 14th century: small rooms on both sides, a basin with a round bowl at each end, and a minaret about 15 metres high.
@@ -140,7 +140,7 @@
 [69] EN: Tomb of Abu al-Hasan
 [69] AR: ضريح أبي الحسن
 [70] EN: Abu al-Hasan, who died in 1351, was buried behind this wall of carved stone. Here the bands of writing are left as plain ornament.
-[70] AR: دُفن أبو الحسن، المتوفى سنة 1351، خلف هذا الجدار من الحجر المنقوش. وقد عُوّضت أشرطة الكتابة هنا بزخرفة بسيطة.
+[70] AR: دُفن أبو الحسن، المتوفى سنة 1351، خلف هذا الجدار من الحجر المنقوش. وقد تُركت أشرطة الكتابة هنا زخرفةً بسيطة بلا نصوص.
 [71] EN: The spring and its eels
 [71] AR: العين وأنقليسها
 [72] EN: The water of this basin comes from the spring Ain al-Janna, the spring of paradise. It was the washing place of the mosque until ground water flooded it. Eels live in it now; some people, women above all, believed that feeding them helped one to have a child.
@@ -153,13 +153,13 @@
 [75] EN: The carving
 [75] AR: النقش
 [76] EN: Waves, loops and leaves, cut into the stone of the wall itself. At its foot the smallest ring rolls up like a snake, and a shell sits in each upper corner.
-[76] AR: أمواج وحلقات وأوراق منحوتة في حجر الجدار نفسه. عند قاعدتها تلتف أصغر الحلقات كالأفعى، وفي كل زاوية علوية صدفة.
+[76] AR: أمواج وحلقات وأوراق منحوتة في حجر الجدار نفسه. وتلتف أصغر الحلقات عند قاعدتها كالأفعى، وفي كل زاوية علوية صدفة.
 [77] EN: The shell dome
 [77] AR: القبة الصدفية
 [78] EN: The first room lies under a dome shaped like a shell with sixteen ribs. The rooms are often used for exhibitions; here they are empty, and their heights are our guess.
 [78] AR: تعلو القاعة الأولى قبة على شكل صدفة بستة عشر ضلعًا. كثيرًا ما تُقام في القاعات معارض، وهي هنا خالية، وارتفاعاتها تقديرية.
 [79] EN: Once open to the sky
-[79] AR: كان مكشوفًا للسماء
+[79] AR: كانت مكشوفة للسماء
 [80] EN: The way in turns four times at a right angle, through four rooms, so that nobody could rush the gate. This room had no roof when it was built, so that the defenders could throw things down on attackers. It was covered later; here it is open again.
 [80] AR: ينعطف الممر أربع مرات بزاوية قائمة عبر أربع قاعات، حتى لا يُقتحم الباب دفعة واحدة. كانت هذه القاعة بلا سقف عند بنائها، ليتمكن المدافعون من رمي المهاجمين بالمقذوفات من الأعلى، ثم سُقّفت لاحقًا، وهي هنا مكشوفة من جديد.
 [81] EN: The city side
@@ -169,8 +169,8 @@
 [83] EN: The arches
 [83] AR: الأقواس
 [84] EN: Four wide arches let the avenue through the old wall beside the gate. Beyond them rises the minaret of the As-Sunna mosque.
-[84] AR: أربعة أقواس واسعة تفتح السور القديم للشارع بجانب الباب، ومن ورائها ترتفع صومعة مسجد السنة.
+[84] AR: يعبر الشارع السور القديم بجانب الباب عبر أربعة أقواس واسعة، ومن ورائها ترتفع صومعة مسجد السنة.
 ## interface / about (Arabic only)
-ar: { inside: (n, m) => `معالم بالداخل: ${n} من ${m}`, reread: 'اقرأ من جديد', steps: { load: 'تنزيل النموذج', tower: 'نرفع الصومعة', stone: 'نرصف الساحة', royal: 'نبني الضريح', cat: 'نوقظ القطة واللقلق', last: 'نوقد المصابيح' }, soon: 'القطة جاهزة للتجوّل. ويلتحق اللقلق حين تكتمل الصومعة.', more2: 'تُبنى المدينة من حولك', edge: 'ما بعد هذا الحد قيد البناء', part: 'لم يكتمل تنزيل المدينة من حولك. تحقق من الاتصال ثم أعد المحاولة.', trip: 'في الطريق إلى', gone: 'تعذّر تحميل هذا المكان. أعد المحاولة من فضلك.', climb: 'تسلّق', drop: 'اترك العمود', can: 'مكان هبوط أمامك', textsize: 'حجم النص', norm: 'عادي', big: 'كبير', hh: [['WASD', (k) => `${k[0]} صعود، ${k[2]} نزول، ${k[1]} و${k[3]} دوران حول العمود`], ['Space', 'اترك العمود']], show: 'شاهد جولة جوية', take: 'تولَّ القيادة', folk: 'الزوار', shown: 'ظاهرون', away: 'مخفيون', odd: 'حدث خلل أثناء بناء المشهد. أعد المحاولة من فضلك.', more: 'H للمزيد', draw: 'العرض', full: 'كامل', lite: 'خفيف', why: 'العرض الخفيف أنسب للهواتف والحواسيب القديمة. تبدأ الصفحة من جديد عند تغييره.', title: 'صومعة حسان', other: 'Tour Hassan', sub: 'الرباط بعيني لقلق وقطة', wip: 'عمل قيد الإنجاز، غير تجاري', fly: 'حلّق مع اللقلق', walk: 'تجوّل مع القطة', net: 'لم يكتمل تنزيل المشهد. تحقق من الاتصال ثم أعد المحاولة.', gpu: 'تعذّر على هذا المتصفح تشغيل الرسوم ثلاثية الأبعاد. حدّثه أو فعّل تسريع العتاد أو جرّب متصفحا آخر.', lost: 'توقف العرض ثلاثي الأبعاد. قد يحدث ذلك عندما تقل ذاكرة الجهاز.', retry: 'أعد المحاولة', view: 'مشهد ثلاثي الأبعاد لصومعة حسان', made: 'كيف أُنجز', places: 'الأماكن', visit: 'اختر مكانا تجد نفسك فيه.', all: 'لقد وجدت الأماكن الخمسة عشر كلها. اللقالق تلقلق احتفاء بك.', touch: 'على شاشة اللمس', ht: ['اسحب على يسار الشاشة للتوجيه، وادفع إلى أقصى حد لتجري القطة. مع اللقلق، إلى الأعلى لرفع الرأس وإلى الأسفل لخفضه.', 'اسحب على يمينها للنظر حولك، وباعد بين إصبعين للتقريب.', 'اضغط الزر الكبير مطولا للرفرفة والصعود، أو المسه للقفز. والزر الصغير للقلقة أو المواء.', 'مع القطة، اقترب من عمود فيظهر على الزر الكبير «تسلّق». وجّهها للصعود أو النزول أو الدوران حوله، والمس الزر ثانية لتتركه.', 'تدل حلقة على مكان الهبوط. المس «اهبط» ويتكفل اللقلق بالباقي.'], land: 'اهبط', off: 'أقلع', flap: 'رفرف', jump: 'اقفز', clat: 'لقلقة', meow: 'مواء', cat: 'كن القطة', stork: 'كن اللقلق', home: 'العودة إلى الصومعة', found: (n, m) => `المكان ${n} من ${m}`, hold: 'اسحب هنا للتوجيه', list: 'H يعرض هذه المفاتيح من جديد', sound: 'الصوت', info: 'عن المشروع', close: 'إغلاق', tongue: 'اللغة', time: 'ساعات اليوم', how: 'التحكم', asS: 'مع اللقلق', asC: 'مع القطة', times: ['الفجر', 'الصباح', 'الظهيرة', 'الأصيل', 'الغسق', 'الليل'], hs: [['WASD', (k) => `${k[0]} لرفع الرأس، ${k[2]} لخفضه، ${k[1]} و${k[3]} للانعطاف`], ['Space', 'اضغط مطولا للصعود، أو أقلع'], ['E', 'هبوط'], ['السحب', 'النظر حولك'], ['Shift', 'إبطاء'], ['C', 'لقلقة'], ['X', 'كن القطة'], ['1–6', 'ساعات اليوم'], ['V', 'إظهار الزوار أو إخفاؤهم'], ['I', 'قراءة النص من جديد'], ['P', 'الأماكن'], ['M', 'الصوت'], ['B', 'العودة إلى الصومعة']], hc: [['WASD', 'المشي'], ['Shift', 'الجري'], ['Space', 'القفز، أو تسلق عمود'], ['C', 'مواء'], ['السحب', 'النظر حولك'], ['X', 'كن اللقلق'], ['1–6', 'ساعات اليوم'], ['V', 'إظهار الزوار أو إخفاؤهم'], ['I', 'قراءة النص من جديد'], ['P', 'الأماكن'], ['M', 'الصوت'], ['B', 'العودة إلى الصومعة']] },
+ar: { inside: (n, m) => `معالم بالداخل: ${n} من ${m}`, reread: 'اقرأ من جديد', steps: { load: 'تنزيل النموذج', tower: 'نرفع الصومعة', stone: 'نرصف الساحة', royal: 'نبني الضريح', cat: 'نوقظ القطة واللقلق', last: 'نوقد المصابيح' }, soon: 'القطة جاهزة للتجوّل. ويلتحق اللقلق حين تكتمل الصومعة.', more2: 'تُبنى المدينة من حولك', edge: 'ما بعد هذا الحد قيد البناء', part: 'لم يكتمل تنزيل المدينة من حولك. تحقق من الاتصال ثم أعد المحاولة.', trip: 'في الطريق إلى', gone: 'تعذّر تحميل هذا المكان. أعد المحاولة من فضلك.', climb: 'تسلّق', drop: 'اترك العمود', can: 'مكان هبوط أمامك', textsize: 'حجم النص', norm: 'عادي', big: 'كبير', hh: [['WASD', (k) => `${k[0]} صعود، ${k[2]} نزول، ${k[1]} و${k[3]} دوران حول العمود`], ['Space', 'اترك العمود']], show: 'شاهد جولة جوية', take: 'تولَّ القيادة', folk: 'الزوار', shown: 'ظاهرون', away: 'مخفيون', odd: 'حدث خلل أثناء بناء المشهد. أعد المحاولة من فضلك.', more: 'H للمزيد', draw: 'العرض', full: 'كامل', lite: 'خفيف', why: 'العرض الخفيف أنسب للهواتف والحواسيب القديمة. يُعاد تحميل الصفحة عند تغييره.', title: 'صومعة حسان', other: 'Tour Hassan', sub: 'الرباط بعيني لقلق وقطة', wip: 'عمل قيد الإنجاز، غير تجاري', fly: 'حلّق مع اللقلق', walk: 'تجوّل مع القطة', net: 'لم يكتمل تنزيل المشهد. تحقق من الاتصال ثم أعد المحاولة.', gpu: 'تعذّر على هذا المتصفح تشغيل الرسوم ثلاثية الأبعاد. حدّثه أو فعّل تسريع العتاد أو جرّب متصفحا آخر.', lost: 'توقف العرض ثلاثي الأبعاد. قد يحدث ذلك عندما تنخفض الذاكرة المتاحة في الجهاز.', retry: 'أعد المحاولة', view: 'مشهد ثلاثي الأبعاد لصومعة حسان', made: 'كيف أُنجز', places: 'الأماكن', visit: 'اختر مكانا لتنتقل إليه.', all: 'لقد وجدت الأماكن الخمسة عشر كلها. اللقالق تلقلق احتفاء بك.', touch: 'على شاشة اللمس', ht: ['اسحب على يسار الشاشة للتوجيه، وادفع إلى أقصى حد لتجري القطة. مع اللقلق، إلى الأعلى لرفع الرأس وإلى الأسفل لخفضه.', 'اسحب على يمينها للنظر حولك، وباعد بين إصبعين للتقريب.', 'اضغط الزر الكبير مطولا للرفرفة والصعود، أو المسه للقفز. والزر الصغير للقلقة أو المواء.', 'مع القطة، اقترب من عمود فيظهر على الزر الكبير «تسلّق». وجّهها للصعود أو النزول أو الدوران حوله، والمس الزر ثانية لتتركه.', 'تدل حلقة على مكان الهبوط. المس «اهبط» ويتكفل اللقلق بالباقي.'], land: 'اهبط', off: 'أقلع', flap: 'رفرف', jump: 'اقفز', clat: 'لقلقة', meow: 'مواء', cat: 'كن القطة', stork: 'كن اللقلق', home: 'العودة إلى الصومعة', found: (n, m) => `المكان ${n} من ${m}`, hold: 'اسحب هنا للتوجيه', list: 'H يعرض هذه المفاتيح من جديد', sound: 'الصوت', info: 'عن المشروع', close: 'إغلاق', tongue: 'اللغة', time: 'أوقات اليوم', how: 'التحكم', asS: 'مع اللقلق', asC: 'مع القطة', times: ['الفجر', 'الصباح', 'الظهيرة', 'الأصيل', 'الغسق', 'الليل'], hs: [['WASD', (k) => `${k[0]} لرفع الرأس، ${k[2]} لخفضه، ${k[1]} و${k[3]} للانعطاف`], ['Space', 'اضغط مطولا للصعود، أو أقلع'], ['E', 'هبوط'], ['السحب', 'النظر حولك'], ['Shift', 'إبطاء'], ['C', 'لقلقة'], ['X', 'كن القطة'], ['1–6', 'أوقات اليوم'], ['V', 'إظهار الزوار أو إخفاؤهم'], ['I', 'قراءة النص من جديد'], ['P', 'الأماكن'], ['M', 'الصوت'], ['B', 'العودة إلى الصومعة']], hc: [['WASD', 'المشي'], ['Shift', 'الجري'], ['Space', 'القفز، أو تسلق عمود'], ['C', 'مواء'], ['السحب', 'النظر حولك'], ['X', 'كن اللقلق'], ['1–6', 'أوقات اليوم'], ['V', 'إظهار الزوار أو إخفاؤهم'], ['I', 'قراءة النص من جديد'], ['P', 'الأماكن'], ['M', 'الصوت'], ['B', 'العودة إلى الصومعة']] },
 ## interface / about (Arabic only)
 ar: ['نموذج غير تجاري لساحة صومعة حسان كما هي اليوم، أُنجز كله بالشيفرة البرمجية.', 'وُضعت الأعمدة، وعددها 261، وفق قياسات المساهمين في خريطة الشارع المفتوحة، وروجعت على مخطط جاك كاييه في كتابه «مدينة الرباط» (1949). رُسمت الواجهات المنقوشة الأربع اعتمادا على صور. وحين لا يُعرف ارتفاع عمود فهو تقديري، كما أن وجود التاج فوق بعض الأعمدة القصيرة تخمين جزئي. أما ارتفاع معظم مباني المدينة فتقديري.', 'تُركت أشرطة الخط على المباني الحديثة فارغة، فلم نشأ أن نختلق نصا لم نستطع قراءته.', 'البيانات: © المساهمون في OpenStreetMap ومؤسسة Overture Maps؛ التضاريس من Copernicus DEM وSentinel-2 (الاتحاد الأوروبي)؛ ارتفاع الأشجار من Meta وWRI ‏(CC BY 4.0). الصور المرجعية: ويكيميديا كومنز.'],
