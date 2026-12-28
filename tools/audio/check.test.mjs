@@ -1,0 +1,351 @@
+import { ferrySounds, leadBlade } from '../../src/audio/ferry.js';
+import { head, incidence, shelter } from '../../src/audio/depth.js';
+import { headphoneSetting } from '../../src/audio/controls.js';
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import { counts } from '../../src/audio/bank.js';
+import { Library, shuffle } from '../../src/audio/library.js';
+import { listener, zone, sources, family, reach, blocked, environment, offerSource, transmission } from '../../src/audio/space.js';
+import { ferry, service } from '../../src/site/crossings.js';
+import { ridingPoint, landing, docks } from '../../src/site/passengers.js';
+import { Director } from '../../src/audio/director.js';
+import { Sound } from '../../src/sound.js';
+const json = path => JSON.parse(readFileSync(path,'utf8'));
+test('cut list, files and runtime totals match',()=>{
+  const sheet=json('docs/audio/cuts.json');
+  assert.deepEqual(Object.keys(counts),Object.keys(sheet));
+  const names=[];
+  for(const [k,n] of Object.entries(counts)) {
+    assert.equal(n,sheet[k].length);
+    sheet[k].forEach((a,i)=>{
+      assert.equal(a.file,k+'-'+(i+1));assert(a.in>=0 && a.out>a.in);
+      names.push(a.file+'.mp3');
+    });
+  }
+  assert.deepEqual(names.sort(),readdirSync('public/audio').sort());
+});
+test('shuffle bags include every cut once and avoid repeats across boundaries',()=>{
+  let seed=812;
+  const random=()=>((seed=seed*16807%2147483647)/2147483647);
+  for(const n of [2,3,4,5,6,8]){
+    let last;
+    for(let i=0;i<2000;i++){
+      const bag=shuffle(Array.from({length:n},(_,k)=>k),last,random);
+      assert.equal(new Set(bag).size,n);assert.notEqual(bag.at(-1),last);last=bag[0];
+    }
+  }
+});
+test('cold cache, three concurrent requests, partial failure and synth mode',async t=>{
+  let active=0,high=0,total=0;
+  t.mock.method(globalThis,'fetch',async url=>{
+    total++;high=Math.max(high,++active);
+    await new Promise(resolve=>setTimeout(resolve,1));active--;
+    return {ok:!url.includes('meow-2'),arrayBuffer:()=>url};
+  });
+  const lib=new Library({decodeAudioData:x=>x},true);
+  assert.equal(lib.take('meow'),undefined);
+  lib.load('meow');lib.load('lap');
+  while(lib.running) await new Promise(resolve=>setTimeout(resolve,1));
+  assert.equal(high,3);assert.equal(total,10);assert(lib.failures.has('meow-2'));
+  for(let i=0;i<20;i++)assert.notEqual(lib.take('meow').file,'meow-2');
+  const muted=new Library(null,false);muted.load('row');assert.equal(muted.files.size,0);
+  const s=new Sound();s.start();s.mute(true);s.curtain(true);assert(!s.x);
+});
+test('listener rotates with view, overhead zoom stays stable, walls block',()=>{
+  const s=new Sound(),p={mode:'cat',camP:{x:0,y:0,z:0},camT:{x:0,y:0,z:-2}};
+  const q={x:7,y:0,z:0};s.ear=listener(p);assert(s.from(q).pan>.7);
+  p.camT.z=2;s.ear=listener(p);assert(s.from(q).pan<-.7);
+  p.camT.z=0;assert.equal(listener(p,s.ear).rx,-1);
+  assert(blocked({inside:x=>x>2 && x<5},s.ear,q,7));
+  assert.equal(zone({}, {x:0,y:-30,z:0},[[0,-10,0]]),'bridge');
+  assert.equal(zone({hall:()=>true},q),'hall');
+  assert(environment(0,7,0).birds>environment(0,20,1).birds);
+});
+test('both water entries deduplicate and only Atlantic projects surf',()=>{
+  const a={kind:'water'},b={kind:'fountain'},c={kind:'sea',name:'river bank 6'};
+  assert.deepEqual([...sources([a,b],[a,b,c])],[a,b,c]);
+  assert.equal(family(c),'water');assert.equal(family({...c,shore:'ocean'}),'sea');
+  assert.equal(reach('sea',60,60),.5);assert.equal(reach('sea',190,60),0);
+});
+test('street cat must be awake and the call cannot follow across districts',()=>{
+  const cat={clip:'sleep',p:{}}, h={g:{life:{cats:[cat]}}};
+  let plays=0;
+  const d=new Director({mix:{play(){plays++;return {}; }},from:()=>({d:4,pan:.5}),world:{}});
+  d.time=8;d.replyAt=7;d.reply({mode:'cat'},h);assert.equal(plays,0);
+  cat.clip='sit';d.replyAt=7;d.reply({mode:'cat'},h);assert.equal(plays,1);
+  d.replyAt=7;d.reply({mode:'cat'},null);assert.equal(plays,1);
+});
+test('real routes keep stern near pier only after turn, at 20 and 60 Hz',()=>{
+  for(const [index,[x,z,X,Z]] of json('public/data/landmarks.json').cross.entries()){
+    const a=[x/10,z/10],b=[X/10,Z/10],l=Math.hypot(X-x,Z-z)/10;
+    const route={a,b,l,p:0};
+    for(const hz of [20,60]){
+      let last,start=0;
+      for(let i=0;i<(l/.85+14)*2*hz;i++){
+        const f=ferry(route,i/hz,index);
+        if(last)assert(Math.hypot(f.x-last.x,f.z-last.z)*hz<1.1);
+        if(f.boarding){
+          if(!last.boarding)start++;
+          assert(!f.turning && !f.moving && f.remaining>.8);
+          const j=start%2,d=landing(j?b:a,docks[index][j]),cat=ridingPoint(f,-2.16);
+          assert(Math.hypot(d.x-cat.x,d.z-cat.z)<1.1);
+        }
+        last=f;
+      }
+      assert.equal(start,2);
+    }
+  }
+  const end=1000/9.5+8;
+  assert.equal(service(end+23,1000,9.5,24).speed,0);
+  assert.equal(service(end+25,1000,9.5,24).direction,-1);
+});
+
+test('head shadow and time differences reverse with view and bypass cleanly',()=>{
+  const e={x:0,y:0,z:0,rx:1,rz:0}, p={x:12,y:0,z:0};
+  const left=incidence({...e,rx:-1},p),right=incidence(e,p);
+  assert.equal(right.pan,-left.pan);
+  const a=head(right.pan,0,true),b=head(left.pan,0,true);
+  assert(a.left>0 && a.left<=.00053 && a.right===0 && a.left===b.right);
+  assert.equal(a.shade,b.shade);
+  assert.equal(incidence(e,{...p,x:0,z:12}).rear,1);
+  assert.equal(incidence(e,{...p,x:0,z:-12}).rear,0);
+  assert(head(0,1,true).cutoff<6000);
+  assert.deepEqual(head(.5,1,false),{pan:.5,left:0,right:0,cutoff:18000,shade:-0});
+  assert.equal(headphoneSetting({q:new URLSearchParams('headphones=on')}),true);
+  assert.equal(headphoneSetting({q:new URLSearchParams('headphones=off')}),false);
+  assert.equal(headphoneSetting(),false);
+});
+test('arcades have a ceiling and a sided return, with bounded work',()=>{
+  const ear={x:0,y:0,z:0,rx:1,rz:0};
+  let work=0;
+  const wall={inside(x,y){work++;return x<-1.2 || y>2.65;}};
+  const a=shelter(wall,ear);
+  assert(a.cover>.5 && a.left>.5 && a.right===0 && work<=37);
+  assert.equal(shelter(wall,{...ear,rx:-1}).right,a.left);
+  assert.equal(shelter(wall,{...ear,x:-2}).cover,0);
+  assert.equal(shelter(null,ear).cover,0);
+});
+
+test('retry a bell on demand, back off, deduplicate and recover online',async t=>{
+  let now=0, attempts=0;
+  t.mock.method(globalThis,'fetch',async()=>{
+    if (++attempts===1) throw TypeError('offline');
+    if (attempts===2) return {ok:false,status:503};
+    return {ok:true,arrayBuffer:()=>42};
+  });
+  const lib=new Library({decodeAudioData:x=>x},true,()=>now);
+  const drain=async()=>{while(lib.running) await new Promise(r=>setImmediate(r));};
+  assert.equal(lib.take('bell'),undefined);
+  await drain();
+  now=999; lib.load('bell');assert.equal(attempts,1);
+  now=1000; lib.load('bell');lib.load('bell');await drain();
+  assert.equal(attempts,2);assert.equal(lib.retry.get('bell-1').at,5000);
+  now=3000;lib.load('bell');assert.equal(attempts,2);
+  lib.online();assert.equal(attempts,2);
+  lib.load('bell');lib.online();lib.load('bell');await drain();
+  assert.equal(attempts,3);assert.equal(lib.take('bell').buffer,42);
+  assert.equal(lib.failures.size+lib.retry.size,0);
+});
+
+test('missing files and invalid audio never cause a retry loop',async t=>{
+  let attempts=0;
+  t.mock.method(globalThis,'fetch',async url=>{
+    attempts++;
+    return {ok:url.includes('bell'),status:404,arrayBuffer:()=>0};
+  });
+  const lib=new Library({decodeAudioData:()=>{throw Error('invalid');}},true);
+  lib.load('bell');lib.load('tea');
+  while(lib.running) await new Promise(r=>setImmediate(r));
+  lib.online();lib.load('bell');lib.load('tea');
+  assert.equal(attempts,2);assert.equal(lib.failures.size,2);
+});
+
+test('audible 4 m conversation wins over a hidden 3 m one, with stable ties',()=>{
+  const s=new Sound();s.ear={x:0,y:0,z:0,rx:1,rz:0};
+  const a={kind:'voices',x:3,y:0,z:0}, b={...a,x:-4};
+  const solid={inside:x=>x>.9}, best=new Map(), prev=new Map();
+  for(const order of [[a,b],[b,a]]) {
+    best.clear();for(const p of order) offerSource(best,prev,s,solid,p);
+    assert.equal(best.get('voices').p,b);
+  }
+  prev.set('voices',b);best.clear();a.x=3.9;
+  for(const p of [a,b]) offerSource(best,prev,s,null,p);
+  assert.equal(best.get('voices').p,b);
+  assert.equal(best.get('voices').gain,.2*reach('voices',4,5));
+});
+
+test('only tagged water spills over a low rim, a full wall screens it',()=>{
+  const ear={x:0,y:0,z:0},p={x:6,y:0,z:0,rimHeight:1.35};
+  const low={inside:(x,y)=>x>3 && y<.5};
+  assert.equal(transmission(low,ear,p,6).level,.7);
+  assert.equal(transmission(low,ear,{...p,rimHeight:0},6).level,.38);
+  assert.equal(transmission({inside:x=>x>3},ear,p,6).cutoff,880);
+  assert(shelter({inside:(x,y)=>y>=9},{...ear,rx:1,rz:0}).ceiling);
+});
+
+test('rowing tempo varies smoothly and blade selection permits pairs, never triples',()=>{
+  const route={a:[0,0],b:[160,0],l:160,p:0}, intervals=[];
+  let last=0,stroke=0;
+  for(let i=1;i<6000;i++){
+    const t=i/60, f=ferry(route,t,0);
+    if(f.stroke===stroke) continue;
+    assert.equal(f.stroke,++stroke);intervals.push(t-last);last=t;
+  }
+  assert(Math.max(...intervals)-Math.min(...intervals)>.5);
+  assert(intervals.every(dt=>dt>1.45 && dt<2.65));
+  const state={};
+  assert.deepEqual(Array.from({length:6},()=>leadBlade(state,0,()=>.1)),[0,0,1,0,0,1]);
+});
+
+test('blade follows geometry, berth sounds once and mute drops pending creak',()=>{
+  const sounds=[],s=new Sound();
+  s.ear={x:0,y:0,z:0,rx:1,rz:0};
+  s.mix={library:{load(){}},play:(k,g,pan,o)=>sounds.push({k,at:o.at})};
+  const d=new Director(s);
+  const b={x:18,y:0,z:0,yaw:0,stroke:0,effort:1,boarding:false};
+  ferrySounds(d,b);
+  b.catchTips=[{x:16,y:0,z:1},{x:20,y:0,z:1}];
+  b.catchStroke=b.stroke=1;ferrySounds(d,b);
+  assert(b.catchTips.includes(sounds[0].at));
+  b.boarding=true;ferrySounds(d,b);ferrySounds(d,b);
+  d.time=1;ferrySounds(d,b);
+  b.boarding=false;ferrySounds(d,b);b.boarding=true;ferrySounds(d,b);
+  d.resetContacts();d.time=2;ferrySounds(d,b);
+  assert.deepEqual(sounds.map(a=>a.k),['row','moor','hull','moor']);
+});
+
+test('a garden responds once to a low daylight pass, respecting walls and calm',()=>{
+  const plays=[],d=new Director({mix:{play:k=>plays.push(k)&&{}}});
+  const p={x:0,y:4,z:0},source={p,cutoff:8000,pan:0,gain:.1};
+  const P={mode:'stork',s:{p:{...p},v:12,state:'fly'}};
+  d.gardenPass(P,source,1);d.gardenPass(P,{...source,cutoff:880},0);
+  P.s.p.y=14;d.gardenPass(P,source,0);assert.equal(plays.length,0);
+  P.s.p.y=7;d.gardenPass(P,source,0);d.gardenPass(P,source,0);
+  assert(d.quietUntil>2);d.gardenPass(P,null,0);d.gardenPass(P,source,0);
+  assert.deepEqual(plays,['flock']);
+});
+
+test('the chosen cat must still be awake when it answers',t=>{
+  t.mock.method(Math,'random',()=>.1);
+  const cats=[{clip:'sit',p:{x:2,y:0,z:0}},{clip:'sit',p:{x:4,y:0,z:0}}];
+  const here={g:{life:{cats}}},player={mode:'cat'};
+  const s=new Sound({places:{here},player});s.ear={x:0,y:0,z:0,rx:1,rz:0};
+  s.mix={play:()=>assert.fail('wrong cat')};
+  const d=new Director(s);d.call();assert.equal(d.caller,cats[0]);
+  cats[0].clip='sleep';d.time=6;d.reply(player,here);assert(!d.replyAt);
+});
+
+test('coastal gull follows Animals while its surf stays on Environment',()=>{
+  const s=new Sound(),events=[];
+  s.basins=[];
+  const point={kind:'sea',x:3,y:0,z:0,r:8,g:.4};
+  s.world={places:{here:{ears:[point],s:{id:'kasbah'}}}};
+  s.ear={x:0,y:0,z:0,rx:1,rz:0};
+  s.mix={active:[],library:{load(){}},track(){},sweep(){},report(){},
+    bed:(slot,kind,g,pan,cutoff,group)=>events.push([kind,group]),
+    play:(kind,g,pan,o)=>events.push([kind,o.group])&&{}};
+  const d=new Director(s);
+  d.due=()=>true;
+  d.frame(.1,{mode:'cat',s:{},c:{still:0}},0,0);
+  assert.deepEqual(events,[['surf','world'],['gull','animals']]);
+});
+
+import { railEnds,fieldEnds } from '../../src/audio/field.js';
+import { tableEvent } from '../../src/audio/encounters.js';
+
+test('tram halves straddle the listener, their direction swaps with the camera',()=>{
+  const tram = [-29,-14.5,0,14.5,29].map(x=>[x,8,-4]);
+  const e={x:0,y:0,z:0,rx:1,rz:0}, [a,b]=railEnds(tram,e);
+  assert.equal(a.power,b.power);
+  assert(incidence(e,a).pan<-.5 && incidence(e,b).pan>.5);
+  assert(incidence({...e,rx:-1},a).pan>.5);
+  const [c,d]=railEnds(tram,{...e,x:-28});
+  assert(c.power>3*d.power);
+});
+
+test('both river directions stay world-locked when looking back',()=>{
+  const e={x:0,y:0,z:0,rx:1,rz:0},p={x:0,y:-1,z:-5};
+  const ends=fieldEnds('river',e,p);
+  assert.deepEqual(ends,fieldEnds('river',{...e,rx:-1},p));
+  assert(ends[0].x<0 && ends[1].x>0);
+});
+
+test('service follows the same table, other patrons keep their distance',()=>{
+  const s=new Sound();s.ear={x:0,y:0,z:0,rx:1,rz:0};
+  const d={s,time:0}, cafe={tables:[-3,3].map(x=>({x,y:.7,z:0}))};
+  const a=tableEvent(d,{},cafe,'glass'); d.time+=3;
+  const b=tableEvent(d,{},cafe,'whisper'); d.time+=2;
+  const c=tableEvent(d,{},cafe,'tea');
+  assert.equal(a.table,c.table);assert.notEqual(a.table,b.table);
+  assert.equal(tableEvent(d,{solid:{inside:()=>true}},cafe,'glass'),undefined);
+  d.time+=20;assert.notEqual(tableEvent(d,{},cafe,'glass').table,a.table);
+});
+
+import { terraceActivity } from '../../src/audio/encounters.js';
+test('the terrace leaves real pauses, resets only its own cues and keeps the background',()=>{
+  const d=new Director({}),p={};
+  assert(terraceActivity(d,p).active);
+  d.time=16;
+  for(const key of ['glass','tea','voices','traffic']) d.scoped.set(key,5);
+  assert(!terraceActivity(d,p).active);
+  assert.deepEqual([...d.scoped.keys()],['traffic']);
+  d.time+=5;
+  assert(terraceActivity(d,p).gain>.5);
+  d.time=80;assert(terraceActivity(d,p).active);
+});
+
+import { ScenePaths, clear } from '../../src/audio/geometry.js';
+import { localVector, locate } from '../../src/audio/binaural.js';
+import { solidOf } from './fixture.js';
+
+const origin={x:0,y:1,z:0,rx:1,rz:0};
+const pier={x0:3,x1:4,z0:-1.3,z1:1.3,y0:-1,y:4};
+function scene(...boxes){
+  const paths=new ScenePaths();
+  paths.refresh(solidOf({boxes}),origin,null,0);
+  return paths;
+}
+test('image source uses the visible face and the round trip in metres',()=>{
+  const g=scene(pier), [hit,...others]=g.reflect(origin,origin);
+  assert.deepEqual(hit.hit,{x:3,y:1,z:0});
+  assert.equal(hit.delay,6/343);
+  assert.equal(others.length,0);
+  assert.equal(g.reflect(origin,{...origin,x:7}).length,0);
+  assert.equal(scene({...pier,z0:2,z1:6}).reflect(origin,origin).length,0);
+});
+test('a sound follows the near edge of a thick pier and opens at the doorway',()=>{
+  const g=scene(pier), at={...origin,x:7};
+  const path=g.route(origin,at);
+  assert.equal(path.turns,2);
+  assert(path.length>7 && path.level<1 && path.cutoff<4000);
+  assert(Math.abs(path.via.z)>1.3 && path.via.x<3);
+  assert(clear(g.edges,origin,path.via));
+  assert.equal(path.delay,(path.length-7)/343);
+  assert.equal(g.route({...origin,z:4},at),undefined);
+  assert.equal(g.screened({...origin,y:6},{...at,y:6}),false);
+});
+test('no detour through a sealed wall or the back of a long facade',()=>{
+  const g=scene({...pier,z0:-40,z1:40}), at={...origin,x:7};
+  assert(g.screened(origin,at));
+  assert.equal(g.route(origin,at),undefined);
+});
+test('a thin pier blocks a voice even when sampled points miss the obstacle',()=>{
+  const g=scene({...pier,x0:3.1,x1:3.14}),p={...origin,x:7,kind:'voices'};
+  const best=new Map();
+  assert(!blocked(g.solid,origin,p,7));
+  offerSource(best,new Map(),{ear:origin,paths:g,from:()=>({d:7,pan:1})},g.solid,p);
+  assert(best.get('voices').cutoff<5000);
+});
+test('binaural vector accounts for pitch and heading and stays finite at zero',()=>{
+  assert.deepEqual(localVector(origin,origin),[0,0,-1]);
+  assert.deepEqual(localVector(origin,{...origin,y:3}),[0,1,0]);
+  const [x,y,z]=localVector({...origin,pitch:Math.PI/4},{x:0,y:3,z:-2});
+  assert(Math.hypot(x,y,z+1)<1e-6);
+  assert.equal(localVector({...origin,rx:0,rz:1},{...origin,z:2})[0],1);
+});
+test('unsupported HRTF leaves the stereo graph connected',()=>{
+  const v={}, sound={headphones:true,ear:origin,x:{createPanner(){throw Error('unsupported')}}};
+  assert.equal(locate(sound,v,{},null,origin,true),false);
+  assert.equal(v.unsupported,true);
+});

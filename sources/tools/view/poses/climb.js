@@ -1,0 +1,2 @@
+// up a column, hold, and down
+[ { cols: 7, h: 300, n: 14, dt: .12, from: .5, cams: ['cside','cside','cback','cside','cside','cside','cback'], dist: .8, col: .45, step: (t, dt, S, G, cat) => { if (t < 1/60) { cat.groundY = 0; } const sp = t < .5 ? 0 : t < 1.4 ? 1.1 : t < 1.7 ? 0 : -.8; G.position.set(0, Math.max(0, G.position.y + sp * dt), 0); return { climb: 1, climbSpeed: sp, radius: .45, speed: 0 }; } } ]

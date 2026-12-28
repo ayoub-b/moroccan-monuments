@@ -1,0 +1,634 @@
+{
+  "meow": [
+    {
+      "file": "meow-1",
+      "take": "chat",
+      "in": 0.67,
+      "out": 1.38
+    },
+    {
+      "file": "meow-2",
+      "take": "trilles",
+      "in": 2.05,
+      "out": 2.61
+    },
+    {
+      "file": "meow-3",
+      "take": "trilles",
+      "in": 5.01,
+      "out": 5.47
+    },
+    {
+      "file": "meow-4",
+      "take": "trilles",
+      "in": 6.63,
+      "out": 7.28
+    }
+  ],
+  "call": [
+    {
+      "file": "call-1",
+      "take": "appel",
+      "in": 0.19,
+      "out": 1.72
+    },
+    {
+      "file": "call-2",
+      "take": "appel",
+      "in": 6.46,
+      "out": 8.01
+    }
+  ],
+  "purr": [
+    {
+      "file": "purr-1",
+      "take": "ronron",
+      "in": 0.6,
+      "out": 9.98
+    }
+  ],
+  "lap": [
+    {
+      "file": "lap-1",
+      "take": "lap",
+      "in": 0.97,
+      "out": 1.46
+    },
+    {
+      "file": "lap-2",
+      "take": "lap",
+      "in": 1.72,
+      "out": 2.24
+    },
+    {
+      "file": "lap-3",
+      "take": "lap",
+      "in": 2.57,
+      "out": 3.11
+    },
+    {
+      "file": "lap-4",
+      "take": "lap",
+      "in": 4.11,
+      "out": 4.52
+    },
+    {
+      "file": "lap-5",
+      "take": "lap",
+      "in": 5.19,
+      "out": 5.62
+    },
+    {
+      "file": "lap-6",
+      "take": "lap",
+      "in": 6.26,
+      "out": 6.8
+    }
+  ],
+  "claw": [
+    {
+      "file": "claw-1",
+      "take": "griffe",
+      "in": 0.22,
+      "out": 0.62
+    },
+    {
+      "file": "claw-2",
+      "take": "griffe",
+      "in": 0.88,
+      "out": 1.45
+    },
+    {
+      "file": "claw-3",
+      "take": "griffe",
+      "in": 1.86,
+      "out": 2.14
+    },
+    {
+      "file": "claw-4",
+      "take": "griffe",
+      "in": 2.68,
+      "out": 3.05
+    },
+    {
+      "file": "claw-5",
+      "take": "griffe",
+      "in": 5.58,
+      "out": 5.82
+    }
+  ],
+  "grass": [
+    {
+      "file": "grass-1",
+      "take": "herbe",
+      "in": 0.08,
+      "out": 0.3
+    },
+    {
+      "file": "grass-2",
+      "take": "herbe",
+      "in": 0.7,
+      "out": 1.08
+    },
+    {
+      "file": "grass-3",
+      "take": "herbe",
+      "in": 1.21,
+      "out": 1.6
+    },
+    {
+      "file": "grass-4",
+      "take": "herbe",
+      "in": 2.36,
+      "out": 2.58
+    },
+    {
+      "file": "grass-5",
+      "take": "herbe",
+      "in": 3.34,
+      "out": 3.65
+    },
+    {
+      "file": "grass-6",
+      "take": "herbe",
+      "in": 5.46,
+      "out": 5.86
+    }
+  ],
+  "wood": [
+    {
+      "file": "wood-1",
+      "take": "bois",
+      "in": 0.03,
+      "out": 0.44
+    },
+    {
+      "file": "wood-2",
+      "take": "bois",
+      "in": 3.42,
+      "out": 3.89
+    },
+    {
+      "file": "wood-3",
+      "take": "bois",
+      "in": 4.08,
+      "out": 4.23
+    },
+    {
+      "file": "wood-4",
+      "take": "bois",
+      "in": 6.56,
+      "out": 6.74
+    }
+  ],
+  "stone": [
+    {
+      "file": "stone-1",
+      "take": "paves",
+      "in": 0.31,
+      "out": 0.82
+    },
+    {
+      "file": "stone-2",
+      "take": "paves",
+      "in": 1.02,
+      "out": 1.62
+    },
+    {
+      "file": "stone-3",
+      "take": "paves",
+      "in": 2.91,
+      "out": 3.19
+    },
+    {
+      "file": "stone-4",
+      "take": "paves",
+      "in": 5.02,
+      "out": 5.54
+    },
+    {
+      "file": "stone-5",
+      "take": "paves",
+      "in": 6.92,
+      "out": 7.28
+    }
+  ],
+  "wing": [
+    {
+      "file": "wing-1",
+      "take": "ailes",
+      "in": 4.32,
+      "out": 4.65
+    },
+    {
+      "file": "wing-2",
+      "take": "ailes",
+      "in": 6.26,
+      "out": 6.5
+    },
+    {
+      "file": "wing-3",
+      "take": "ailes",
+      "in": 8.25,
+      "out": 8.55
+    }
+  ],
+  "feather": [
+    {
+      "file": "feather-1",
+      "take": "plumes",
+      "in": 2.59,
+      "out": 3.8
+    },
+    {
+      "file": "feather-2",
+      "take": "plumes",
+      "in": 4.61,
+      "out": 5.84
+    },
+    {
+      "file": "feather-3",
+      "take": "plumes",
+      "in": 6.64,
+      "out": 7.83
+    }
+  ],
+  "flock": [
+    {
+      "file": "flock-1",
+      "take": "envol",
+      "in": 0.05,
+      "out": 3.04
+    }
+  ],
+  "coo": [
+    {
+      "file": "coo-1",
+      "take": "pigeons",
+      "in": 0.11,
+      "out": 1.59
+    },
+    {
+      "file": "coo-2",
+      "take": "pigeons",
+      "in": 1.86,
+      "out": 3.36
+    },
+    {
+      "file": "coo-3",
+      "take": "pigeons",
+      "in": 4.56,
+      "out": 5.83
+    }
+  ],
+  "gull": [
+    {
+      "file": "gull-1",
+      "take": "goeland",
+      "in": 0.42,
+      "out": 1.8
+    },
+    {
+      "file": "gull-2",
+      "take": "goeland",
+      "in": 1.9,
+      "out": 3.31
+    },
+    {
+      "file": "gull-3",
+      "take": "goeland",
+      "in": 3.63,
+      "out": 5.16
+    }
+  ],
+  "nest": [
+    {
+      "file": "nest-1",
+      "take": "bec",
+      "in": 0.24,
+      "out": 1.55
+    },
+    {
+      "file": "nest-2",
+      "take": "bec",
+      "in": 2.38,
+      "out": 4.55
+    },
+    {
+      "file": "nest-3",
+      "take": "bec",
+      "in": 4.77,
+      "out": 6.51
+    }
+  ],
+  "leaves": [
+    {
+      "file": "leaves-1",
+      "take": "feuilles",
+      "in": 0,
+      "out": 2.68
+    },
+    {
+      "file": "leaves-2",
+      "take": "feuilles",
+      "in": 2.72,
+      "out": 5.66
+    }
+  ],
+  "jet": [
+    {
+      "file": "jet-1",
+      "take": "eau",
+      "in": 0,
+      "out": 3.72
+    },
+    {
+      "file": "jet-2",
+      "take": "eau",
+      "in": 4.32,
+      "out": 12.68
+    }
+  ],
+  "river": [
+    {
+      "file": "river-1",
+      "take": "fleuve",
+      "in": 0.12,
+      "out": 12.5
+    },
+    {
+      "file": "river-2",
+      "take": "fleuve",
+      "in": 12.66,
+      "out": 27.87
+    }
+  ],
+  "surf": [
+    {
+      "file": "surf-1",
+      "take": "mer",
+      "in": 0.12,
+      "out": 10.38
+    },
+    {
+      "file": "surf-2",
+      "take": "mer",
+      "in": 10.7,
+      "out": 16.98
+    }
+  ],
+  "row": [
+    {
+      "file": "row-1",
+      "take": "rame",
+      "in": 0.9,
+      "out": 1.82
+    },
+    {
+      "file": "row-2",
+      "take": "rame",
+      "in": 4.74,
+      "out": 6.34
+    },
+    {
+      "file": "row-3",
+      "take": "aviron",
+      "in": 0.44,
+      "out": 1.55
+    },
+    {
+      "file": "row-4",
+      "take": "aviron",
+      "in": 3.44,
+      "out": 4.61
+    },
+    {
+      "file": "row-5",
+      "take": "aviron",
+      "in": 6.32,
+      "out": 7.23
+    },
+    {
+      "file": "row-6",
+      "take": "aviron",
+      "in": 9.47,
+      "out": 10.36
+    },
+    {
+      "file": "row-7",
+      "take": "aviron",
+      "in": 12.57,
+      "out": 13.53
+    },
+    {
+      "file": "row-8",
+      "take": "aviron",
+      "in": 15.58,
+      "out": 16.44
+    }
+  ],
+  "moor": [
+    {
+      "file": "moor-1",
+      "take": "amarrage",
+      "in": 2.49,
+      "out": 2.72
+    },
+    {
+      "file": "moor-2",
+      "take": "amarrage",
+      "in": 3.4,
+      "out": 3.61
+    },
+    {
+      "file": "moor-3",
+      "take": "amarrage",
+      "in": 6.65,
+      "out": 6.85
+    },
+    {
+      "file": "moor-4",
+      "take": "amarrage",
+      "in": 10.07,
+      "out": 10.36
+    }
+  ],
+  "hull": [
+    {
+      "file": "hull-1",
+      "take": "barque",
+      "in": 0.3,
+      "out": 1.43
+    },
+    {
+      "file": "hull-2",
+      "take": "barque",
+      "in": 2.19,
+      "out": 2.8
+    },
+    {
+      "file": "hull-3",
+      "take": "barque",
+      "in": 7.75,
+      "out": 8.99
+    },
+    {
+      "file": "hull-4",
+      "take": "barque",
+      "in": 10.05,
+      "out": 12.71
+    },
+    {
+      "file": "hull-5",
+      "take": "bois",
+      "in": 1.4,
+      "out": 2.3
+    }
+  ],
+  "bell": [
+    {
+      "file": "bell-1",
+      "take": "cloche",
+      "in": 0.0,
+      "out": 0.92
+    }
+  ],
+  "roll": [
+    {
+      "file": "roll-1",
+      "take": "tram",
+      "in": 2.16,
+      "out": 7.76
+    },
+    {
+      "file": "roll-2",
+      "take": "tram",
+      "in": 7.87,
+      "out": 10.6
+    }
+  ],
+  "joint": [
+    {
+      "file": "joint-1",
+      "take": "rail",
+      "in": 4.94,
+      "out": 5.72
+    },
+    {
+      "file": "joint-2",
+      "take": "rail",
+      "in": 5.79,
+      "out": 6.62
+    },
+    {
+      "file": "joint-3",
+      "take": "rail",
+      "in": 7.57,
+      "out": 8.45
+    },
+    {
+      "file": "joint-4",
+      "take": "rail",
+      "in": 9.05,
+      "out": 9.95
+    }
+  ],
+  "road": [
+    {
+      "file": "road-1",
+      "take": "moto",
+      "in": 0.35,
+      "out": 9.97
+    }
+  ],
+  "voices": [
+    {
+      "file": "voices-1",
+      "take": "foule",
+      "in": 0.03,
+      "out": 8.65
+    },
+    {
+      "file": "voices-2",
+      "take": "foule",
+      "in": 8.71,
+      "out": 17.92
+    }
+  ],
+  "whisper": [
+    {
+      "file": "whisper-1",
+      "take": "souffle",
+      "in": 0.9,
+      "out": 5.15
+    },
+    {
+      "file": "whisper-2",
+      "take": "souffle",
+      "in": 5.35,
+      "out": 10.7
+    }
+  ],
+  "glass": [
+    {
+      "file": "glass-1",
+      "take": "the",
+      "in": 0.34,
+      "out": 0.8
+    },
+    {
+      "file": "glass-2",
+      "take": "the",
+      "in": 8.2,
+      "out": 8.47
+    },
+    {
+      "file": "glass-3",
+      "take": "the",
+      "in": 8.93,
+      "out": 9.66
+    }
+  ],
+  "tea": [
+    {
+      "file": "tea-1",
+      "take": "verse",
+      "in": 1.14,
+      "out": 5.98
+    }
+  ],
+  "tile": [
+    {
+      "file": "tile-1",
+      "take": "zellige",
+      "in": 0.17,
+      "out": 0.3
+    },
+    {
+      "file": "tile-2",
+      "take": "zellige",
+      "in": 2.37,
+      "out": 2.5
+    },
+    {
+      "file": "tile-3",
+      "take": "zellige",
+      "in": 4.92,
+      "out": 5.05
+    }
+  ],
+  "paper": [
+    {
+      "file": "paper-1",
+      "take": "papier",
+      "in": 1.28,
+      "out": 2.19
+    },
+    {
+      "file": "paper-2",
+      "take": "papier",
+      "in": 3.64,
+      "out": 4.71
+    }
+  ]
+}

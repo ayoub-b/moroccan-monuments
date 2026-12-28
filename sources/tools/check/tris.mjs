@@ -1,0 +1,5 @@
+// Triangles drawn by the mausoleum group for each view. node tris.mjs '?shot&cam=..&to=..' ...
+import { createServer, chromium, GL } from '../lib.mjs'; const s = await createServer({ server: { port: 5221, strictPort: false, hmr: false }, logLevel: 'error' }); await s.listen(); const b = await chromium.launch({ args: GL });
+for (const q of process.argv.slice(2)) { const p = await b.newPage({ viewport: { width: 320, height: 200 } }); p.on('pageerror', (e) => console.log('ERR', e.message)); await p.goto(s.resolvedUrls.local[0] + q); await p.waitForFunction('window.__ready', null, { timeout: 80000 });
+console.log(q, await p.evaluate(() => { const w = window.__world, L = []; let t = 0, d = 0; const g = w.scene.getObjectByName('royal'); g.traverseVisible((o) => { if (!o.isMesh || o.material.colorWrite === false) return; const G = o.geometry, n = G.index.count / 3 * (o.isInstancedMesh ? o.count : 1); t += n; d++; L.push(Math.round(n)); }); return JSON.stringify([t, d, L]); })); await p.close(); }
+await b.close(); await s.close(); process.exit(0);

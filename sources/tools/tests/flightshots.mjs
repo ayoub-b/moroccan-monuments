@@ -1,0 +1,7 @@
+// one picture per moment of the guided flight, advancing one single page
+import { createRequire } from 'module'; import { createServer } from '/home/user/moroccan-monuments/node_modules/vite/dist/node/index.js'; const pw = createRequire('/opt/node22/lib/node_modules/')('playwright'); const s = await createServer({ root: '/home/user/moroccan-monuments', server: { port: 5291, strictPort: false }, logLevel: 'error' }); await s.listen(); const [out, W, H, ...ts] = process.argv.slice(2); const port = process.env.PORT || 5173;
+const b = await pw.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }); const p = await b.newPage({ viewport: { width: +W, height: +H } }); p.on('pageerror', (e) => console.log('ERR', e.message)); p.setDefaultTimeout(280000);
+await p.goto(s.resolvedUrls.local[0] + '?shot&mode=stork'); await p.waitForFunction('window.__ready', null, { timeout: 280000 });
+await p.evaluate(() => { const w = window.__world; w.guide(); w.__t = 0; }); let n = 0;
+for (const t of ts.map(Number)) { const r = await p.evaluate(({ t }) => { const w = window.__world; while (w.__t < t) { w.player.update(1 / 30); w.rise(1 / 30); w.stork?.update; w.__t += 1 / 30; } for (let i = 0; i < 2; i++) w.frame(1 / 60); return [w.__t.toFixed(0), w.player.tour?.i, w.hourNow.toFixed(2), w.player.oy.toFixed(2)].join(' '); }, { t }); console.log(r); await p.screenshot({ path: `${out}-${String(t).padStart(3, '0')}.png` }); }
+await b.close(); await s.close(); process.exit(0);

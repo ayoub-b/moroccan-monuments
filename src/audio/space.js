@@ -1,0 +1,93 @@
+export const clamp = (x, min = 0, max = 1) => Math.min(max, Math.max(min, x));
+export const attenuation = (d, radius) => 1 / (1 + (d / Math.max(.1, radius)) ** 2);
+export const between = (lo, hi) => lo + Math.random() * (hi - lo);
+export const point = ([x, y, z]) => ({ x, y, z });
+
+// Keep the horizon stable when looking straight down. Zoom moves the microphone
+// only part of the way from the animal to the camera.
+export function listener(player, previous) {
+  const a = player.camP, b = player.camT || a;
+  const length = Math.hypot(b.x - a.x, b.z - a.z);
+  const k = player.mode === 'cat' ? .74 : .44;
+  return {
+    x: a.x + k * (b.x - a.x), y: a.y + k * (b.y - a.y), z: a.z + k * (b.z - a.z),
+    pitch: Math.atan2(b.y-a.y,length),
+    rx: length > .01 ? (a.z - b.z) / length : previous?.rx ?? 1,
+    rz: length > .01 ? (b.x - a.x) / length : previous?.rz ?? 0
+  };
+}
+
+export function blocked(solid, ear, p, d) {
+  if (!solid?.inside || d < 2 || d > 110) return false;
+  const steps = clamp(Math.ceil(d / 1.25), 3, 26);
+  for (let i = 1; i < steps; i++) {
+    const k = i / steps;
+    if (solid.inside(ear.x + k * (p.x - ear.x), ear.y + k * (p.y - ear.y),
+      ear.z + k * (p.z - ear.z))) return true;
+  }
+  return false;
+}
+
+export function environment(time, hour, night, {x=0,z=0} = {}) {
+  // Same displacement field as the instanced plants, sampled near the listener.
+  const gust = Math.abs(Math.sin(time*.9+x*.07+z*.05)+.5*Math.sin(time*2.3+x*.3))/1.5;
+  const afternoon = Math.exp(-(((hour - 15) / 4) ** 2));
+  return { hour, night, gust, wind: (.65 + .35 * afternoon) * gust,
+    traffic: (.55 + .45 * clamp((hour - 6) / 2)) * (1 - night * .69),
+    birds: (1 - night) * (.5 + .5 * Math.exp(-(((hour - 7) / 2) ** 2))) };
+}
+
+// Districts also put their fountains in basins by reference.
+export function* sources(basins, ears = []) {
+  yield* basins;
+  for (const p of ears) if (!basins.includes(p)) yield p;
+}
+
+// The district file currently calls both shores "sea". Honour explicit metadata first.
+export function family(p) {
+  if (p.kind === 'sea' && (p.shore === 'river' || (!p.shore && p.name?.startsWith('river bank')))) return 'water';
+  return p.kind ?? 'fountain';
+}
+export function reach(k,d,r) {
+  // The Atlantic falls away inland. The garden has its own channel and fountain.
+  const edge = k === 'sea' ? clamp(3-d/r) : 1;
+  return attenuation(d,r) * edge;
+}
+
+export function zone(player, eye, bridge) {
+  if (player.hall?.(eye)) return 'hall';
+  if (eye.x > -34 && eye.x < 38.6 && eye.z > 22.2 && eye.z < 47.6 && eye.y < 0) return 'court';
+  if (Math.abs(eye.x + 44.9) < 12 && Math.abs(eye.z - 202) < 12 && eye.y < 11) return 'pavilion';
+  if (eye.y < -15 && bridge?.some(([x,y,z]) => y > eye.y + 2 && Math.hypot(x-eye.x,z-eye.z) < 9)) return 'bridge';
+  return 'open';
+}
+
+// A recessed pool can spill sound over a low coping. Keep the direct ray
+// intact for voices and retain full screening behind a second or tall wall.
+export function transmission(solid, ear, p, d) {
+  if (!blocked(solid,ear,p,d)) return {level:1, cutoff:17000/(1+d/50)};
+  if (p.rimHeight && d < 16 && !blocked(solid,ear,{...p,y:p.y+p.rimHeight},d)) {
+    const spill = clamp((16-d)/6);
+    return {level:.38+.32*spill, cutoff:880+3400*spill};
+  }
+  return {level:.38, cutoff:880};
+}
+
+export function offerSource(best, previous, sound, solid, p) {
+  const {d,pan} = sound.from(p), k = family(p);
+  const raw = (p.g ?? .2) * reach(k,d,p.r ?? 5);
+  const bias = previous.get(k) === p ? 1.10 : 1;
+  const target = best.get(k)?.score ?? 0;
+  if (raw < .003 || raw*bias <= target) return;
+  let {level,cutoff} = transmission(solid,sound.ear,p,d);
+  // Catch thin piers between samples, keeping the basin spill model intact.
+  let route;
+  if (!p.rimHeight && sound.paths?.screened(sound.ear,p)) {
+    route=sound.paths.route(sound.ear,p);
+    if (!route) { level=.38; cutoff=880; }
+  }
+  if (route) { level=route.level; cutoff=route.cutoff; }
+  const gain = raw*level;
+  // Hysteresis affects selection only, never the audible level.
+  if (gain*bias > target) best.set(k,{p,d,pan,gain,cutoff,route,score:gain*bias});
+}

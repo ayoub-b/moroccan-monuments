@@ -1,0 +1,9 @@
+// node many.mjs out 'query' name 'js returning nothing; w=world, look(x,y,z,tx,ty,tz,fov)' ...
+import { ROOT, createServer, chromium, GL } from '../lib.mjs'; import { mkdirSync } from 'fs'; process.argv[2] = (await import('path')).resolve(process.argv[2]); const [out, q, ...rest] = process.argv.slice(2); mkdirSync(out, { recursive: true });
+const s = await createServer({ root: ROOT, cacheDir: out + '/.vite', server: { port: +(process.env.PORT || 5321), hmr: false }, logLevel: 'error' }); await s.listen();
+const b = await chromium.launch({ args: GL }), p = await b.newPage({ viewport: { width: +(process.env.W || 1000), height: +(process.env.H || 620) } });
+p.on('console', (m) => { if (m.type() === 'error') console.log('ERR', m.text().slice(0, 1200)); }); p.on('pageerror', (e) => console.log('PERR', String(e.stack || e).slice(0, 1200)));
+const T = Date.now(); await p.goto(s.resolvedUrls.local[0] + (process.env.PAGE || '') + q); await p.waitForFunction('window.__ready', null, { timeout: 80000, polling: 300 }).catch((e) => console.log(String(e).slice(0, 200))); console.log('load', Date.now() - T);
+await p.evaluate(() => { const w = window.w = window.__world; if (!w) return; window.look = (x, y, z, a, b, c, f = 50) => { const C = w.cam; C.fov = f; C.position.set(x, y, z); C.lookAt(a, b, c); C.updateProjectionMatrix(); w.frusta(); }; });
+for (let i = 0; i < rest.length; i += 2) { const t = Date.now(); let r; try { r = await p.evaluate(`(async () => { const w = window.__world; const r = await (async () => { ${rest[i + 1]} })(); if (w) { w.frame(1/60); w.r.info.reset(); w.frame(1e-4); } return r === undefined ? (w ? w.r.info.render.triangles : 0) : JSON.stringify(r); })()`); if (rest[i][0] !== '-') await p.screenshot({ path: `${out}/${rest[i]}.png`, timeout: 90000 }); } catch (e) { r = String(e).slice(0, 500); } console.log(rest[i], Date.now() - t, r); }
+await b.close(); await s.close(); process.exit(0);

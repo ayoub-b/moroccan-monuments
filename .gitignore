@@ -1,0 +1,7 @@
+node_modules/
+dist/
+data/raw/
+shots/
+*.log
+__pycache__
+.venv/
