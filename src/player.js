@@ -25,7 +25,7 @@ export class Player {
   away() { return this.mode === 'stork' ? undefined : this.s.p; }   // where the stork is heard from when someone else is being played
   hush(p) { if (this.hall(p)) return true; return AT.hush(p) || this.solid.quiet?.(p.x, p.y, p.z) || false; }   // no clowning beside graves
   hall(p, dx = 0, dz = 0) { const H = this.solid.hall; return !!H && p.y > H.y0 - .6 && p.y < H.y1 && p.x > H.x0 - dx && p.x < H.x1 + dx && p.z > H.z0 - dz && p.z < H.z1 + dz; }   // inside the mausoleum: walking pace, nothing else
-  guide() { this.become('stork'); const s = this.s, [x, y, z, w] = AT.start; this.stand(x, y, z, w); s.p.copy(s.base); s.off.set(0, 0, 0); s.offV.set(0, 0, 0); s.hop = -1; s.clat = 0; s.pitch = s.bank = 0; this.sy = w; this.oy = 1.15; this.op = -.12; this.idle = -8; this.input.k.clear(); this.hand = 99; this.tour = { t: 0, i: 0 }; this.trip = null; }
+  guide() { this.become('stork'); const s = this.s, [x, y, z, w] = AT.start; this.stand(x, y, z, w); s.p.copy(s.base); s.off.set(0, 0, 0); s.offV.set(0, 0, 0); s.hop = -1; s.clat = 0; s.pitch = s.bank = 0; s.yaw = this.sy = w; this.oy = 1.15; this.op = -.12; this.idle = -8; this.input.k.clear(); this.hand = 99; this.tour = { t: 0, i: 0 }; this.trip = null; }
   // one step of it; anything the player does ends it
   lead(dt) {
     const g = this.tour, s = this.s, i = this.input, st = i.stick; if (i.steering() || i.flap || i.act || (st && Math.hypot(st.x, st.y) > .25)) { this.tour = null; return null; } g.t += dt; if (s.state === 'stand') { if (g.i) { if (s.alone > 2.5) this.tour = null; return null; } if (g.t > 3 && !g.said) { g.said = 1; this.clat(3); } if (g.t > 7.5 && !(s.hop >= 0)) { i.leap = true; g.i = 1; } return null; }

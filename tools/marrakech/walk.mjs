@@ -1,5 +1,5 @@
 // Drives the two animals and the calèche through Marrakech without drawing, and checks that they behave; also the traffic, the life of the town and what the sound work gets to hear.
-// node tools/marrakech/walk.mjs [live stork perch cat ride lanes flow life sound]   without names: all of them, three pages at a time
+// node tools/marrakech/walk.mjs [live stork tour perch cat ride lanes flow life sound]   without names: all of them, three pages at a time
 import { createRequire } from 'module'; import { createServer } from 'vite'; const { chromium } = createRequire(import.meta.url)('playwright');
 const HEAD = `const w = window.__world, P = w.player, I = w.input, R = [], ok = (n, c, x = '') => R.push((c ? 'pass' : 'FAIL') + '  ' + n + '  ' + x), f1 = (v) => v.toFixed(2), S = w.solid; if (window.__bad) return ['FAIL  the page opens  ' + window.__bad];
   const T = w.traffic, run = (t, f) => { for (let i = 0; i < t * 60; i++) { T?.tick?.(1 / 60, w.cam); P.update(1 / 60); f?.(i / 60); } }, finite = () => [P.s.p, P.c.p, w.cam.position].every((v) => Number.isFinite(v.x + v.y + v.z));
@@ -14,6 +14,7 @@ const PARTS = {
     P.become('stork'); P.cut = 1;
   let inside = 0; for (const [x, y, z, a] of [[0, 30, 60, 0], [40, 56, 0, 1.57], [-40, 5, 0, -1.57], [30, 4, 80, 3.14], [420, 8, 40, 0]]) { fly(x, y, z, a); run(8, () => (inside += S.inside(st.p.x, st.p.y, st.p.z, .1) ? 1 : 0)); } ok('stork never enters a building', inside < 6, `${inside} frames inside`);
   }],
+  tour: ['tower,mosque,gardens,city,square,lights', () => { P.guide(); let hit = 0, eye = 0, t = 0; for (; t < 260 && (P.tour || t < 20); t += 1 / 60) { P.update(1 / 60); const s = P.s.p, e = w.cam.position; hit += S.inside(s.x, s.y, s.z, .1) ? 1 : 0; eye += S.inside(e.x, e.y, e.z, .05) ? 1 : 0; } ok('the guided flight ends on a pillar of the first mosque', st.state === 'stand' && t < 250 && !hit && !eye, `${st.state} after ${t.toFixed(0)} s at ${f1(st.p.x)}, ${f1(st.p.y)}, ${f1(st.p.z)}; ${hit} and ${eye} frames of stork and eye in a wall`); }],
   perch: ['tower,mosque,gardens,city,square,lights', () => {
     P.become('stork'); P.cut = 1;
   { let n = 0, good = 0, names = []; const L = S.perches; for (let k = 0; k < L.length; k += Math.max(1, Math.floor(L.length / 30))) { const [x, y, z, nm] = L[k]; let went = false; for (let a = 0; a < 6.2 && !went; a += .785) { const X = x + Math.sin(a) * 20, Z = z + Math.cos(a) * 20; if (S.inside(X, y + 5, Z, 1)) continue; fly(X, y + 5, Z, a); P.near = null; run(.05); P.land(x, y, z); went = true; } if (!went) continue; n++; run(12); if (st.state === 'stand' && Math.abs(st.p.y - P.stork.footOffset - y) < .5) good++; else names.push(`${nm} ${[x, y, z].map(f1)}`); } ok('stork lands on the perches', good >= n - 1 && n > 8, `${good} of ${n}; ${names.join(' | ')}`); }
