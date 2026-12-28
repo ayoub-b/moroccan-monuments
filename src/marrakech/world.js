@@ -1,0 +1,19 @@
+import { Stage } from '../core/stage.js'; import { bakeLamps } from '../core/shade.js'; import { takeLamps } from '../core/lamplight.js'; import { json, bytes, faces, feed } from '../core/data.js'; import { steps, whole, rest, breath } from '../core/steps.js';
+import { Player, Input } from '../player.js'; import { Sound } from '../sound.js'; import { Stork } from '../stork.js'; import { Cat } from '../cat.js';
+import { minaretSteps } from './minaret.js'; import { land } from './land.js'; import { Solid } from './solid.js'; import { mosqueSteps } from './mosque.js'; import { gardenSteps } from './gardens.js'; import { citySteps, sift } from './city.js'; import { atlas } from './atlas.js';
+export class World extends Stage {
+  view = [[46, 5, -58], [0, 27, 0]];
+  async start() {
+    const { scene, cam, r, q } = this; this.rig(); const live = !this.shot, ui = this.ui, only = q.get('only'), on = (k) => !only || only.split(',').includes(k), add = (o) => { if (o) { scene.add(o.group || o); if (o.tick) this.tick.push(o); } return o; }, tell = (k, n, slow) => ui?.progress(k, n, slow), run = (a, b, n, name) => (gen) => (live ? steps(gen, { slice: 40, on: (i) => tell(a + (b - a) * Math.min(1, i / n), name) }) : whole(gen)), beat = async (k, n) => { tell(k, n); if (live) await breath(); };
+    feed.on = ui && ((k) => !this.solid && tell(.02 + .43 * k, 'load')); this.plan = bytes('city.json').then(sift); const [F, site, G] = await Promise.all([faces('minaret.json'), json('site.json'), json('ground.json')]); const peaks = json('atlas.json'); if (this.low || this.slow) this.lite(); this.site = site;
+    await beat(.45, 'tower'); if (on('tower')) add(await run(.45, .62, 40, 'tower')(minaretSteps(F))); bakeLamps([]); await beat(.62, 'stone'); this.land = add(land(site, G)); if (on('atlas')) add(atlas(await peaks, this.low));
+    this.solid = new Solid(site, this.land); if (on('mosque')) { this.mosque = add(await run(.64, .78, 12, 'stone')(mosqueSteps(site))); this.solid.take(this.mosque); } if (on('gardens')) { await this.land.ready; this.gardens = add(await run(.78, .84, 12, 'trees')(gardenSteps(site, this.land))); this.solid.take(this.gardens); bakeLamps(this.gardens.lamps); } this.stork = new Stork(); this.cat = new Cat({ shells: this.low ? 8 : 20 }); takeLamps([...this.stork.materials, ...this.cat.materials]); scene.add(this.stork.group, this.cat.group); this.sound = new Sound(this); this.places = this.sound.places = { here: null, spots: [], has: () => false, update() {}, floor: () => null }; this.input = new Input(r.domElement); this.player = new Player(cam, this.solid, this.stork, this.cat, this.input, this.sound); this.land.cat = this.player.c.p; this.player.inn = () => null; this.player.clear = () => {}; this.visitors(true);
+    await this.raise({ on, add }, tell, beat);
+  }
+  // The town, its trees and its people. With a visitor already there, everything is built a few milliseconds in every picture, and its shapes go to the graphics chip a few at a time.
+  async fill({ on, add }) {
+    const { ui, site, land } = this, live = !this.shot, slice = () => (this.dark ? 40 : this.player.mode === 'intro' ? 12 : Math.min(500, Math.max(6, (this.beat || 0) * 300))), run = (a, b, n) => (gen) => (live ? steps(gen, { slice, pause: () => (this.dark ? breath() : rest()), on: (i) => ui.more(a + (b - a) * Math.min(1, i / n)) }) : whole(gen)), beat = async (k) => { if (!live) return; ui.more(k); await (this.dark ? breath() : rest()); }, take = async (o) => { await this.join(o, add); this.solid.take(o); this.fresh = true; return o; };
+    await beat(.02); const { buf, stalls } = await this.plan; await beat(.05); if (on('city')) { this.solid.city(buf); this.city = await take(await run(.08, .4, 2100)(citySteps(buf, site, land))); }
+    this.full = true; this.pc = null; this.fresh = true; ui?.more(1);
+  }
+}
