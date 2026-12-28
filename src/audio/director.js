@@ -343,7 +343,8 @@ export class Director {
             tone = Math.min(tone, 15500/(1+3.5*outside));
             if (k === 'drums') level *= 1 - (1-crowd)*clamp((d-120)/50);
           }
-          const voice = m.bed(k,beds[k],g*level,pan,tone,group,1,p,route);
+          const take = marrakech && k === 'drums' && crowd >= .7 ? 'dakka' : beds[k];
+          const voice = m.bed(k,take,g*level,pan,tone,group,1,p,route);
           if (circle && d < 16) {
             m.library.load('applause');
             // A short response at a successful handover only. No extra break in the music.

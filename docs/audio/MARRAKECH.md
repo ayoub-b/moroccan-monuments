@@ -1,6 +1,6 @@
 # Marrakech · Commande sonore
 
-La Koutoubia, ses jardins et Jemaa el-Fna (`marrakech.html`) utilisent le moteur de Rabat, avec ses règles de distance, de murs, de priorité et de silence. La banque contient 129 coupes de Marrakech dans 33 familles, dont les trois gestes supplémentaires. Les sources sont des créations Sound montées pour cette scène. Les MP3 sont livrés dans `public/audio`. Les WAV source restent hors du dépôt.
+La Koutoubia, ses jardins et Jemaa el-Fna (`marrakech.html`) utilisent le moteur de Rabat, avec ses règles de distance, de murs, de priorité et de silence. La banque contient 132 coupes de Marrakech dans 34 familles, dont les trois gestes supplémentaires. Les sources sont des créations Sound montées pour cette scène. Les MP3 sont livrés dans `public/audio`. Les WAV source restent hors du dépôt.
 
 **À compléter** — Sound a bloqué la prise musicale `gnaoua`. Les mains et les pas se font entendre séparément à 104 BPM, sans atténuer les musiciens voisins. Une demande signalée par le test de promenade ne prouve pas qu’un fichier a été décodé.
 
@@ -28,7 +28,8 @@ Les sources `square`, `fronds`, `soar`, `avenue` et `nightfall` sont stéréo. L
 | `gnaoua` | 0 sur 3 | 16 à 30 s | Guembri grave, qraqeb métalliques, réponse d’un chœur d’hommes sans paroles distinctes | Le cercle des Gnaoua |
 | `ghaita` | 3 | 14 à 24 s | Ghaïta et bendir des charmeurs de serpents, phrase nasillarde et ronde | Le cercle des serpents |
 | `tale` | 3 | 14 à 24 s | Conteur : le ton, le suspense, un silence, le rire du public. **Pas de mots intelligibles** tant qu’un locuteur n’a pas relu le texte | Le cercle du conteur |
-| `drums` | 3 | 12 à 20 s | Bendirs et tarijas, un cercle de rythme, claquements de mains | Le cercle des percussions |
+| `drums` | 3 | 12 à 20 s | Bendirs et tarijas, un cercle de rythme, claquements de mains | Le cercle des percussions en journée |
+| `dakka` | 3 | 17,14 s | Dakka marrakchia instrumentale, dialogue des tarijas et du bendir à 112 BPM | Même cercle, de l’heure dorée à la nuit |
 | `horn` | 3 | 0,68 à 1,33 s | Avertisseur de deux-roues | À moins de 18 m en approche, toutes les 35 à 75 s |
 | `click` | 4 | 0,46 à 0,76 s | Appel de langue du cocher | Départ après plus d’une seconde d’arrêt, à moins de 14 m |
 | `applause` | 1 | 3,76 s | Quelques mains répondent au cercle | À une jonction sur deux en moyenne, à moins de 16 m, avec 40 à 80 s de repos |
@@ -64,9 +65,9 @@ Pour compléter la scène musicale, privilégier une prise originale autorisée 
 
 ### Musiques et conte
 
-Les tambours jouent trois fois huit mesures à 112 BPM. La ghaïta alterne deux prises de huit mesures et une de dix à 132 BPM, avec une atténuation de 3 dB à 2,5 kHz. La première entrée suit l’horloge des gestes. Les suivantes sont programmées sur l’horloge audio. Depuis la lanterne, seuls les graves de la place et des tambours portent. Au sol, une zone de silence protège la mosquée et le tombeau.
+Les tambours jouent trois fois huit mesures à 112 BPM dans chaque répertoire. Quand la densité de la foule atteint 0,70, la dakka prend le relais à la fin de la phrase en cours. Les quatre percussionnistes gardent leur cadence. La ghaïta alterne deux prises de huit mesures et une de dix à 132 BPM, avec une atténuation de 3 dB à 2,5 kHz. La première entrée suit l’horloge des gestes. Les suivantes sont programmées sur l’horloge audio. Depuis la lanterne, seuls les graves de la place et des tambours portent. Au sol, une zone de silence protège la mosquée et le tombeau.
 
-`gnaoua`, `ghaita`, `tale` et `drums` sont joués **en entier**, une prise après l’autre sans fondu ni variation de hauteur. Les autres fonds sont des tranches de 4,5 à 8,5 s prises au hasard dans la prise.
+`gnaoua`, `ghaita`, `tale`, `drums` et `dakka` sont joués **en entier**, une prise après l’autre sans fondu ni variation de hauteur. Les autres fonds sont des tranches de 4,5 à 8,5 s prises au hasard dans la prise.
 
 - Couper sur un nombre entier de mesures : première frappe à l’instant zéro, fin juste avant le temps suivant.
 - Toutes les variantes d’une famille au même tempo et au même mode, car leur ordre est tiré au sort.
@@ -83,7 +84,7 @@ Mètres, origine au pied du minaret, x vers l’est, z vers le sud. `r` : distan
 | `gnaoua` | `gnaoua` | 431, −33 | 16 | .42 |
 | `snakes` | `ghaita` | 464, −36 | 18 | .34 |
 | `tales` | `tale` | 491, −45 | 8 | .32 |
-| `drums` | `drums` | 446, −53 | 22 | .40 |
+| `drums` | `drums` ou `dakka` | 446, −53 | 22 | .40 |
 | `grill` | `grill`, `sizzle` | 11 foyers de la place | 9 | .26 |
 | `juice` | `press` | 16 charrettes des deux rangées | 8 | .30 |
 | `sellers` | `cups` | 97, −10 (esplanade) ; 426, −9 ; 428, −10 ; 470, −24 | 9 | .40 |
