@@ -20,7 +20,7 @@ export function streetLights(steps) {
   quad(`far = distance(aL.xyz, cameraPosition); float R = aL.w < 1. ? 14. : aL.w < 2. ? 9.5 : 7.; vec2 e = position.xy * R; vec3 w = vec3(aL.x + e.x, aG.x + dot(e, aG.yz) + .06, aL.z + e.y); v = viewMatrix * vec4(w, 1.); v.xyz *= 1. - min(.06, .9 / far); tint *= exp(-far * .0011);`, `float r2 = dot(q, q); if (r2 > 1.) discard; gl_FragColor = vec4(tint * pow(1. + r2 * 13., -1.7) * (1. - r2) * uLamp * .17, 1.);`);
   // an open district has its own ground and its own lamps: those of the town that stand there, or whose light would lie across it, are put out
   g.skip = (inside) => { for (let i = 0; i < n; i++) { const x = X[i], z = P[i * 4 + 2]; P[i * 4] = inside && [[0, 0], [7, 0], [-7, 0], [0, 7], [0, -7]].some(([a, b]) => inside(x + a, z + b)) ? 1e7 : x; } AL.needsUpdate = true; };
-  g.night = () => { g.visible = U.uLamp.value > .02; }; g.night(); return g;   // they join after the hour is set
+  g.night = () => { g.visible = U.uLamp.value > .02; }; return g;
 }
 // ---- candelabra of the mausoleum's terrace: five lanterns on scrolled arms
 export function candelabra(list) {
