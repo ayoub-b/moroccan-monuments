@@ -20,7 +20,8 @@ Cette commande choisit le ponton le plus proche. Si la barque vient de le quitte
 Les extrémités des deux axes proviennent de `public/data/landmarks.json`. Les extensions de bois et les durées sont des choix de mise en scène. Les raccords se trouvent près de (−222, −629), (−266, −552), (92, −291) et (144, −374) en x et z. La collision de marche est à −31,45 m.
 
 - `crossings.js` calcule le déplacement, l’effort, la phase de rame et la rotation. Chaque arrêt dure 14 s dont 6 s de demi-tour. L’accès se ferme 0,85 s avant le départ. Le saut dure 0,64 s.
-- `land.places.ferries` contient deux objets stables. La poupe, le perchoir, les bras, les rames, les ronds d’eau et les sons suivent ces objets. Les deux pales travaillent ensemble. Le son privilégie alternativement l’une des deux.
+- `land.places.ferries` contient deux objets stables. La poupe, le perchoir, les bras, les rames, les ronds d’eau et les sons suivent ces objets. Les deux pales travaillent ensemble. Le roulis favorise la pale la plus profonde, avec deux accents de suite au maximum du même côté. Les huit variantes sont tirées indépendamment. Les coordonnées de chaque impact sont copiées au moment des ronds d’eau. En fin de demi-tour, un contact à la poupe précède le craquement de la coque.
+- Les mouettes proches d’une voiture en mouvement prennent de la hauteur de jour. Un cri peut suivre la position de l’oiseau si l’oreille est à moins de 65 m. Les cris de réaction sont espacés d’au moins 18 s.
 - Le tram utilise la voie existante et s’arrête 24 s en bout de parcours. `motion` donne le sens, la vitesse et le départ. Le panoramique suit le milieu du véhicule. Les joints de rail suivent le plus proche des cinq points. L’effet Doppler est borné. La sonnerie dépend du départ et respecte une pause minimale de 40 s.
 
 ## Revue visuelle à deux
