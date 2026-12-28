@@ -1,12 +1,13 @@
 import { whole } from '../core/steps.js';
 import * as THREE from 'three';
 import { Mesher, rand, noise3 } from '../core/geo.js';
-import { mat, U } from '../core/shade.js';
+import { mat, U } from '../core/shade.js'; import { HERE } from '../core/here.js';
 // People on the esplanade: visitors, the Royal Guard and two of its horses.
 //   const g = people(site, solid); scene.add(g); then g.tick(dt, camera) every frame. Give g's material to light() like any other.
 // Bodies are sculpted once, at load, as signed distance fields sampled by swept rings; every figure is posed by a small skeleton solved on the CPU
 // (feet are planted in the world, legs and arms by two-bone IK) and skinned in the vertex shader from one float texture. Everything is one BatchedMesh.
 // Bind pose: 1.75 m tall, facing +z, left = +x, arms 35 degrees off the body.
+const SLOPE = HERE.id === 'marrakech' ? .017 : 0;   // shoulders that fall away from the neck, and hair without furrows
 const { min, max, abs, sin, cos, sqrt, PI, hypot, atan2, floor } = Math, TAU = PI * 2;
 const cl = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x), ss = (a, b, x) => { const t = cl((x - a) / (b - a)); return t * t * (3 - 2 * t); }, mix = (a, b, t) => a + (b - a) * t, bump = (x, w) => Math.exp(-x * x / (w * w));
 const wrap = (a) => a - TAU * Math.round(a / TAU);
@@ -120,7 +121,7 @@ function robe(L, o = {}) {
   const T = [[0, .235 * flare, .20 * flare, .20 * flare], [.35, .222 * flare, .182 * flare, .19 * flare], [.75, .205, .155 + g * .05, .168], [.95, .188 + g * .03, .134 + g * .07, .150], [1.12, .166 + g * .045, .122 + g * .085, .126], [1.3, .165, .118 + g * .03, .118], [1.42, .10, .07, .07]];
   const base = (x, y, z) => { const a = pick1(T, y, 1), zz = z + .008, b = pick1(T, y, zz > 0 ? 2 : 3), r = hypot(x / a, zz / b); return smin((r - 1) * min(a, b), tor(x, y, z) - .014, .06) + (y > 1.42 ? (y - 1.42) * .6 : 0); };
   const body = (x, y, z) => { const A = .0045 + .021 * ss(1.12, .25, y); let d = base(x, y, z); if (abs(d) < .1) { const t = atan2(x, z); d -= q * A * F(t, y) * ss(1.5, 1.38, y) + .003 * q * sin(y * 34 + 5 * t + 2 * sin(3 * t + seed)) * bump(y - 1.2, .22); } return min(d, tor(x, y, z) - .012); };
-  const r1 = .052 + .016 * wide, r2 = .048 + .042 * wide, ST = [[-.055, .025], [-.02, .054], [.08, r1], [UA, r1 * .92], [UA + FA * .7, r2 * .92], [UA + FA + .06, r2]], sleeve0 = (x, y, z) => { const [t] = armT(x, y, z), R = pick1(ST, t, 1), c = t * .10 * ss(.1, .5, t); return hypot(((x - SH[0]) * -AD[1] + (y - SH[1]) * AD[0]) * 1.1 + c * .3, z - SH[2] + c * .2) - R; };
+  const r1 = .052 + .016 * wide, r2 = .048 + .042 * wide, ST = [[-.055, .025 - SLOPE * .4], [-.02, .054 - SLOPE * .8], ...(SLOPE ? [[.02, .046]] : []), [.08, r1], [UA, r1 * .92], [UA + FA * .7, r2 * .92], [UA + FA + .06, r2]], sleeve0 = (x, y, z) => { const [t] = armT(x, y, z), R = pick1(ST, t, 1), c = t * .10 * ss(.1, .5, t); return hypot(((x - SH[0]) * -AD[1] + (y - SH[1]) * AD[0]) * 1.1 + c * .3, z - SH[2] + c * .2) - R; };
   const sleeve = (x, y, z) => { const [t] = armT(x, y, z), a = atan2(z - SH[2], (x - SH[0]) * -AD[1] + (y - SH[1]) * AD[0]); return sleeve0(x, y, z) - q * (.0035 + .006 * wide * ss(.1, .5, t)) * AF(a, t * 2.4) - q * .0045 * sin(t * 46 + 2.2 * sin(a + seed)) * bump(t - UA, .11); };
   const all = (x, y, z) => { const X = abs(x), [t] = armT(X, y, z); return t < UA + FA ? smin(body(x, y, z), sleeve(X, y, z), .05) : body(x, y, z); }, sao = saoOf(all, 4);
   const y1 = [18, 8, 5][L];
@@ -140,7 +141,7 @@ function robe(L, o = {}) {
 function modern(L, o = {}) {
   const B = new Bod(), { f = 0, g = 0, hem = .87, thick = .010, sleeve = 1, seed = 1, wide = 0, skirt = 0, flare = 0, high = 0 } = o, tor = TORSO(f, g), F = drapeF(seed), q = L === 2 ? 0 : 1;
   const body = (x, y, z) => { let d = tor(x, y, z) - thick; if (y < 1.02) d = smin(d, LEG(abs(x), y, z) - thick - .004, .03); const a_ = f ? .118 : .140 + g * .04, b_ = (f ? .092 : .104) + g * .06; if (y < 1.32) d = smin(d, (hypot(x / a_, (z - .004) / b_) - 1) * b_ - thick + max(0, y - 1.24) * .4, .03); if (d < .12 && q) { const t = atan2(x, z); d -= (.0025 + .006 * ss(1.25, hem, y)) * F(t, y * 1.6) + .0028 * sin(y * 40 + 4 * t + 2 * sin(2 * t + seed)) * bump(y - 1.1, .12); } const k = ss(1.2, hem, y); return d - k * (.006 + flare); };
-  const ta = .008 + thick * .5, sl = (x, y, z) => { const [t] = armT(x, y, z), a = atan2(z, x); return ARM(1.02)(x, y, z) + .035 * ss(-.015, -.055, t) - ta - .007 * ss(.1, .5, t) - q * (.0045 * sin(t * 52 + 2.4 * sin(a * 1.3 + seed)) * (bump(t - UA, .09) + .6 * bump(t - UA - FA, .07) + .35)); };
+  const ta = .008 + thick * .5, sl = (x, y, z) => { const [t] = armT(x, y, z), a = atan2(z, x); return ARM(1.02)(x, y, z) + .035 * ss(-.015, -.055, t) + SLOPE * ss(.09, -.01, t) - ta - .007 * ss(.1, .5, t) - q * (.0045 * sin(t * 52 + 2.4 * sin(a * 1.3 + seed)) * (bump(t - UA, .09) + .6 * bump(t - UA - FA, .07) + .35)); };
   const all = (x, y, z) => { const X = abs(x), [t] = armT(X, y, z); return t < UA + FA ? smin(body(x, y, z), sl(X, y, z), .035) : body(x, y, z); }, sao = saoOf((x, y, z) => min(all(x, y, z), LEG(abs(x), y, z)), 4);
   const end = sleeve ? UA + FA - .012 : .17;
   B.sheet({ nu: [28, 12, 7][L], nv: [15, 6, 3][L], ray: trunkRay(hem, 68, .66), end: neckline, sdf: body, on: all, R: .5, slot: S.TOP, wt: robeW, uv: (u, v, x, y) => [ring(u) * .17, y], ao: sao });
@@ -338,7 +339,7 @@ if (s <= 1){ // skin
     alb *= 1. - .85 * smoothstep(.090, .094, q.z) * bmp(vec2(q.x - .0078, q.y - .0752), vec2(.0040, .0026)); 
   } else alb *= mix(vec3(1.), vec3(1.05, .90, .86), .5);
   occ *= 1.; }
-else if (s == 6){ vec4 a = nz(vec2(vM.x * 4.5, vM.y * .07 + sd)), b = nz(vec2(vM.x * 13., vM.y * .16 + sd)); alb = hr.rgb * (.62 + .45 * a.g + .35 * b.g); float ed = smoothstep(.0, .07, vM.y + (b.g - .5) * .07); alb = mix(sk * .42 + hr.rgb * .5, alb, ed); rgh = .55; hgt = (a.g - .5) * .004 + (b.g - .5) * .0012; }
+else if (s == 6){ vec4 a = nz(vec2(vM.x * 4.5, vM.y * .07 + sd)), b = nz(vec2(vM.x * 13., vM.y * .16 + sd)); alb = hr.rgb * ${SLOPE ? '(.80 + .24 * a.g + .20 * b.g)' : '(.62 + .45 * a.g + .35 * b.g)'}; float ed = smoothstep(.0, .07, vM.y + (b.g - .5) * .07); alb = mix(sk * .42 + hr.rgb * .5, alb, ed); rgh = ${SLOPE ? '.72; hgt = (a.g - .5) * .0011 + (b.g - .5) * .0007;' : '.55; hgt = (a.g - .5) * .004 + (b.g - .5) * .0012;'} }
 else if (s == 7){ vec4 a = tri(vB, 3.); alb = mix(vec3(.60, .40, .13), vec3(.55, .54, .52), step(.5, fract(sd * 3.7)) * 0. + step(2.5, float(kind)) * step(float(kind), 3.5)) * (.7 + .5 * a.r); rgh = .34; metal = .85; }
 else if (s == 8){ alb = vec3(.020, .019, .020) * (.8 + .5 * nz(vB.xz * 5.).r); rgh = vM.y > 7.5 && vM.y < 8.5 ? .08 : .38; if (vM.y > 8.5) { alb = vec3(.07, .06, .052); rgh = .7; } }
 else if (s == 9){ alb = vec3(.74, .73, .70) * (.93 + .12 * tri(vB, 4.).r); rgh = .75; if (kind == 3 && abs(vB.y - 1.03) < .03 && vB.z > .05 && abs(vB.x) < .035){ float d = max(abs(vB.x) - .028, abs(vB.y - 1.03) - .021); alb = mix(alb, vec3(.62, .42, .14), smoothstep(.0, -.002, d)); metal = .8 * step(d, 0.); rgh = .35; } }

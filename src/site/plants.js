@@ -85,7 +85,7 @@ function cypress(r, n, sz, { slim = 1, near = 0, skin = 0 } = {}) {
   return [L.geometry(), T.geometry()];
 }
 // a small street tree kept in shape with shears: a thin pale stem, not quite straight, and a head like a cushion or a drum
-const CORE = HERE.id === 'marrakech' ? .128 : .118;
+const MK = HERE.id === 'marrakech', CORE = MK ? .128 : .118;   // the palms of Marrakech stay dense from afar
 function ball(r, n, sz, near, { p = 3.2, wide = 1, tall = 1, fruit = 0, loose = 1 } = {}) {
   const L = new Mesher(), T = new Mesher(), P = [new V3(0, -.03, 0), new V3(.004, .14, .003), new V3(.016, .34, -.004), new V3(.008, .56, .004), new V3(0, .74, 0)]; limb(T, P, .0165, .011, near ? 7 : 4, .95); T.lathe([[.10, -.012, .8], [.07, .008, .8], [.001, .014, .7]], near ? 12 : 6); if (!fruit) T.lathe([[.01, -.11, .06], [.10, -.08, .06], [.135, 0, .07], [.10, .08, .08], [.01, .105, .1]].map(([x, y, a]) => [x * wide, .755 + y * tall, a]), 8);
   else { let was = null; L.seed = .15; for (let j = 0; j <= 6; j++) { const v = Math.PI * j / 6, row = []; for (let e = 0; e <= 9; e++) { const w = e / 9 * 6.28319, k = 1 + .16 * Math.sin(w * 3 + j) + (HERE.id === 'marrakech' ? .16 : .10) * Math.sin(w * 5 - j * 2), n = [Math.sin(v) * Math.cos(w), -Math.cos(v), -Math.sin(v) * Math.sin(w)]; row.push(L.v(n[0] * CORE * wide * k, .755 + n[1] * CORE * .78 * tall * k, n[2] * CORE * wide * k, ...n, 0, 14, .55 + .35 * n[1])); } if (was) for (let e = 0; e < 9; e++) L.i.push(was[e], was[e + 1], row[e + 1], was[e], row[e + 1], row[e]); was = row; } }   // the shade inside the crown, green and not a ball
@@ -132,8 +132,8 @@ else { down = vM.x; vec3 cut = mix(${rgb(.50, .43, .36)}, ${rgb(.80, .67, .50)},
   const oliveOf = (seed, o) => { const q = { rx: 1.22, ry: .92, lumps: 15, base: .33, bark: .044, crook: 1, droop: .16, row: 8, ...o }; return [() => broad(rand(seed), 3400, .100, q), () => broad(rand(seed), 1150, .165, { ...q, near: 0 }), () => broad(rand(seed), 420, .26, { ...q, near: 0 }), () => broad(rand(seed), 170, .38, { ...q, near: -1 })]; };
   const palmOf = (seed, H, near, mid, far, f = (p) => p) => [near, mid, far].map((o) => () => f(palm(rand(seed), H, o[0], o[1], o[2])));
   const S = {
-    date: { v: [palmOf(1, 6.5, [82, 33, { trunk: .29, w: .046, fruit: 1 }], [42, 14, { w: .058, trunk: .29, fruit: 1, droop: 1.4 }], [24, 5, { w: .10, trunk: .29, droop: 1.4 }])], h: 8.4, m: mp, t: boots },
-    date2: { v: [palmOf(5, 3.2, [78, 32, { spread: 3.0, trunk: .34, w: .046, droop: 1.1 }], [40, 14, { spread: 3.0, trunk: .34, w: .056, droop: 1.5 }], [20, 4, { spread: 3.0, trunk: .30, w: .11, droop: 1.1 }])], h: 5.2, m: mp, t: boots },
+    date: { v: [palmOf(1, 6.5, [82, 33, { trunk: .29, w: .046, fruit: 1 }], MK ? [58, 22, { w: .060, trunk: .29, fruit: 1, droop: 1.3 }] : [42, 14, { w: .058, trunk: .29, fruit: 1, droop: 1.4 }], MK ? [36, 9, { w: .125, trunk: .29, droop: 1.3 }] : [24, 5, { w: .10, trunk: .29, droop: 1.4 }])], h: 8.4, m: mp, t: boots },
+    date2: { v: [palmOf(5, 3.2, [78, 32, { spread: 3.0, trunk: .34, w: .046, droop: 1.1 }], MK ? [56, 22, { spread: 3.0, trunk: .34, w: .058, droop: 1.3 }] : [40, 14, { spread: 3.0, trunk: .34, w: .056, droop: 1.5 }], MK ? [32, 8, { spread: 3.0, trunk: .32, w: .13, droop: 1.1 }] : [20, 4, { spread: 3.0, trunk: .30, w: .11, droop: 1.1 }])], h: 5.2, m: mp, t: boots },
     fan: { v: [[() => fan(rand(2), 13, 54, true), () => fan(rand(2), 13, 34, false), () => fan(rand(2), 13, 12, false)]], h: 14, m: mf },
     broad: { v: [crown(3), crown(33, { rx: .86, ry: 1.06, base: .24, lumps: 20, top: .35, size: .96 }), crown(37, { rx: 1.12, ry: .92, base: .36, lumps: 15, skew: .16, size: 1.04 })], h: 1, m: mb, alpha: 1 },
     broad2: { v: [crown(9, B2), crown(39, { rx: 1.16, ry: .94, base: .22, lumps: 22, size: .98 }), crown(43, { rx: 1.36, ry: .74, base: .40, lumps: 16, skew: -.20 })], h: 1, m: mb, alpha: 1 },
