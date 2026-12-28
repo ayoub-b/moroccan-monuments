@@ -1,4 +1,4 @@
-import { THREE, Mesher, mat, castIn, rgb, rand, many, at, bar } from './souk_kit.js'; import { life } from '../site/life.js'; import { flockAt } from '../site/rouah_life.js';
+import { THREE, Mesher, mat, castIn, rgb, rand, many, at, bar } from './souk_kit.js'; import { life } from '../site/life.js'; import { flockAt } from '../site/rouah_life.js'; import { shape, flock, SWIFT, FAR } from '../site/birds.js';
 import { PREY } from '../cat.js';
 import { U } from '../core/shade.js';
 // Storks at home on the walls of the town, the cats of the square and of the ruins, pigeons before the minaret and between the stalls.
@@ -40,7 +40,15 @@ export async function wild(W, { solid, city, gardens, mosque, square, traffic, l
     // Seat the remaining birds on the original walls and cart roofs first.
     const first = Math.ceil(.64*n) % ledges.length;
     ledges.unshift(...ledges.splice(ledges.length-first));
-    return flockAt(G,{big:true,n,ground,ledges,name});
+    // Edges of roofs and high ledges round the place, where the flock sleeps.
+    const roost = [];
+    for (let i=0; roost.length<n && i<4000; i++) {
+      const a = random()*TAU, r = 14+52*random(), X = x+cos(a)*r, Z = z+sin(a)*r, y = solid.top(X,Z,40);
+      if (y < H(X,Z)+4.5 || y > H(X,Z)+16 || solid.inside(X,y+.28,Z,.16)) continue;
+      const edge = [[.6,0],[-.6,0],[0,.6],[0,-.6]].some(([u,v]) => solid.top(X+u,Z+v,40) < y-2);
+      if (edge && !roost.some(([u,,v]) => hypot(X-u,Z-v)<.4)) roost.push([X,y,Z]);
+    }
+    return flockAt(G,{big:true,n,ground,ledges,name,roost});
   };
   const F = [
     pigeons(27,-47,5.2,3,low ? 16 : 38,mosque?.perches || [],'pigeons at the minaret'),
@@ -67,7 +75,12 @@ export async function wild(W, { solid, city, gardens, mosque, square, traffic, l
   W.player.wild = G;
 
   const who = [], cat = { cat:true }, ahead = { cat:true };
+  // swifts: they circle the head of the minaret by day, screaming (the sound has them at the same place), and are gone at night
+  const SW = low ? 18 : 38, swifts = flock(shape(SWIFT), SW, `alb = ${rgb(.17, .145, .125)}; rgh = .8;`, false, FAR), ob = new THREE.Object3D(); ob.rotation.order = 'YXZ'; G.add(swifts); let air = 0;
+  const swift = (i, t) => { const h = (i * .618) % 1, j = i * 2.399, a = t * (.40 + h * .24) + j, R = 21 + 9 * sin(t * .23 + j); const x = cos(a) * R + 4 * sin(t * .71 + h * 9), z = sin(a) * R + 4 * cos(t * .6 + h * 4), q = (1 + (14 / hypot(x, z)) ** 6) ** (1 / 6); return [x * q, 50 + 12 * sin(t * .29 + j * 1.7) + 4 * sin(t * .83 + h * 5), z * q]; };
+  const wheel = (dt) => { swifts.visible = U.uNight.value < .5; if (!swifts.visible) return; air += dt; for (let i = 0; i < SW; i++) { const a = swift(i, air), b = swift(i, air + .05), c = swift(i, air + .1), y1 = Math.atan2(a[0] - b[0], a[2] - b[2]), y2 = Math.atan2(b[0] - c[0], b[2] - c[2]), d = y2 - y1 - TAU * Math.round((y2 - y1) / TAU), k = Math.max(0, Math.min(1, sin(air * 1.1 + i * 2.399) * 4)); ob.position.set(...a); ob.rotation.set(Math.atan2(b[1] - a[1], hypot(b[0] - a[0], b[2] - a[2])), y1, Math.max(-1.3, Math.min(1.3, d * 11))); ob.scale.setScalar(.42); ob.updateMatrix(); swifts.setMatrixAt(i, ob.matrix); swifts.a.setXYZW(i, sin(air * 60 + i) * .5 * k - .06 * (1 - k), 0, i / SW, 0); } swifts.instanceMatrix.needsUpdate = swifts.a.needsUpdate = true; };
   G.tick = (dt,cam) => {
+    wheel(dt);
     cooldown -= dt;
     if (reply && (reply.wait <= 0 || reply.state !== 'home' || !listening())) {
       reply.wait = 0;

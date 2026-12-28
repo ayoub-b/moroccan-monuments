@@ -6,16 +6,16 @@ Data files and their licences: [../data/SOURCES.md](../data/SOURCES.md). Photogr
 
 | Statement | Where it comes from |
 |---|---|
-| Minaret 12.76 m to a side, 67.70 m of masonry | Measured drawings in J. de La Nézière, *Les monuments mauresques du Maroc*, 1921, plate III and the plate beside it, both on Wikimedia Commons |
+| Minaret 12.76 m to a side, 67.70 m in all | Measured drawings in J. de La Nézière, *Les monuments mauresques du Maroc*, 1921, plate III and the plate beside it, both on Wikimedia Commons |
 | "The 77 m one often reads fit neither that survey nor the photographs" | Our own check: with the side at 12.76 m, photographs taken almost square on give the height of the survey |
 | First mosque begun after the Almohads took the city in 1147, second one about 1158, turned by some five degrees, reason debated | [Archnet](https://archnet.org/sites/1741); Wikipedia, "Kutubiyya Mosque"; [Muslim Heritage](https://muslimheritage.com/kutubiya-mosque-1158/). The turn was also measured on the map: 6.6 degrees between the two walls as drawn there |
 | Seventeen aisles | Wikipedia, "Kutubiyya Mosque", and its plans |
-| Globes and the jewels of a caliph's wife; the tile band among the oldest of its kind; the flag on the small mast | Wikipedia, "Kutubiyya Mosque", and the works it cites. The jewels are a legend and are called one |
+| Globes and the jewels of a caliph's wife; the tile band among the oldest of its kind; the flag on the small mast; the upper part restored in the 19th century and the whole at the end of the 1990s | Wikipedia, "Kutubiyya Mosque", and the works it cites. The jewels are a legend and are called one |
 | Damaged in September 2023, open again in March 2024 | [Morocco World News, March 2024](https://www.moroccoworldnews.com/2024/03/21958/marrakechs-koutoubia-mosque-reopens-its-doors-after-september-earthquake/) |
 | Lalla Zohra and the dove | [Morocco Travel Blog](https://moroccotravelblog.com/marrakechs-koutoubia-mosque-and-tomb-of-lalla-zohra/), [Touchscreen Travels](https://www.touchscreentravels.com/apps/marrakeshs-best/21866/qubbat-lalla-zohra). A legend, and called one |
 | 148 calèches in 2019, vet several times a year | [Le Matin, 2019](https://lematin.ma/express/2019/148-conducteurs-dotes-duniformes/326518.html), [Le360](https://fr.le360.ma/tourisme/a-quand-un-pole-equestre-a-marrakech_BIJAVPI2NBA3NG3K4ILRKUOTPM/), [Bladi](https://www.bladi.net/marrakech-caleche,82764.html) |
 | Ramparts of 1126 and 1127, about nine kilometres, Ali ibn Yusuf | Wikipedia, "Walls of Marrakesh"; [Archnet](https://archnet.org/sites/8055); [Marrakech, HAL](https://halshs.archives-ouvertes.fr/halshs-01440053/file/11.%20MARRAKECH.pdf) |
-| Jemaa el-Fna: proclaimed in 2001, the plan for a tower that alarmed its friends | [UNESCO](https://ich.unesco.org/en/RL/cultural-space-of-jemaa-el-fna-square-00014); Wikipedia, "Jemaa el-Fnaa" |
+| Jemaa el-Fna: proclaimed in 2001, on the Representative List since 2008, the plan for a tower that alarmed its friends | [UNESCO](https://ich.unesco.org/en/RL/cultural-space-of-jemaa-el-fna-square-00014); Wikipedia, "Jemaa el-Fnaa" |
 | Toubkal 4,167 m, some sixty kilometres away | Wikipedia, "Toubkal"; the distance is read off the height model |
 
 Not checked against the books: Basset and Terrasse, *Sanctuaires et forteresses almohades*, and Meunié, Terrasse and Deverdun, *Recherches archéologiques à Marrakech*. They are the works to compare the carving, the heights and the plan with.
