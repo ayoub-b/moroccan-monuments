@@ -416,6 +416,17 @@ test('the dancer lands on alternate beats and palms close at the pose maximum',t
   assert.equal(contacts.length,4);
 });
 
+test('each circle claps by itself, also far from the dancer, and the loudspeaker is allowed for',t=>{
+  t.mock.method(Math,'random',()=>.5);
+  const folk={time:0}, contacts=[], s=new Sound({many:{folk}}), beat=60/132;
+  s.places={dancer:{x:33,y:0,z:0},listeners:[{x:33,y:1,z:2}],rows:[{id:'snakes',bpm:132,at:[{x:2,y:1.16,z:0}]},{id:'drums',bpm:112,at:[{x:25,y:1.16,z:0}]}]};
+  s.ear={x:0,y:.6,z:0,rx:1,rz:0};s.mix={library:{load(){}},play:(k,g,pan,o)=>contacts.push({k,...o})};
+  const d=new Director(s);folk.time=1.05*beat;d.circleFoley(.5);
+  assert.deepEqual(contacts.map(c=>c.at.x),[2]);assert(Math.abs(contacts[0].wait+.01-.2*beat)<.001);
+  Object.defineProperty(s,'latency',{value:.06});folk.time=2.05*beat;d.circleFoley(.5);
+  assert.equal(contacts.length,2);assert(Math.abs(contacts[1].wait+.01-(.2*beat-.06))<.001);
+});
+
 test('music runs on without a break and the hands follow the nearest circle',()=>{
   // every take is a whole number of beats, so that one can follow the other on the audio clock
   const sheet=json('docs/audio/cuts.json'), tempo={drums:112,ghaita:132};

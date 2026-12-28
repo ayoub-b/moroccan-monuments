@@ -392,7 +392,10 @@ export class Director {
             // The bell rings while the hand shakes it (water in crowd.js).
             const t = w?.many?.folk?.time;
             if (!p.of || !Number.isFinite(t)) event(k,'cups',3,9,.8*crowd);
-            else if (Math.sin(t*.5+p.of.x) > .35) event(k,'cups',1.7,2.4,.8*crowd);
+            else if (Math.sin((t+(this.s.latency || 0))*.5+p.of.x) > .35) {
+              if (!this.scoped.has(k)) this.scoped.set(k,this.time);   // the first ring comes with the first shake
+              event(k,'cups',1.7,2.4,.8*crowd);
+            }
             else this.scoped.delete(k);
             break;
           }
@@ -422,7 +425,8 @@ export class Director {
             break;
         }
       }
-      if (byDancer) this.circleFoley(crowd);
+      // each palm and slipper has its own reach; the circles stand 25 to 33 m apart
+      if (marrakech && guests) this.circleFoley(crowd);
       this.nearby(P,env,guests,best);
     }
     m.sweep();
