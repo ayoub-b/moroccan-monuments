@@ -71,6 +71,9 @@ Wings of other birds are a quarter as loud as in V1 (`near()`, `claps()`): the u
 | `src/site/chellah*.js` | Round 13: one more `storks` point (a bird that sits on its nest). The other points are unchanged |
 | `src/site/kasbah_*.js` | Round 13: the sights gate, rooms, mosque and café were moved or turned; ids and sound points are unchanged. A landing at the foot of the gate stairs, rock north of the battery |
 | `src/core/air.js` | Round 13: the crowns of the palms are solid as far as their new, longer fronds reach |
+| `src/player.js` | Round 14: pillars are caught by a jump from nearly any side, by a running jump and by leaning on them; `sound.pat` and `sound.claw` are called as before |
+| `src/site/fountains.js`, `court.js`, `royal.js`, `src/core/solid.js` | Round 14: the six great star basins now hold water (`solid.pools`), so the cat splashes there; the floor of every basin lies 12 to 13 cm under its water, in the districts too. River and shore are unchanged |
+| `src/site/kasbah*.js`, `chellah*.js` | Round 14: more visitors, a rampart tower and foam at the Kasbah, new arrival point at its gate; ids of the sights and the sound points are unchanged |
 
 ## Who changes what from now on
 - Sound work: `src/sound.js`, `src/audio/`, movement and timing of boats and tram (`crossings.js`, `passengers.js`), the sound calls in `world.js`.

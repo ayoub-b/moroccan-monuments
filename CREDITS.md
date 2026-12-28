@@ -27,7 +27,7 @@
 | The ramp inside the tower | Wikipedia, "Tour Hassan" (French) |
 | Damage in 1755; excavation and rebuilding in the 20th century | Wikipedia, "Hassan Tower", and the works it cites. Accounts differ on how much fell: the French article says nearly all the columns |
 | The tombs in the mausoleum | Wikipedia, "Mausoleum of Mohammed V" |
-| Chellah: necropolis finished in 1339, ruins of Sala, storks | Wikipedia, "Chellah" (French) |
+| Chellah: necropolis walled in 1339, ruins of Sala, storks | Wikipedia, "Chellah" (French) |
 | Kasbah: mosque of 1150, restored in the 18th century, minaret joined to it in 1940; signal platform; sqala and Tower of the Corsairs; palace of Moulay Ismail; garden of 1915 to 1918 | Wikipedia, "Kasbah of the Udayas", and the works it cites |
 | Bab Oudaia, 1195 to 1199; three rooms and a passage that turns | Wikipedia, "Bab Oudaya", and the works it cites |
 | Chellah: gate finished in July 1339; Abu al-Hasan, died in 1351; school and minaret; eels and the women who fed them | Wikipedia, "Chellah" (English), and the works it cites |
@@ -37,6 +37,9 @@
 | The mosque built with the mausoleum, on the qibla side of the old one | Wikipedia, "Mausoleum of Mohammed V", for the complex built together; the position is read from the map and Caillé's plan |
 | The four faces carved differently | Photographs of the four faces (see [sources/photos](sources/photos/PHOTOS.md)) |
 | The holes in the west wall held the formwork timbers | How rammed-earth walls of this kind are built; the rows can be seen in the photographs. Not a finding about this wall in particular |
+| Kasbah: square rampart tower right of the great gate | Two of the private reference photographs; it is not on the map, so its place and size are estimated |
+| Chellah: pattern of the fields outside the walls | Invented; not mapped |
+| Hassan Tower: water in the six great star fountains | Our choice, so that the cat wades in them; whether and how high they are filled is not checked |
 | The river about two kilometres from the ocean | Read off the map: 1.5 km from the tower to the Kasbah, and the open sea just beyond it |
 | Mohammed VI Tower, 250 m | Wikipedia, "Mohammed VI Tower" |
 | Royal Theatre by Zaha Hadid, open to the public since April 2026 | Wikipedia, "Royal Theatre of Rabat"; Médias24, 23 April 2026 |

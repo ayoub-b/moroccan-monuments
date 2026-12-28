@@ -1,7 +1,7 @@
 import { lerp, clamp, sm, PI, TAU } from './chellah_kit.js';
 // Carving that stands out from its wall: straps that cross each other round the arches of the gate (0483, 0490, 0492), shells, frames.
 // Where a ring runs: d0 and d1 are its inner and outer edge outside the opening, at the foot and at the crown (it swells upwards); n lobes on each half
-export const RING1 = { foot: [.44, .76], crown: [.50, .98], n: 9, w: .066 }, RING2 = { foot: [.80, 1.10], crown: [1.03, 1.44], n: 9, w: .082 }, RINGB = { foot: [.56, .98], crown: [.60, 1.12], n: 13, w: .070 };
+export const RING1 = { foot: [.44, .76], crown: [.50, .98], n: 7, w: .100 }, RING2 = { foot: [.80, 1.10], crown: [1.03, 1.44], n: 7, w: .118 }, RINGB = { foot: [.56, .98], crown: [.60, 1.12], n: 10, w: .108 };
 export const ringPt = (q, d, t) => { const f0 = -Math.acos((q.aj + q.e) / (q.a + q.e)), f1 = Math.acos(q.e / (q.a + q.e + d)), f = lerp(f0, f1, t); return [-q.e + (q.a + q.e + d) * Math.cos(f), q.yc + (q.a + q.e + d) * Math.sin(f), f]; };
 export const edges = (R, t) => { const u = t * t; return [lerp(R.foot[0], R.crown[0], u), lerp(R.foot[1], R.crown[1], u)]; };
 // share of the ring's width at which a strand runs: lobes that swell outwards, the same turned inside out, and a stair that climbs and falls

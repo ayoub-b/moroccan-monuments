@@ -20,13 +20,13 @@ const HOLE = [...POOL.line(1.0, 3, 9), ...MOAT.line(.0, -2, 2)], WET = [...POOL.
 const within = (R, x, z) => { let k = false; for (let i = 0, j = R.length - 1; i < R.length; j = i++) if ((R[i][1] > z) !== (R[j][1] > z) && x < (R[j][0] - R[i][0]) * (z - R[i][1]) / (R[j][1] - R[i][1]) + R[i][0]) k = !k; return k; };
 export const wet = (x, z) => Math.abs(x - C.cx) < 18 && within(WET, x, z);
 // the water: the pool, the channel between its two kerbs, the moat; null where there is none. The cat wades, so the floor lies a hand below
-const IN = POOL.line(0), CH0 = POOL.line(.35), CH1 = POOL.line(.67), OUT = POOL.line(.99), WADE = .10;
+const IN = POOL.line(0), CH0 = POOL.line(.35), CH1 = POOL.line(.67), OUT = POOL.line(.99), WADE = .12;
 export const surface = (x, z) => { if (Math.abs(x - C.cx) >= 18) return null; if (within(OUT, x, z)) return within(IN, x, z) ? Y + .24 : within(CH1, x, z) && !within(CH0, x, z) ? Y + .17 : null; return within(WET, x, z) ? Y - .42 : null; };
 export const floorAt = (x, z) => { const s = surface(x, z); return s === null ? dry(x, z) : s - WADE; };
 const dry = (x, z) => (Math.abs(x - C.cx) < 18 && within(HOLE, x, z) ? Y + .26 : z > C.zb - 1.8 && Math.abs(x - C.cx) > C.steps ? Y + .36 * Math.ceil((z - C.zb + 1.8) / .45) : Y);
 const bowls = POOL.o.map((c, k) => ({ x: C.cx + c.x, z: C.cz - c.y, k })), BIG = { x: C.cx, z: C.cz };
 // a bowl one can stand in: its floor under the water, and the rim in pieces round it
-export const bowlOf = (x, z, r0, r1, rim, water, y0, n = 12) => [{ x, z, r: r1, y: water - .08, y0 }, ...Array.from({ length: n }, (_, i) => { const p = (k, r) => [x + Math.sin(k / n * TAU) * r, z + Math.cos(k / n * TAU) * r], q = 1 / Math.cos(Math.PI / n); return { ring: [p(i, r0), p(i, r1 * q), p(i + 1, r1 * q), p(i + 1, r0)], y0, y: rim }; })];
+export const bowlOf = (x, z, r0, r1, rim, water, y0, n = 12) => [{ x, z, r: r1, y: water - .12, y0 }, ...Array.from({ length: n }, (_, i) => { const p = (k, r) => [x + Math.sin(k / n * TAU) * r, z + Math.cos(k / n * TAU) * r], q = 1 / Math.cos(Math.PI / n); return { ring: [p(i, r0), p(i, r1 * q), p(i + 1, r1 * q), p(i + 1, r0)], y0, y: rim }; })];
 const small = bowls.filter((b) => b.k % 2 === 0);
 export const pools = [{ x: BIG.x, z: BIG.z, r: 2.08, y: Y + .47 }, { x: BIG.x, z: BIG.z, r: 1.345, y: Y + 2.30 }, ...small.map((b) => ({ x: b.x, z: b.z, r: .905, y: Y + .69 }))];
 export const stands = [...bowlOf(BIG.x, BIG.z, 2.08, 2.3, Y + .55, Y + .47, Y, 20), { x: BIG.x, z: BIG.z, r: .46, y: Y + 1.7, y0: Y }, ...bowlOf(BIG.x, BIG.z, 1.35, 1.66, Y + 2.38, Y + 2.30, Y + 1.6, 16), { x: BIG.x, z: BIG.z, r: .22, y: Y + 2.9, y0: Y + 2 }, { x: BIG.x, z: BIG.z, r: .58, y: Y + 3.2, y0: Y + 2.85 }, ...small.flatMap((b) => [...bowlOf(b.x, b.z, .92, 1.16, Y + .76, Y + .69, Y), { x: b.x, z: b.z, r: .24, y: Y + 1.12, y0: Y }])];
