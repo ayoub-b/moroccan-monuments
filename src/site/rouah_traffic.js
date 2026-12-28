@@ -124,5 +124,6 @@ export function* traffic(G, { low, kind, floorAt, X0, Z0, solids, lamps }) {
     const b = bike, d = hypot(b.x + X0 - e.x, b.z + Z0 - e.z); bo.visible = !!b.on && d < 160; if (bo.visible) { up0(b); bo.position.set(b.x + X0, b.y, b.z + Z0); bo.rotation.set(0, -b.h, b.p, 'YXZ'); if (d < 60) pedal(b.roll * .42); }
     // nobody walks through a car: the cat is put aside
     if (P?.part && P.mode === 'cat') for (const c of T.cars) if (c.on && abs(c.x + X0 - P.c.p.x) < 3.4 && abs(c.z + Z0 - P.c.p.z) < 3.4) { crowd.forEach((q, i) => { const a = c.bike ? (i - 1) * .4 : (i - 1) * 1.25; q.set(c.x + X0 + cos(c.h) * a, c.y, c.z + Z0 + sin(c.h) * a); }); const keep = P.crowd; P.crowd = crowd; P.part(P.c.p, c.bike ? .2 : .85, max(dt, .03), 1.4); P.crowd = keep; } };
+  { const CAR = [[-2.1, 2.1, .85, 0, 1.5]], BIKE = [[-.9, .9, .3, 0, 1.75]], M = new Map(); G.moving = () => [...T.cars, ...T.hold].filter((c) => c.on && c.y !== undefined).map((c) => { let m = M.get(c); if (!m) M.set(c, m = { form: c.bike ? BIKE : CAR }); m.x = c.x + X0; m.z = c.z + Z0; m.y = c.y; m.ux = cos(c.h); m.uz = sin(c.h); return m; }); }   // solid for whoever flies
   G.add(g); return T;
 }

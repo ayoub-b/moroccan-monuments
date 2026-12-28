@@ -1,9 +1,9 @@
-import { COURT, surface, floorAt, stands, pools } from '../site/court.js'; import { EW, SEATS } from '../site/esplanade.js'; import { Boulders } from './boulders.js';
+import { COURT, surface, floorAt, stands, pools } from '../site/court.js'; import { EW, SEATS } from '../site/esplanade.js'; import { Boulders } from './boulders.js'; import { Air } from './air.js';
 // What can be stood on and what stops you. Flat tops are {x0,x1,z0,z1,y} or circles {x,z,r,y}; everything is solid from its top down to y0.
 const TY = 3.4, SEA = -32, DEEP = .22;
 export class Solid {
   constructor(site, land, tomb) {
-    this.land = land; this.cell = 4; this.map = new Map(); this.rect = []; this.perches = []; this.pools = [...pools]; this.roofs = null; this.stones = new Boulders();
+    this.land = land; this.cell = 4; this.map = new Map(); this.rect = []; this.perches = []; this.pools = [...pools]; this.roofs = null; this.stones = new Boulders(); this.air = new Air();
     const R = (x0, x1, z0, z1, y, y0 = -50, o = {}) => this.put({ x0, x1, z0, z1, y, y0, ...o }), C = COURT;
     R(-8, 8, -8, 8, 43.9); R(-2.7, 2.7, -2.7, 2.7, 44.35, 40); R(-11.4, -8, -2.6, 0, 3.2); R(-9.6, -8, -2.6, 0, 6.2);
     for (const [u, v, r, h, cap] of site.pillars) { this.put({ x: u, z: -v, r: r * (cap ? 1.24 : 1), y: h, y0: -1, pillar: true, shaft: r }); if (h > 1.4) this.perches.push([u, h, -v, 'pillar']); }
@@ -55,8 +55,8 @@ export class Solid {
     return out;
   }
   isWall(x, z, y) { return this.near(x, z).some((o) => o.wall && o.y === y && x > o.x0 && x < o.x1 && z > o.z0 && z < o.z1); }
-  // highest thing under a point that is not above maxY
-  top(x, z, maxY) { let h = this.base(x, z); for (const o of this.near(x, z)) if (o.y <= maxY && o.y > h && (o.r ? (x - o.x) ** 2 + (z - o.z) ** 2 < o.r * o.r : x > o.x0 && x < o.x1 && z > o.z0 && z < o.z1 && (!o.ring || edge(o.ring, x, z)[0] < 0))) h = o.y; return Math.max(h, this.stones.top(x, z, maxY)); }
+  // highest thing under a point that is not above maxY; still: nothing that may drive away
+  top(x, z, maxY, still) { let h = this.base(x, z); for (const o of this.near(x, z)) if (!(still && o.moves) && o.y <= maxY && o.y > h && (o.r ? (x - o.x) ** 2 + (z - o.z) ** 2 < o.r * o.r : x > o.x0 && x < o.x1 && z > o.z0 && z < o.z1 && (!o.ring || edge(o.ring, x, z)[0] < 0))) h = o.y; return Math.max(h, this.stones.top(x, z, maxY)); }
   // the surface of water too deep to stand in, at or under a point; -99 where there is none. Storks wade up to DEEP
   deep(x, z, y) { const g = this.top(x, z, y); let W = this.base(x, z) < SEA ? SEA : -99; if (this.court(x, z)) W = Math.max(W, surface(x, z) ?? -99); for (const p of this.pools) if (p.y < y + .5 && p.y > W && (p.ring ? x > p.x0 && x < p.x1 && z > p.z0 && z < p.z1 && edge(p.ring, x, z)[0] < 0 : (x - p.x) ** 2 + (z - p.z) ** 2 < p.r * p.r)) W = p.y; return W - g > DEEP ? W : -99; }
   // inside() for whoever moves or looks: the boulders of the shore count too. Sound goes round them, so inside() itself leaves them out

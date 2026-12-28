@@ -59,6 +59,9 @@ Wings of other birds are a quarter as loud as in V1 (`near()`, `claps()`): the u
 | `src/site/chellah_garden.js`, `chellah.js` | Round 12: the water of the spring stands .65 m higher (after a photograph). The sound point stays where it was, `rimHeight` 1.35 as before |
 | `src/site/rouah_traffic.js`, `rouah.js` | Round 12: cars drive on the lanes of Bab Rouah. They make no sound of their own; the sound points of the avenue are unchanged unless listed here |
 | `src/core/boulders.js`, `solid.js`, `src/player.js` | Round 12: `free()` moves a cat that ended up in a boulder out of it at once; wedged for .8 s, it springs to the nearest free stone (`wayOut`). Same paw and splash calls as other jumps |
+| `src/core/air.js`, `solid.js`, `src/player.js` | Round 12: the stork can no longer fly through anything drawn. `solid.air` holds it (blocks from `public/data/air_*.json`, crowns of trees, and `moving`: functions returning trams, boats, cars and people near a point). `inside()`, `near()` and `slide()` do not use it, so reflections, shelter and `blocked()` are as before |
+| `src/site/landmarks.js`, `quay.js`, `rouah_traffic.js`, `plants.js`, `districts.js` | Round 12: they hand `moving` and `crowns` to `solid.air`. The moored tram of the quay is solid for the cat as well. Timing, contacts, stops and landing stages of boats and tram are unchanged |
+| `src/world.js`, `src/site/esplanade.js`, `land.js`, `rough.js`, `ui.js` | Round 12: the cat can be played before the land, the tower and the mausoleum are there. `Sound` is therefore made earlier: until `world.ready`, `world.land` is a flat stand-in (`heightAt`, `green`) without `places`, and `player.solid` is replaced once, when the first part is complete. `sound.places` is set when the land joins, and again with the city, as before |
 | `src/core/shade.js`, `lamplight.js`, `sky.js` | Round 12: only light. No position of a lamp or a sound changed |
 
 ## Who changes what from now on

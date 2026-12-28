@@ -26,6 +26,9 @@ Run them from the top folder of the repository. You need Python 3.13 and Node 22
     sources/data/rebuild.sh bake
     sources/data/rebuild.sh check
 
+    # after a change to the shape of anything drawn: what the stork must not fly through (public/data/air_*.json)
+    for p in hassan chellah kasbah rouah; do BAKE=1 node sources/tools/tests/through.mjs $p; done
+
     # 4. look and test
     npm run dev
     npm run check

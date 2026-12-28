@@ -1,4 +1,4 @@
-import * as THREE from 'three';
+import { crownOf } from '../core/air.js'; import * as THREE from 'three';
 import { Mesher, rand, hash, fbm } from '../core/geo.js';
 import { mat, castIn } from '../core/shade.js';
 import { rgb, travertine, ashlar } from './stone.js';
@@ -151,6 +151,7 @@ else { down = vM.x; vec3 cut = mix(${rgb(.50, .43, .36)}, ${rgb(.80, .67, .50)},
 }
 // the trees of a list, in four levels of detail, with their shadows: L = { kind: [[x, y, z, width, height, turn], ...] }
 function forest(g, L) {
+  g.crowns = []; for (const k in L) for (const [x, y, z, w, h, r] of L[k]) g.crowns.push(crownOf(k, x, y, z, w, h, r));   // solid for whoever flies (core/air.js)
   const { S, shape, bark, shadeM, blank } = kit();
   const sets = []; for (const k in S) { const V = S[k].v.length, by = Array.from({ length: V }, () => []); for (const e of L[k] || []) by[V > 1 ? hash(Math.round(e[0] * 7), Math.round(e[2] * 7), 5) * V | 0 : 0].push(e); by.forEach((list, v) => { const n = list.length; if (!n) return;
     const mk = (l) => shape(k, v, l).map((geo, i) => { const o = new THREE.InstancedMesh(geo, i ? S[k].t || bark : S[k].m, n); o.castShadow = o.receiveShadow = true; o.frustumCulled = false; o.name = k + ' ' + l; if (!i && S[k].alpha) o.customDepthMaterial = shadeM; if (l) o.castShadow = false; else castIn(o, 0); o.visible = false; g.add(o); return o; });
