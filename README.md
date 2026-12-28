@@ -19,7 +19,7 @@ Online: <https://ayoub-b.github.io/moroccan-monuments/>
 | | Stork | Cat |
 |---|---|---|
 | W A S D or arrows | steer | walk |
-| Space | hold to flap and climb, press to take off | jump, climb a pillar (a palm in Marrakech) when facing it, get into a calèche |
+| Space | hold to flap and climb, press to take off | jump, climb a pillar when facing it (in Marrakech a palm, a tree or a wall of rammed earth, the ramparts too), get into a calèche |
 | Shift | slow down | run |
 | E | land where the ring is | |
 | C | clatter the bill | meow |
