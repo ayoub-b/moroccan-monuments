@@ -23,7 +23,7 @@ def cut(name, take, *windows):
     mono = a[:,0] if np.corrcoef(a.T)[0,1] < 0 else a.mean(axis=1)
     wide = name in ('river','surf','roll','voices','square','nightfall','fronds','soar','avenue')
     # Music of the circles: whole bars, cut by the ear. Neither trimmed nor faded, so that takes follow on the beat.
-    tune = name in ('gnaoua','ghaita','tale','drums')
+    tune = name in ('gnaoua','ghaita','tale','drums','dakka')
     # Preserve the original left/right field for distributed sources.
     audio = a if wide else mono
     audio = sosfilt(butter(2,29,'highpass',fs=rate,output='sos'),audio,axis=0)
@@ -126,6 +126,7 @@ if city != 'rabat':
         edges = start + np.cumsum([0,*lengths])*240/bpm
         cut(name, name, *zip(edges,edges[1:]))
     bars('drums',112,2.113,[8,8,8])
+    bars('dakka',112,2.395,[8,8,8])
     bars('ghaita',132,3.588,[8,8,10])
     cut('grill','grill',(.35,9.22),(9.82,19.5))
     cut('sizzle','sizzle',(0,1.78),(5.62,7.35))

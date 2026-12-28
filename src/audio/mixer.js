@@ -6,8 +6,8 @@ import { Library } from './library.js';
 import { between, clamp } from './space.js';
 
 const groups = ['world', 'animals', 'people', 'interface'];
-const tunes = new Set(['gnaoua','ghaita','tale','drums']);   // the circles of Jemaa el-Fna
-const tempo = { gnaoua:104, ghaita:132, drums:112 };
+const tunes = new Set(['gnaoua','ghaita','tale','drums','dakka']);   // the circles of Jemaa el-Fna
+const tempo = { gnaoua:104, ghaita:132, drums:112, dakka:112 };
 function nextBeat(kind, clock, t) {
   if (!tempo[kind] || !Number.isFinite(clock)) return t;
   const beat = 60 / tempo[kind];
@@ -220,6 +220,12 @@ export class Mixer {
   bed(key, kind, gain, pan, cutoff, group = 'world', rate = 1, at, route) {
     if (gain < .003) return;
     let slot = this.slots.get(key);
+    // The same musicians change repertoire at dusk. Finish the current phrase
+    // and cue the new one on the existing beat, without a second drum slot.
+    if (slot && slot.kind !== kind && tempo[kind] && tempo[kind] === tempo[slot.kind]) {
+      this.library.load(kind);
+      slot.kind = kind;
+    }
     if (slot && slot.kind !== kind) {
       for (const v of this.active) if (v.slot === slot) this.stop(v);
       slot = null;

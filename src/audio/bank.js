@@ -63,5 +63,6 @@ export const counts = {
   "avenue": 2,
   "bark": 5,
   "palm": 9,
-  "slipper": 9
+  "slipper": 9,
+  "dakka": 3
 };
