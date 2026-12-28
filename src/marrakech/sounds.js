@@ -1,7 +1,7 @@
 import { strideOf } from '../site/people.js';
 // What there is to hear in Marrakech, and where: only positions, movement and moments. The sounds themselves are chosen in src/audio; a kind that has no recording yet is silent. The list for the sound work is docs/audio/MARRAKECH.md.
 export function sounds(W) {
-  const life = { cats: [], storks: [] }, ears = [], here = { s: { id: 'marrakech' }, g: { life, spots: [], shine: null }, ears: null }, T = () => W.traffic?.T, cars = [], carriages = [], mopeds = [], seen = new Set();
+  const life = { cats: [], storks: [] }, ears = [], here = { s: { id: 'marrakech' }, g: { life, spots: [], shine: null, ground: (x, z) => W.land.tread(x, z) }, in: () => true, ears: null }, T = () => W.traffic?.T, cars = [], carriages = [], mopeds = [], seen = new Set();
   const take = (g) => { for (const p of g?.sounds || []) if (!seen.has(p)) { seen.add(p); ears.push(p); } }, put = (kind, x, z, y, r, g, name, more) => ears.push({ kind, x, y: y + (W.solid?.base(x, z) || 0), z, r, g, name, ...more });
   const places = { here, spots: [], has: () => false, floor: () => null, carriages, mopeds, cars: () => cars,
     // called once when the whole town is there

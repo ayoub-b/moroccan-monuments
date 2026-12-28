@@ -115,7 +115,7 @@ export class Sound {
     impact(this,'animals',-.08,between(93,112),.073,.245);
     impact(this,'animals',.17,178,.026,.125,.047);
     this.mix?.play('wood',.31,0,{rate:between(.82,1)});
-    this.mix?.play('hull',.105,.13,{group:'world',rate:between(.82,.93),cutoff:3700});
+    if (!this.world?.player?.ferry?.gait) this.mix?.play('hull',.105,.13,{group:'world',rate:between(.82,.93),cutoff:3700});
     this.burst(210,1.2,.26,.004,.12,'lowpass');
   }
   // A cat puts its feet down softly: a dull touch of the pad with no note in it, and over it the little noise of what it treads on.
