@@ -29,7 +29,7 @@
 | The tombs in the mausoleum | Wikipedia, "Mausoleum of Mohammed V" |
 | Bab Oudaia, about 1195, for Yaqub al-Mansur | Wikipedia, "Kasbah des Oudayas" (French) |
 | Chellah: necropolis finished in 1339, ruins of Sala, storks | Wikipedia, "Chellah" (French) |
-| Kasbah: mosque of 1150, restored in the 18th century, minaret joined to it in 1940; signal platform; sqala and Tower of the Corsairs; palace of Moulay Ismail | Wikipedia, "Kasbah of the Udayas", and the works it cites |
+| Kasbah: mosque of 1150, restored in the 18th century, minaret joined to it in 1940; signal platform; sqala and Tower of the Corsairs; palace of Moulay Ismail; garden of 1915 to 1918 | Wikipedia, "Kasbah of the Udayas", and the works it cites |
 | Bab Oudaia, 1195 to 1199; three rooms and a passage that turns | Wikipedia, "Bab Oudaya", and the works it cites |
 | Chellah: gate finished in July 1339; Abu al-Hasan, died in 1351; school and minaret; eels and the women who fed them | Wikipedia, "Chellah" (English), and the works it cites |
 | Bab Rouah: plan, four rooms, a passage that turns four times at a right angle | Small plan printed by J. de La Nézière in 1921; Wikipedia, "Bab er-Rouah" |
