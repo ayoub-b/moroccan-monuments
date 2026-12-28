@@ -40,9 +40,9 @@ export function environment(time, hour, night, {x=0,z=0} = {}) {
 }
 
 // Districts also put their fountains in basins by reference.
-export function* sources(basins, ears = []) {
+export function* sources(basins, ears) {
   yield* basins;
-  for (const p of ears) if (!basins.includes(p)) yield p;
+  for (const p of ears || []) if (!basins.includes(p)) yield p;
 }
 
 // The district file currently calls both shores "sea". Honour explicit metadata first.
