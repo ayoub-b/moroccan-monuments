@@ -45,6 +45,7 @@ Wings of other birds are a quarter as loud as in V1 (`near()`, `claps()`): the u
 | `src/site/kasbah_spots.js` | Joint branch: `shore: 'river'` / `'ocean'` on the shore points, `cafe: true` on the cafe terrace |
 | `src/site/detail.js` | Joint branch: lamp reflections on the river no longer add up to white when seen from a boat at night |
 | `tools/walk.mjs` | Resolve Playwright from the project, accept CHROMIUM and allow slow software rendering. |
+| `src/site/landmarks.js`, `crossings.js` | V10 audio samples both blade tips at the ripple, varies the cadence and preserves service times and pier alignment. |
 
 ## Who changes what from now on
 - Sound work: `src/sound.js`, `src/audio/`, movement and timing of boats and tram (`crossings.js`, `passengers.js`), the sound calls in `world.js`.

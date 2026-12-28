@@ -188,7 +188,12 @@ export function landmarks(D, land) {
       const perch = ridingPoint(boat,2.14);
       boat.perch[0]=perch.x; boat.perch[1]=perch.y; boat.perch[2]=perch.z;
       const near = cam && cam.position.distanceToSquared(X.set(boat.x,boat.y,boat.z)) < 120**2, {tips,wake} = fleet.ferry(i,boat,cam,g.guests !== false);
-      if (near && boat.moving && last !== boat.stroke) for (const p of tips) ripple(p.x,SEA,p.z,.62);
+      if (near && boat.moving && last !== boat.stroke) {
+        // The renderer reuses both vectors for the next boat.
+        boat.catchTips = tips.map(p => ({x:p.x,y:SEA,z:p.z}));
+        boat.catchStroke = boat.stroke;
+        for (const p of tips) ripple(p.x,SEA,p.z,.62);
+      }
       if (near && boat.moving && time >= (drops[i] || 0)) {
         drops[i]=time+.82;
         ripple(wake.x,SEA,wake.z,1.22);

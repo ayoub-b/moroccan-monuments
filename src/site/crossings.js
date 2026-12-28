@@ -18,10 +18,13 @@ export function service(t, length, cruise, dwell) {
 export function ferry(route,time,index) {
   const {a,b,l,p} = route;
   const {progress,turn,direction,speed,remaining} = service(time+p,l,.85,14);
-  const phase = (time+p)*.52;
+  // Smooth variations in the rower's tempo without changing the timetable.
+  // The derivative stays positive, so no catch is repeated or reversed.
+  const t = time+p;
+  const phase = t*.52 + .17*Math.sin(.41*t+index) + .068*Math.sin(.88*t);
   const stroke = Math.floor(phase);
   const cycle = (phase-stroke)*tau;
-  const effort = clamp(speed/.72);
+  const effort = clamp(speed/.72)*(.94+.06*Math.sin(t*.73+index));
   // A small surge over the power stroke. Zero displacement when moored.
   const k = progress - .034*direction*Math.sin(cycle)*effort/l;
   const heading = Math.atan2(-(b[1]-a[1])*direction,(b[0]-a[0])*direction);
