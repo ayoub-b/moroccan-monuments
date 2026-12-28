@@ -107,6 +107,7 @@ function* make(D, { low, H, own }, G) {
   add('minaret', stone, false);
   for (const [k, list] of [['posts', put.filter((o) => o[0])], ['lanterns', put.filter((o) => !o[0])]]) { const o = new THREE.InstancedMesh(M[k].geometry(), stone, list.length), m = new M4(), q = new M4(); list.forEach(([, x, y, z, a], i) => o.setMatrixAt(i, m.makeRotationY(a).premultiply(q.makeTranslation(x, y, z)))); o.name = k; o.castShadow = o.receiveShadow = true; castIn(o, 1); o.computeBoundingSphere(); G.add(o); } yield;
   yield* green(G, S, floor);
+  G.shine = [...FLOODS, ...LANTERNS].map(([u, y, d, k]) => { const [x, z] = P(u, d); return [x, SILL + y, z, k * .55, .5]; }); { const [x, z] = P(0, -5); G.shine.push([x, FORE + 4, z, 1.1, 2]); } /* the last: what the lit front sends back */
   G.spots = SPOTS(P, FORE, SILL); const mid = new V3(P(0, 9)[0], SILL + 3, P(0, 9)[1]); G.tick = (dt, cam) => { const d = cam.position.distanceTo(mid); G.studs.visible = d < 60; G.grove.tick(dt, cam); G.life?.tick(dt, cam); };
 }
 const yawTo = (u, d, u1, d1) => { const a = P(u, d), b = P(u1, d1); return Math.atan2(a[0] - b[0], a[1] - b[1]); };

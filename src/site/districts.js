@@ -37,7 +37,7 @@ export class Districts {
     const w = this.w, { g, s, box: [x0, z0, x1, z1] } = h, S = w.solid, P = w.player; this.here = h; w.scene.add(g); if (g.tick) w.tick.push(g); for (const o of h.far) o.visible = false; for (const e of h.twins) { e[0].material = e[2]; if (e[0].castShadow && !e[0].customDepthMaterial) { e[0].customDepthMaterial = cutShadow(); e[3] = 1; } }
     U.uCut.value = h.cut; U.uCutAt.value.set(x0, z0, 1 / (x1 - x0), 1 / (z1 - z0)); const { H0 } = h, floor = g.floor; w.land.heightAt = (x, z) => (h.in(x, z) ? floor(x, z, H0(x, z)) : H0(x, z));
     S.cut = h.in; h.back = S.lend(h, w.cityRaw, WIDE); S.fence = { x: (x0 + x1) / 2, z: (z0 + z1) / 2, r: Math.hypot(x1 - x0, z1 - z0) / 2 + WIDE - 20 };
-    if (g.lamps?.length) { h.lamps = [U.uLamps.value, U.uLampAt.value.clone(), U.uLampY.value.clone()]; bakeLamps(g.lamps.map(([x, y, z]) => ({ x, y, z })), { x0, z0, size: Math.max(x1 - x0, z1 - z0), H: w.land.heightAt }); }
+    if (g.lamps?.length) { h.lamps = [U.uLamps.value, U.uLampAt.value.clone(), U.uLampY.value.clone()]; bakeLamps(g.lamps.map(([x, y, z, small]) => ({ x, y, z, small })), { x0, z0, size: Math.max(x1 - x0, z1 - z0), H: w.land.heightAt }); }
     h.ears = (g.sounds || []).map((o) => ({ ...o, g: o.g ?? .2, r: o.r ?? 5 })); w.sound?.basins.push(...h.ears.filter((o) => o.kind === 'fountain' || o.kind === 'water')); this.spots = (g.spots || []).map((o) => [`${s.id}:${o.id}`, ...o.p, o.r || 9, o.name, o.text]);
     if (w.plants) w.plants.skip = h.in; const G0 = w.land.green; h.G0 = G0; w.land.green = (x, z) => (h.in(x, z) ? g.green?.(x, z) || 0 : G0(x, z)); LOD.rev++; w.fresh = true; g.night?.(U.uNight.value);
     // whoever is already there is set on the new ground

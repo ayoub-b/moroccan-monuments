@@ -60,7 +60,7 @@ export function* lanes(D, C) {
   const cut = new Map(), key = (k, e) => k * 64 + e, put = (k, e, o) => { const q = key(k, e); cut.has(q) ? cut.get(q).push(o) : cut.set(q, [o]); }, sets = {}, add = (n, m, c) => (sets[n] ||= []).push([m, c]);
   for (const [k, e, s, y, kind, leafk, hue] of D.doors) { const q = at(k, e, D2(s)), y0 = D2(y) + .13; put(k, e, { x: D2(s), y: y0, d: DOOR[kind], n: 10, kind, hue }); add('d' + kind, turn(q.x, y0, q.z, q.tx, q.tz), HUES[hue]); const w = DOOR[kind][0] + .16, b = [[-w, 0], [w, 0], [w, .30], [-w, .30]].map(([u, v]) => [q.x + q.tx * u + q.nx * v, q.z + q.tz * u + q.nz * v]); solid(ccw(b), y0 - .4, y0 + .015); }
   for (const [k, e, s, y, kind, hue] of D.windows) { const q = at(k, e, D2(s)), H = HS[k].y[2] / 100; if (D2(y) + WIN[kind][1] + .5 > H - .1) continue; put(k, e, { x: D2(s), y: D2(y), d: WIN[kind], n: 8, kind, hue: kind === 1 || kind === 4 ? hue : [0, 1, 3, 4, 1][hue], win: 1 }); add('w' + kind, turn(q.x, D2(y), q.z, q.tx, q.tz), kind === 1 || kind === 4 ? IRON[hue] : HUES[[0, 1, 3, 4, 1][hue]]); }
-  for (const [k, e, s, y] of D.lamps) { const q = at(k, e, D2(s)), Y = Math.min(D2(y), D2(HS[k].y[2]) - .5); add('lamp', turn(q.x, Y, q.z, q.tx, q.tz), HUES[5]); C.lamp(q.x + q.nx * .46, Y - .1, q.z + q.nz * .46); }
+  for (const [k, e, s, y] of D.lamps) { const q = at(k, e, D2(s)), Y = Math.min(D2(y), D2(HS[k].y[2]) - .5); add('lamp', turn(q.x, Y, q.z, q.tx, q.tz), HUES[5]); C.lamp(q.x + q.nx * .46, Y - .1, q.z + q.nz * .46, 1); }
   yield;
   const cells = new Map(), cell = (x, z) => { const k = `${Math.floor(x / (low ? 170 : 100))},${Math.floor((z + 20) / (low ? 170 : 100))}`; if (!cells.has(k)) cells.set(k, new Mesher()); return cells.get(k); }, TH = .27;
   for (let k = 0; k < HS.length; k++) {
