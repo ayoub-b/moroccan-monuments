@@ -69,6 +69,8 @@ Wings of other birds are a quarter as loud as in V1 (`near()`, `claps()`): the u
 | `src/player.js` | Round 13: the guided flight takes another way after the first ten seconds, over the park instead of over the river |
 | `src/site/rouah_life.js`, `rouah.js` | Round 13: at night the pigeons sleep on the ledges and the sparrows are gone. They still make no sound of their own |
 | `src/site/chellah*.js` | Round 13: one more `storks` point (a bird that sits on its nest). The other points are unchanged |
+| `src/site/kasbah_*.js` | Round 13: the sights gate, rooms, mosque and café were moved or turned; ids and sound points are unchanged. A landing at the foot of the gate stairs, rock north of the battery |
+| `src/core/air.js` | Round 13: the crowns of the palms are solid as far as their new, longer fronds reach |
 
 ## Who changes what from now on
 - Sound work: `src/sound.js`, `src/audio/`, movement and timing of boats and tram (`crossings.js`, `passengers.js`), the sound calls in `world.js`.
