@@ -16,7 +16,7 @@ const RABAT = { id: 'rabat', data: '', levels: 'rabat.levels',
 const KT = [0, 34, 0], RU = [-30, 1, -34], JM = [430, 2, -10];
 const MARRAKECH = { id: 'marrakech', data: 'marrakech/', levels: 'marrakech.levels',
   lat: 31.62412, turn: 21.4, decl: -11,                                                        // late February: snow on the High Atlas, almond blossom, storks on their eggs
-  over: 6, lampAt: [-190, -190, 512],
+  over: 6, lampAt: [-110, -190, 700],
   night: 'spill(p, n, vec4(0., 0., 6.4, 6.4), .16) + wash(p, n, vec4(0., 0., 6.4, 6.4), .02, 9., 6.6) * vec3(1., 1.04, 1.) * (1. + 1.4 * smoothstep(36., 60., p.y)) + wash(p, n, vec4(0., 0., 3.4, 3.4), 51.9, 2.6, 2.3)',
   floods: [[0, 0, 6.4, 6.4, .02, 9, 6.6]], town: { x: 60, z: 0, r: 760 },
   play: {                                                                                       // from the parapet to the snow and back: over the gardens, the ramparts, the great square, low over the ruins, once round the minaret, and down onto a stump of the first mosque

@@ -21,6 +21,7 @@ function dockFor(boat) {
 // Use the existing jump action to enter or leave. Between landings the cat
 // stays seated on the stern, clear of the passengers and the working oars.
 export function ride(P, dt, me) {
+  if (P.rides) return P.rides(P, dt, me);   // another city, another vehicle
   const boats = P.solid.land?.places?.ferries;
   if (!boats) return false;
   const c = P.c, i = P.input;

@@ -126,3 +126,5 @@ export function* traffic(G, { low, kind, floorAt, X0, Z0, solids, lamps }) {
     if (P?.part && P.mode === 'cat') for (const c of T.cars) if (c.on && abs(c.x + X0 - P.c.p.x) < 3.4 && abs(c.z + Z0 - P.c.p.z) < 3.4) { crowd.forEach((q, i) => { const a = c.bike ? (i - 1) * .4 : (i - 1) * 1.25; q.set(c.x + X0 + cos(c.h) * a, c.y, c.z + Z0 + sin(c.h) * a); }); const keep = P.crowd; P.crowd = crowd; P.part(P.c.p, c.bike ? .2 : .85, max(dt, .03), 1.4); P.crowd = keep; } };
   G.add(g); return T;
 }
+
+export { line, on, near as nearest, carMid, PAINTWORK, ROLL };   // also used by the traffic of Marrakech
