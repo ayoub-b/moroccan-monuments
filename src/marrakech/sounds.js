@@ -68,6 +68,8 @@ export function sounds(W) {
       const cast = W.folk?.figures || [];
       this.dancer = cast.find(f=>f.dance);
       this.listeners = cast.filter(f=>f.claps==='gnaoua').map(f=>({ x:f.x,y:f.y+1.16,z:f.z }));
+      // the front rows of the other circles keep the time of their own musicians
+      this.rows = [['snakes',132],['drums',112]].map(([id,bpm])=>({ id, bpm, at: cast.filter(f=>f.claps===id).map(f=>({ x:f.x,y:f.y+1.16,z:f.z })) }));
       for (const f of cast) if (f.bell) put('sellers', f.x, f.z, 1.3, 9, .4, 'water seller', { of: f });
       put('traffic', 128, -14, .6, 26, .22, 'crossing by the gardens'); put('traffic', 330, 22, .6, 24, .20, 'avenue to the square'); put('traffic', -100, 210, .6, 24, .18, 'road south of the gardens');
       // Traffic beyond the gardens, with just one stereo image at a time.

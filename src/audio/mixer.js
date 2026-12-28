@@ -268,7 +268,7 @@ export class Mixer {
     const lead = this.lead;
     if (lead && lead.slot !== slot && lead.gain >= gain && t-lead.t < .5) return;
     this.lead = { slot, gain, t };
-    const beat = 60/tempo[kind], off = (t-slot.first)-(clock-(kind === 'gnaoua' ? 0 : .25*beat)), lag = off-beat*Math.round(off/beat);
+    const beat = 60/tempo[kind], off = (t-(this.sound.latency || 0)-slot.first)-(clock-(kind === 'gnaoua' ? 0 : .25*beat)), lag = off-beat*Math.round(off/beat);
     folk.lag = Math.abs(lag) > .03 ? lag : 0;
   }
   sounding(key) {

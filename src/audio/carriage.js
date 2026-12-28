@@ -37,14 +37,14 @@ export function carriageSounds(director,c) {
   }
   state.stoppedAt = null;
   m.bed(c.id+'wheels','wheels',.34*gain*clamp(c.speed/2.6),pan,11000/(1+d/30),'world',.86+.14*clamp(c.speed/2.6),c);
-  const at = c.horses, side = s.from(at), offsets = legs(c.speed), beats = [], ahead = [];
+  const at = c.horses, side = s.from(at), offsets = legs(c.speed), late = s.latency || 0, far = .125+late, beats = [], ahead = [];
   // crowd.js puts the second horse .43 strides ahead. Each leg lands at ph - offset = 0: the next landing is known before it comes.
-  for (const second of [0,.43]) for (const o of offsets) { const p = c.stride-o+second; const wait = (1-p+Math.floor(p))*c.length/Math.max(.3,c.speed); beats.push(Math.floor(p)+(wait < .125 ? 1 : 0)); ahead.push(wait); }
+  for (const second of [0,.43]) for (const o of offsets) { const p = c.stride-o+second; const wait = (1-p+Math.floor(p))*c.length/Math.max(.3,c.speed); beats.push(Math.floor(p)+(wait < far ? 1 : 0)); ahead.push(wait); }
   if (state.beats) beats.forEach((n,i) => {
     // Only the beat about to be made. A jump of the carriage makes no sound.
     if (n !== state.beats[i]+1) return;
     // The director looks ten times a second, and each beat is set for the moment the hoof comes down. One it nearly missed sounds at once.
-    const lag = ahead[i] < .125 ? Math.max(0,ahead[i]+between(-.004,.004)) : 0, force = (i%4 < 2 ? .86 : 1)*between(.8,1.1)*gain;
+    const lag = ahead[i] < far ? Math.max(0,ahead[i]-late+between(-.004,.004)) : 0, force = (i%4 < 2 ? .86 : 1)*between(.8,1.1)*gain;
     const yaw = at.yaw ?? c.yaw ?? 0, lateral = (i > 3 ? -.47 : .47) + (i%2 ? -.14 : .14);
     const forward = (i%4 < 2 ? -.76 : .42) + .4 + c.speed*lag;
     const hoof = { x:at.x + lateral*Math.cos(yaw) + forward*Math.sin(yaw), y:at.y-.38,

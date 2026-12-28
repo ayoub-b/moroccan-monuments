@@ -190,30 +190,34 @@ export class Director {
   // The dancer lands as the positive half of the vertical sine ends.
   // The front row closes its palms at the crest of beatK, a quarter beat later.
   circleFoley(crowd) {
-    const {dancer, listeners} = this.s.places;
+    const {dancer, listeners, rows} = this.s.places, late = this.s.latency || 0;
     const time=this.world.many?.folk?.time;
     if (!dancer || !Number.isFinite(time)) return;
-    const beat=60/104, m=this.mix;
+    const m=this.mix;
     const last=this.lastContact ||= {};
-    const cue=(kind,period,phase,at,gain,spread) => {
+    const cue=(kind,period,phase,at,gain,spread,beat=60/104,id=kind) => {
       const {d,pan}=this.s.from(at);
       if (d>=14) return;
       m.library.load(kind);
       const n=Math.ceil((time/beat-phase)/period);
       const wait=(n*period+phase)*beat-time;
-      if (wait>.16 || last[kind]===n) return;
-      last[kind]=n;
+      if (wait-late>.16 || last[id]===n) return;
+      last[id]=n;
       const level=gain*attenuation(d,4.6)*clamp((14-d)/5);
-      m.play(kind,level,pan,{at,wait:Math.max(0,wait-.01+between(-spread,spread)),
+      m.play(kind,level,pan,{at,wait:Math.max(0,wait-late-.01+between(-spread,spread)),
         group:'people',priority:1,fade:.003,cutoff:13500/(1+d/9)});
     };
     cue('slipper',2,1,dancer,.215,.004);
+    for (const row of rows || []) if (row.at.length) {
+      const beat=60/row.bpm, n=Math.ceil(time/beat-.25), near=row.at.filter(p=>this.s.from(p).d<9), l=near.length ? near : row.at;
+      cue('palm',1,.25,l[((n%l.length)+l.length)%l.length],.15+.10*crowd,.014,beat,row.id);
+    }
     // In low detail the front row isn't drawn. The dancer still claps.
     if (!listeners?.length) {
       cue('palm',1,0,{x:dancer.x,y:dancer.y+1.16,z:dancer.z},.21,.006);
       return;
     }
-    const n=Math.ceil(time/beat-.25);
+    const n=Math.ceil(time/(60/104)-.25);
     const at=listeners[((n%listeners.length)+listeners.length)%listeners.length];
     cue('palm',1,.25,at,.22+.15*crowd,.014);
   }
@@ -397,7 +401,7 @@ export class Director {
             const t = w?.many?.folk?.time, turn = (t*1.3+p.lever)/6.28318;
             if (!Number.isFinite(turn)) event(k,'press',6,17,.6);
             else {
-              const n = Math.ceil(turn), wait = (n-turn)*6.28318/1.3;
+              const n = Math.ceil(turn), wait = (n-turn)*6.28318/1.3-(this.s.latency || 0);
               if (this.pressed?.at !== p) this.pressed = {at:p,n:wait < .13 ? n-1 : n};
               m.library.load('press');
               if (wait < .13 && this.pressed.n !== n && this.time >= this.quietUntil) {

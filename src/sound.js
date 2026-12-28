@@ -97,6 +97,8 @@ export class Sound {
     this.mix?.level(group,this.levels[group]);
     try { localStorage.setItem(HERE.levels,JSON.stringify(this.levels)); } catch { /* private browsing */ }
   }
+  // how long the sound takes from here to the ear: next to nothing by wire, up to a quarter of a second through the air. Gestures wait for it, planned sounds leave earlier by as much
+  get latency() { const l = HERE.id === 'marrakech' ? this.x?.outputLatency : 0; return l > .04 && l < 1 ? Math.min(.35,Math.round(l*50)/50) : 0; }
   mute(v) { this.off = v; this.volume(); }
   curtain(dark) {
     if (this.dark === dark) return;
