@@ -389,6 +389,68 @@
       "take": "rame",
       "in": 4.74,
       "out": 6.34
+    },
+    {
+      "file": "row-3",
+      "take": "aviron",
+      "in": 0.44,
+      "out": 1.55
+    },
+    {
+      "file": "row-4",
+      "take": "aviron",
+      "in": 3.44,
+      "out": 4.61
+    },
+    {
+      "file": "row-5",
+      "take": "aviron",
+      "in": 6.32,
+      "out": 7.23
+    },
+    {
+      "file": "row-6",
+      "take": "aviron",
+      "in": 9.47,
+      "out": 10.36
+    },
+    {
+      "file": "row-7",
+      "take": "aviron",
+      "in": 12.57,
+      "out": 13.53
+    },
+    {
+      "file": "row-8",
+      "take": "aviron",
+      "in": 15.58,
+      "out": 16.44
+    }
+  ],
+  "moor": [
+    {
+      "file": "moor-1",
+      "take": "amarrage",
+      "in": 2.49,
+      "out": 2.72
+    },
+    {
+      "file": "moor-2",
+      "take": "amarrage",
+      "in": 3.4,
+      "out": 3.61
+    },
+    {
+      "file": "moor-3",
+      "take": "amarrage",
+      "in": 6.65,
+      "out": 6.85
+    },
+    {
+      "file": "moor-4",
+      "take": "amarrage",
+      "in": 10.07,
+      "out": 10.36
     }
   ],
   "hull": [
