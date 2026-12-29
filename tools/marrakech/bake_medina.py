@@ -95,7 +95,7 @@ for B in getattr(land, 'geoms', [land]):
             r = list(q.exterior.coords)[:-1]
             if not q.exterior.is_ccw: r.reverse()
             if not 3 <= len(r) <= 60: continue
-            z = .8 * quarter(e.x, e.y); u = rng.random(); h = (3.7 + .8 * rng.random() if u < .13 or q.area < 24 else 9.4 + 1.3 * rng.random() if u > .93 else 6.5 + 1.6 * rng.random()) + z
+            z = .8 * quarter(e.x, e.y); u = rng.random(); h = (3.7 + .8 * rng.random() if u < .13 or q.area < 24 else 9.4 + 2.2 * rng.random() if u > .90 else 5.5 + 3.4 * rng.random()) + z
             near = KD.query((e.x, e.y), 3)[1]; g0 = min(recs[i][0] for i in near); g1 = max(recs[i][1] for i in near); new.append((int(g0), int(g1), int(round(h * 10)), np.array(r)))
 # the lanes themselves, for doors, lamps, flowers and bridges (src/marrakech/medina.js): [width in decimetres, x, y, x, y ... in decimetres]
 no = unary_union([*hand, SQ]); L = []; mid_ = Point(330, 60).buffer(820)

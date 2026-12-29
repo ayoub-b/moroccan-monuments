@@ -3,8 +3,9 @@
 // Fur: instanced shells of the same skin. Motion: a small CPU solver writes the bone matrices in group space.
 // Units are metres; forward -Z, up +Y, right +X. Positive yaw, turn and look.yaw = left; positive pitch and slope = up.
 import * as THREE from 'three';
-import { grounded, Contacts } from './core/contact.js';
+import { grounded, Contacts } from './core/contact.js'; import { HERE } from './core/here.js';
 
+const DARK = HERE.id === 'marrakech' ? 0.42 : 0.20;   // the soft dark under the belly: deeper in the shade of the lanes
 const { sin, cos, abs, min, max, sqrt, exp, PI, floor, hypot } = Math;
 const clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x;
 const mix = (a, b, t) => a + (b - a) * t;
@@ -790,7 +791,7 @@ export class Cat {
     for (const b of B) b.matrixWorld.compose(b.position, b.quaternion, b.scale);
     // soft dark spots where the paws press on the ground, and a faint one under a body that sits on it
     for (let i = 0; i < 4; i++) { const p = B[legs[i].id[3]].position, y = -p.z * tan, h = max(p.y - 0.010 - y, 0); this.dark.set(i, p.x, y, p.z - 0.006, 0.042 + h * 0.3, 0.052 + h * 0.3, 0.80 * exp(-h / 0.018) * (1 - air) * (1 - climb)); }
-    this.dark.set(4, 0, -B[2].position.z * tan, mix(0.02, B[2].position.z - 0.01, sit), mix(0.10, 0.085, sit), mix(0.19, 0.10, sit), (0.20 + 0.40 * sit) * (1 - air) * (1 - climb)); this.dark.done();
+    this.dark.set(4, 0, -B[2].position.z * tan, mix(0.02, B[2].position.z - 0.01, sit), mix(0.10, 0.085, sit), mix(0.19, 0.10, sit), (DARK + 0.40 * sit) * (1 - air) * (1 - climb)); this.dark.done();
   }
 
   // When the cat drinks, where its feet go for it, and what the head does meanwhile: runs of eight to fourteen laps, a short stop to swallow, now and then a look round with a lick of the lips.

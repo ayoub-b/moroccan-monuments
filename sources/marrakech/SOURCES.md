@@ -48,6 +48,7 @@ From the article [Kutubiyya Mosque](https://en.wikipedia.org/wiki/Kutubiyya_Mosq
 
 - The lanes, alleys included, are those of the map (`lanes.json`, `tools/marrakech/bake_medina.py`). Between them the map has very few houses, and most machine-detected outlines are pieces of roofs. So each block is divided into party-wall plots by rule, with a bent blind alley where a block is deep; courts that show green on the Sentinel-2 picture stay open. **The plots, their heights and their courts are invented**; mapped buildings above 330 m² keep their outline.
 - Doors, lamps, pots, reed mats, houses that bridge a lane, flowers on the walls, orange trees and palms in the courts, everything on the roofs: placed by rule. The two columns of warm air and the storks in them too.
+- What stands in the lanes (meters and cables, stools with tea, rugs, baskets, handcarts, bowls for the cats, gutters, brooms, parked mopeds), the goods on the stalls and the bulbs over them, the heights of the houses added by rule and the colours of their walls: not surveyed, set by rule. Palm groves and orchards in the far plain: their places are not mapped either.
 
 ## Estimated or placed by rule
 
