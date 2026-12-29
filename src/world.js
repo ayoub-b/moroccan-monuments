@@ -30,7 +30,7 @@ export class World extends Stage {
   // the curtain goes up over the cat on its pillar
   async open_() {
     const { r, scene, cam, ui, q } = this; this.player.alone = true; this.sense(); ui.wire(); this.rough = this.add(rough()); this.say(null); this.lit(); this.begin(); for (let k = 0; k < 120; k++) this.player.walk(1 / 30, false); this.player.update(.001);   // the cat is already sitting
-    if (this.deck) release(this.deck); await breath(); await r.compileAsync(scene, cam); this.mark = this.ring(); this.player.ripple = this.rings(); if (q.has('fps')) this.gauge(); let last = performance.now();
+    if (this.deck) release(this.deck); await breath(); await this.prepare(scene); this.mark = this.ring(); this.player.ripple = this.rings(); if (q.has('fps')) this.gauge(); let last = performance.now();
     const loop = (t) => { const raw = Math.min(.4, (t - last) / 1000), dt = Math.min(.05, raw); last = t; this.beat = raw; this.sound?.curtain(!!this.dark); if (!this.dark) { /* nothing is drawn behind the closed curtain: the place is ready sooner */ if (!document.hidden && this.full) this.pace(raw); this.frame(dt); this.meter?.(raw); } requestAnimationFrame(loop); }; await this.warm(() => 0); last = performance.now(); requestAnimationFrame(loop); ui.early();
   }
   // milliseconds of building in one picture: more while only the title is up, less while somebody plays
@@ -38,7 +38,7 @@ export class World extends Stage {
   pause() { return this.dark ? breath() : rest(); }
   // A new part comes into the picture while somebody is in it: its programs are made first, then its shapes go to the graphics chip a few at a time
   async join(o, keep) {
-    if (!o || this.shot) return this.add(o); const { r, scene, cam } = this, G = o.group || o, L = []; G.traverse((m) => { if (m.material) for (const q of [].concat(m.material)) if (q.isMeshStandardMaterial) light(q); if (m.geometry) L.push([m, m.layers.mask]); }); await r.compileAsync(G, cam, scene); for (const [m] of L) m.layers.mask = 0; this.add(o); o.night?.(U.uNight.value); if (!keep) release(G);
+    if (!o || this.shot) return this.add(o); const { r, scene, cam } = this, G = o.group || o, L = []; G.traverse((m) => { if (m.material) for (const q of [].concat(m.material)) if (q.isMeshStandardMaterial) light(q); if (m.geometry) L.push([m, m.layers.mask]); }); await this.prepare(G); for (const [m] of L) m.layers.mask = 0; this.add(o); o.night?.(U.uNight.value); if (!keep) release(G);
     for (let i = 0; i < L.length;) { let v = 0; while (i < L.length && v < 60000 * Math.max(1, (this.beat || 0) * 60)) { const [m, k] = L[i++]; m.layers.mask = k; v += (m.geometry.index || m.geometry.attributes.position)?.count || 0; } this.fresh = true; await this.pause(); } return o;
   }
   // The walls of the esplanade, the land, the tower, the mausoleum
@@ -66,5 +66,5 @@ export class World extends Stage {
     const P = this.player, W = WAYS[id]; if (sight) { const h = await this.places.open(id), a = h.g.spots.find((o) => o.id === sight); if (!a) throw new Error('no such sight: ' + sight); if (P.mode === 'cat') P.put(...a.p, a.yaw || 0, a.up, true); else { const sx = Math.sin(a.yaw), cz = Math.cos(a.yaw); P.air([a.p[0] + sx * 46, a.p[1] + 19, a.p[2] + cz * 46], [a.p[0] - sx * 6, a.p[1] + 5, a.p[2] - cz * 6]); } return; } if (P.mode === 'stork') { P.air(W.s, W.to); return; } if (this.places.has(id)) { await this.places.visit(id); return; } const [x, y, z, a, b, up] = W.c; const yaw = Math.atan2(x - a, z - b), g = y > 40 ? null : P.ground(x, z, yaw); P.put(g ? g[0] : x, g ? g[1] : y, g ? g[2] : z, yaw, up);
   }
   // the hall of the mausoleum is made when the cat comes near, a little in every frame, and drawn only from close by
-  near() { if (!this.shot && this.player.mode !== 'intro') this.places.update(this.player.mode === 'cat' ? this.player.c.p : this.player.s.p); const T = this.tomb; if (!T || this.shot) return; const far = (v) => Math.hypot(v.x - 47.3, v.z - 200.9), P = this.player, d = P.mode === 'cat' ? far(P.c.p) : 1e9; if (d < 48 && !T.asked) { T.asked = true; T.open(this.low || this.slow, { warm: (o) => this.r.compileAsync(o, this.cam, this.scene) }).then(() => release(T)).catch((e) => console.warn(e)); } T.show(P.mode === 'cat' && far(this.cam.position) < 60); }
+  near() { if (!this.shot && this.player.mode !== 'intro') this.places.update(this.player.mode === 'cat' ? this.player.c.p : this.player.s.p); const T = this.tomb; if (!T || this.shot) return; const far = (v) => Math.hypot(v.x - 47.3, v.z - 200.9), P = this.player, d = P.mode === 'cat' ? far(P.c.p) : 1e9; if (d < 48 && !T.asked) { T.asked = true; T.open(this.low || this.slow, { warm: (o) => this.prepare(o) }).then(() => release(T)).catch((e) => console.warn(e)); } T.show(P.mode === 'cat' && far(this.cam.position) < 60); }
 }
