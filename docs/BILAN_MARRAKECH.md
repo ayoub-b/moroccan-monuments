@@ -13,6 +13,21 @@ Un juge sans contexte compare des captures prises aux mêmes endroits et aux mê
 
 Le gain est net au sol, avec le chat, et faible en vol. Un autre juge avait donné 5,5 à la version précédente : compter environ un demi-point d'incertitude.
 
+## Marrakech et Rabat, à armes égales
+
+Le 6,0 ci-dessus et le 9,1 de Rabat ne se comparent pas : l'échelle et les juges diffèrent. Essai du 29 décembre 2026, 14 images par ville, mêmes juges, sans leur donner les notes passées, personnages visibles :
+
+| Échelle | Rabat (`e559c96`) | Marrakech (`4dccd6d`) | Écart |
+|---|---|---|---|
+| Celle du conseil de Rabat (10 = à côté de l'Alhambra 3D) | 7,5 | 6,8 | 0,7 |
+| Jeux des grands studios | 6,6 | 5,9 | 0,7 |
+
+- L'écart vient surtout des vues au sol sur la place et dans les souks (j01, j03, s05, s06, b2, b8). Sur l'échelle des studios, elles font 5,0 de moyenne ; les huit autres font 6,6, comme Rabat.
+- Marrakech est devant pour la vie de la place vue de haut (j07, j08), les jardins (g01) et les toits.
+- Caméras de Rabat : h03 h05 h16 h36 h39 c02 c05 c11 k05 k10 k13 k20 r01 r07 (`sources/council/views.txt` sur `main`). De Marrakech : m01 m02 m06 g01 g06 j01 j03 j07 j08 s05 s06 (`tools/marrakech/views.mjs`), et par `MORE` : a2 `[10,[560,34,-200],[640,4,-330],60]`, b2 `[12,{"cat":[690.8,0.8,-180.2,670,-162.6,0.05]}]`, b8 `[10,{"cat":[506,0,-33,508,-40,0.08]}]`.
+
+À reprendre de Rabat, dans l'ordre : lumière basse et lampes rasantes ; sol aux dalles d'âges divers ; pierre patinée et relief profond ; arrivées composées, personne à moins de 6 m ; ronde 16 du moteur (œil qui s'habitue, rafales, image agrandie plus nette, cigogne, passants qui réagissent). Ce dernier point demande de réunir la branche avec `main` : 11 fichiers en conflit à l'essai.
+
 ## Fait dans ce round
 
 1. **Nuit** : petites flaques de lumière sous les ampoules, murs plus sombres entre les boutiques, ombre du chat à l'opposé de la lampe.
