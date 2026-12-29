@@ -24,7 +24,7 @@ export function controls(sound) {
       slider.style.cssText = 'width:45%;accent-color:currentColor';
       slider.value = Math.round(sound.levels[group]*100);
       slider.oninput = () => sound.level(group,slider.valueAsNumber/100);
-      row.append(words[i+1],slider);
+      row.append(document.createTextNode(words[i+1]),slider);
       section.append(row);
     });
     const phones=document.createElement('label');
@@ -37,7 +37,7 @@ export function controls(sound) {
       sound.headphones=toggle.checked;
       try {localStorage.setItem('rabat.headphones',toggle.checked?'on':'off');} catch { /* session only */ }
     };
-    phones.append(({fr:'Écouteurs · relief spatial',ar:'سماعات الرأس · صوت مكاني',en:'Headphones · spatial depth'})[document.documentElement.lang] || 'Headphones',toggle);
+    phones.append(document.createTextNode(({fr:'Écouteurs · relief spatial',ar:'سماعات الرأس · صوت مكاني',en:'Headphones · spatial depth'})[document.documentElement.lang] || 'Headphones'),toggle);
     section.append(phones);
     panel.append(section);
   };
