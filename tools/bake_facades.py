@@ -11,6 +11,10 @@ def mirror(r): return Polygon(r + [(-x, y) for x, y in r[::-1]]).buffer(0)
 def cell_step(s=1):      # darj wa ktaf: pointed head, square shoulder, scalloped foot
     r = [(0, .54)] + bez((0, .54), (.15, .38), (.165, .10), 6) + [(.165, .06), (.265, .06), (.265, -.02), (.385, -.02), (.385, -.13)] + bez((.385, -.13), (.27, -.13), (.27, -.27), 4) + [(.17, -.27)] + bez((.17, -.27), (.12, -.38), (0, -.45), 4)
     return scale(mirror(r), s, s, origin=(0, 0))
+def hole_step(s=1):      # what is really cut through a crown cell of the south and north faces: a three-lobed leaf, wider than it looks from below, with a pointed head and a short stalk
+    head = [(0, .47)] + bez((0, .47), (.16, .36), (.178, .16), 5) + bez((.178, .16), (.185, .02), (.10, -.06), 4) + [(.12, -.20)] + bez((.12, -.20), (.09, -.33), (0, -.40), 4)
+    side = Point(.262, -.095).buffer(.158, 5)
+    return scale(U([mirror(head), side, scale(side, -1, 1, origin=(0, 0))]).buffer(-.008).buffer(.008).simplify(.005), s * .93, s * .95, origin=(0, 0))
 def cell_leaf(s=1):      # the rounder, leaf-like cell of the east and west faces
     r = [(0, .54)] + bez((0, .54), (.21, .46), (.215, .16), 7) + bez((.215, .16), (.2, .06), (.23, .02), 3) + bez((.23, .02), (.40, .02), (.38, -.16), 5) + bez((.38, -.16), (.34, -.30), (.2, -.31), 4) + bez((.2, -.31), (.12, -.30), (.1, -.36), 3) + bez((.1, -.36), (.05, -.45), (0, -.45), 3)
     return scale(mirror(r), s, s, origin=(0, 0))
@@ -57,9 +61,9 @@ def scales(cell, s, at, pw, ph, w):
     for y in sorted(rows):
         g = U([translate(line, x, y) for x in rows[y]]); out.append(g.difference(U(hid[-3:])) if hid else g); hid.append(U([translate(band, x, y) for x in rows[y]]))
     return U(out)
-def lattice(F, cell, x0, x1, y0, y1, pw, ph, s, top, mid, deep, keep=None, offs=0.0, slim=1.0):
+def lattice(F, cell, x0, x1, y0, y1, pw, ph, s, top, mid, deep, keep=None, offs=0.0, slim=1.0, hole=None):
     """rows of cells; every other row shifts half a bay. mid = the second, wider outline that makes each rib two steps thick. slim: holes narrower than the scales they sit in, so that the bands between them run on, broad and flat"""
-    whole_ = cell; cell = (lambda q: scale(whole_(q), slim, .5 + .5 * slim, origin=(0, 0))) if slim < 1 else whole_
+    whole_ = cell; cell = (lambda q: scale(whole_(q), slim, .5 + .5 * slim, origin=(0, 0))) if slim < 1 else whole_; cell = hole or cell
     frame = box(x0, y0, x1, y1); cx = (x0 + x1) / 2; out = []; at = []; j = 0; y = y0
     while y < y1 + ph:
         n = int((x1 - x0) / pw) + 2
@@ -71,9 +75,9 @@ def lattice(F, cell, x0, x1, y0, y1, pw, ph, s, top, mid, deep, keep=None, offs=
     c = U(out).intersection(frame)
     if keep is not None: c = c.difference(keep)
     c = U([g for g in getattr(c, 'geoms', [c]) if g.area > .04 * s * s])
-    w = U([g.buffer(.055 * s, join_style=2, mitre_limit=2.2) for g in getattr(c, 'geoms', [c])]).intersection(frame)
+    w = U([g.buffer((.085 if hole else .055) * s, join_style=2, mitre_limit=2.2) for g in getattr(c, 'geoms', [c])]).intersection(frame)
     if keep is not None: w = w.difference(keep)
-    gr = scales(whole_, s, at, pw, ph, .024 if slim == 1 and s > .8 else .013).intersection(frame).difference(w.buffer(.012)); gr = gr if keep is None else gr.difference(keep)
+    gr = scales(whole_, s, at, pw, ph, .024 if slim == 1 and s > .8 else .019 if hole else .013).intersection(frame).difference(w.buffer(.012)); gr = gr if keep is None else gr.difference(keep)
     F.dig(top + (.05 if slim < 1 or s <= .8 else .11), gr); F.dig(mid, w); F.dig(deep, c)
 def crest(cell, seed, low):
     """the broken upper edge: what is left of the row of net heads that stood above the last whole one; low = weathered almost level, as on the south"""
@@ -91,7 +95,7 @@ def crown(F, cell, k, r, window, top=1.0, plain=None):
     ring = A.buffer(.28, join_style=1); wing = [(-.02, 31.42), (.16, 31.42), (.34, 31.80), (.54, 32.15), (.80, 32.62), (.75, 32.88), (.57, 32.88), (.46, 32.76), (.30, 32.62), (.21, 32.46), (-.02, 32.46)]; W = lambda c, e: Polygon([(c + e * a, b) for a, b in wing])   # niches over the capitals, each with a colonnette from which the net springs
     N = U([W(c, e) for c, e in ((-x - .06, 1), (-pitch / 2, 1), (-pitch / 2, -1), (pitch / 2, 1), (pitch / 2, -1), (x + .06, -1))]).difference(ring); N = U([g for g in getattr(N, 'geoms', [N]) if g.area > .02]); F.dig(.17, N.buffer(.05, join_style=2).difference(ring)); F.dig(.55, N)
     for c in (-x + .05, -pitch / 2, pitch / 2, x - .05): F.col(c, 31.36, 32.48, .10, 'stone', .36)
-    lattice(F, cell, -x - .12, x + .12, 33.13 - 4 * .756, TOP - .08, 1.673, .756, 1.06 if cell is cell_step else .96, .10, .17, .62, slim=.76 if cell is cell_step else .80, keep=U([A.buffer(.275, join_style=1), box(-9, 0, 9, 30.55)] + [box(c - .42, 30, c + .42, 32.98) for c in (-x, -pitch / 2, pitch / 2, x)] + ([plain] if plain else [])))
+    lattice(F, cell, -x - .12, x + .12, 33.13 - 4 * .756, TOP - .08, 1.673, .756, 1.06 if cell is cell_step else .96, .10, .17, .62, slim=.76 if cell is cell_step else .80, hole=hole_step if cell is cell_step else None, keep=U([A.buffer(.275, join_style=1), box(-9, 0, 9, 30.55)] + [box(c - .42, 30, c + .42, 32.98) for c in (-x, -pitch / 2, pitch / 2, x)] + ([plain] if plain else [])))
     for c in (-x, -pitch / 2, pitch / 2, x): F.col(c, S2 + .02, 29.27, .125, 'marble', .42)
     if window: F.dig(1.6, translate(horseshoe_window(*((1.0, 27.15, 30.25) if window is True else window)), 0, 0))
 def net(F, hw, y0, ys, yt, n, h, rise, k, r, t, base, pit=(.46, .95)):

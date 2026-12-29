@@ -15,6 +15,8 @@ const teeth = (n, b, t, h) => { const o = []; for (let i = 0; i < n; i++) { cons
 export function merlon(M, m, x, y, z, { b = .71, t = .26, h = 1.36, n = 7, d = .46, l = true, r = true } = {}) { const S = teeth(n, b, t, h), o = []; if (r) for (const [a, q] of S) o.push(x + a, y + q); else o.push(x, y, x, y + h); if (l) for (const [a, q] of [...S].reverse()) o.push(x - a, y + q); else o.push(x, y + h, x, y); M.at(m); M.poly([o], z); M.rim(o, z, z - d, false, 1, 1); M.at(m.clone().multiply(new M4().makeRotationY(Math.PI))); const k = []; for (let i = o.length - 2; i >= 0; i -= 2) k.push(-o[i], o[i + 1]); M.poly([k], -(z - d)); M.at(null); }
 export const minaret = (F) => whole(minaretSteps(F));
 export function* minaretSteps(F) {
+  // on the photographs the shallow carving throws a shadow one can read from the square: what is less than a metre deep is cut deeper, the shallowest by half
+  for (const f of Object.values(F)) f.depths = f.depths.map((d) => (d > 0 && d < 1 ? d * (1.5 - .5 * d) : d));
   relief(F); yield; const g = new THREE.Group(), faces = [], S = new Mesher(), T = new Mesher(), LT = new Mesher(), DK = new Mesher(), GO = new Mesher(), WD = new Mesher(), WH = new Mesher(), DO = new Mesher(); g.name = 'minaret'; const turn = (a, z = 0) => new M4().makeRotationY(a).multiply(new M4().makeTranslation(0, 0, z));
   const cols = (M, f, m, lo) => { for (const [x, y0, y1, r, , ch, zc] of f.cols) { const keep = M.at, v = new M4(); M.at = function (q) { return keep.call(M, q ? v.multiplyMatrices(m, q) : m); }; M.seed = 9; engaged(M, x, zc, y0, y1, r, ch, lo ? 5 : 12); M.at = keep; } };
   for (const [n, a] of TURN) for (const lo of [0, 1]) {

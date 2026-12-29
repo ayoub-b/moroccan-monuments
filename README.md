@@ -8,6 +8,8 @@ Non-commercial. Not affiliated with any institution.
 
 Online: <https://ayoub-b.github.io/moroccan-monuments/>
 
+Where the project stands, what is left and what was learned (in French): [BILAN.md](BILAN.md).
+
 ## Run it
 
     npm install

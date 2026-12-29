@@ -1,0 +1,8 @@
+river_noon ?shot&q=low&cam=240,-28.5,-215&to=300,-31,-330&fov=60&time=noon
+river_dusk ?shot&cam=240,-28.5,-215&to=300,-31,-330&fov=60&time=dusk
+river_night ?shot&q=low&cam=240,-28.5,-215&to=300,-31,-330&fov=60&time=night
+tower ?shot&cam=300,60,-300&to=60,-29,-235&fov=60&time=morning
+hall ?shot&hall&cam=47.3,6.2,193&to=47.3,1,203&fov=70&time=noon
+kasbah ?shot&at=kasbah&cam=-800,45,-1010&to=-760,-10,-1230&fov=60&time=morning
+chellah ?shot&at=chellah&cam=-470,45,1950&to=-620,0,1840&fov=60&time=morning
+rouah ?shot&at=rouah&cam=-1810,30,530&to=-1757,6,568&fov=60&time=morning

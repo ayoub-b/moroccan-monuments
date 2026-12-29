@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { rand } from './geo.js'; import { HERE } from './here.js';
 // One place that turns a MeshStandardMaterial into one of ours: world-space procedural surface, baked ao, cascaded shadows, aerial haze.
 export const U = { uNoise: { value: null }, uSky: { value: null }, uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uHaze: { value: 1 / 11000 }, uHazeH: { value: 1 / 900 }, uTime: { value: 0 }, uNight: { value: 0 }, uSkyGain: { value: 1 }, uBird: { value: new THREE.Vector4(0, -999, 0, 0) }, uLamps: { value: null }, uLampAt: { value: new THREE.Vector3(...HERE.lampAt) }, uLampY: { value: new THREE.Vector2(0, 0) }, uCut: { value: null }, uCutAt: { value: new THREE.Vector4(0, 0, 0, 0) }, uSlope: { value: null }, uBounce: { value: new THREE.Vector3() }, uLamp: { value: 0 } };
+// One wind for grass, leaves, flowers and flag: gusts five to twelve seconds apart travel over the land from the west at about 7 m/s, so they are seen coming. Between .5 and 1.9, 1 on average; for vertex shaders that know uTime.
+export const GUST = 'float gust(vec2 p){ float s = dot(p, vec2(.050, .033)) - uTime * .42, r = sin(p.x * .013 - p.y * .021); float a = max(.5 + .5 * sin(s + r), 0.), b = max(.5 + .5 * sin(s * 1.63 + 2. + 1.7 * r), 0.); return .5 + .9 * a * a * a + .6 * b * b * b; }';
 let csm = null; export const setCSM = (c) => { csm = c; };
 export function makeNoise(n = 256) {                    // tiling: r soft clouds, g fine grain, b pits, a streaky blotches
   const r = rand(11), lat = (f) => { const g = Float32Array.from({ length: f * f }, r); return (x, y) => { x *= f; y *= f; const i = Math.floor(x), j = Math.floor(y), s = (t) => t * t * (3 - 2 * t), u = s(x - i), v = s(y - j), h = (a, b) => g[((j + b) % f) * f + (i + a) % f]; return (h(0, 0) * (1 - u) + h(1, 0) * u) * (1 - v) + (h(0, 1) * (1 - u) + h(1, 1) * u) * v; }; };
@@ -27,10 +29,12 @@ float h21(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.3
 vec4 nz(vec2 p){ return texture2D(uNoise, p); }
 /* mown grass between the real blades (turf.js): leaves lying three ways over each other, as light as the blades that stand in it */
 vec3 sward(vec3 c, vec2 p, float px){ float n = clamp(1.3 - px * 60., 0., 1.), m = clamp(1.3 - px * 9., 0., 1.); c = mix(c, mix(c, vec3(.128, .165, .044) * (.75 + .5 * nz(p * .31).r), .45) * 1.12, m); if (n <= 0.) return c; float a = nz(mat2(.86, .5, -.5, .86) * p * vec2(19., 2.9)).g, b = nz(mat2(.42, -.91, .91, .42) * p * vec2(22., 3.3) + .4).g, d = nz(mat2(-.28, .96, -.96, -.28) * p * vec2(17., 2.6) + .7).r; float k = smoothstep(.46, .70, max(a, max(b, d))); return c * mix(1., mix(.50, 1.42, k), n); }
-vec4 tri(vec3 p, float s){ vec3 w = pow(abs(vWN), vec3(6.)); w /= w.x + w.y + w.z; p *= s; return nz(p.zy) * w.x + nz(p.xz) * w.y + nz(p.xy) * w.z; }
+/* a surface is looked up from the sides it faces only: a flat wall needs one picture, not three. The share of a side fades to nothing before it is left out, so no seam shows */
+vec3 sides(){ vec3 w = vWN * vWN; w = w * w * w; w = max(w / max(w.x + w.y + w.z, 1e-6) - .012, 0.); return w / max(w.x + w.y + w.z, 1e-6); }
+vec4 tri(vec3 p, float s){ vec3 w = sides(); vec4 r = vec4(0.); p *= s; if (w.x > 0.) r += nz(p.zy) * w.x; if (w.y > 0.) r += nz(p.xz) * w.y; if (w.z > 0.) r += nz(p.xy) * w.z; return r; }
 vec4 sl(vec2 p, float s){ return (texture2D(uSlope, p * s) - .50196) * vec4(102.4, 102.4, 51.2, 51.2) * s; }
 // gradient of the grain, amp = height in metres of the fine and of the soft part
-vec3 rlf(vec3 p, float s, vec2 amp){ vec3 w = pow(abs(vWN), vec3(6.)); w /= w.x + w.y + w.z; vec4 m = vec4(amp.xx, amp.yy), a = sl(p.zy, s) * m, b = sl(p.xz, s) * m, c = sl(p.xy, s) * m; vec2 x = a.rg + a.ba, y = b.rg + b.ba, z = c.rg + c.ba; return vec3(0., x.y, x.x) * w.x + vec3(y.x, 0., y.y) * w.y + vec3(z.x, z.y, 0.) * w.z; }
+vec3 rlf(vec3 p, float s, vec2 amp){ vec3 w = sides(), r = vec3(0.); vec4 m = vec4(amp.xx, amp.yy); if (w.x > 0.) { vec4 a = sl(p.zy, s) * m; vec2 x = a.rg + a.ba; r += vec3(0., x.y, x.x) * w.x; } if (w.y > 0.) { vec4 b = sl(p.xz, s) * m; vec2 y = b.rg + b.ba; r += vec3(y.x, 0., y.y) * w.y; } if (w.z > 0.) { vec4 c = sl(p.xy, s) * m; vec2 z = c.rg + c.ba; r += vec3(z.x, z.y, 0.) * w.z; } return r; }
 vec3 pal(vec3 a, vec3 b, vec3 c, float t){ return t < .5 ? mix(a, b, t * 2.) : mix(b, c, t * 2. - 1.); }
 // courses of blocks: x = distance to the nearest joint (m), y = block hash, z = row hash
 vec3 blocks(vec2 p, float ch, float len, float vary){

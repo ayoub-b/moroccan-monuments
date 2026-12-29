@@ -54,6 +54,7 @@ export function lantern(near) { const M = new Mesher(); M.at(new M4()); code(M, 
 
 // ---- the shells of the houses
 const D2 = (v) => v / 100;
+import { roofLife } from './kasbah_roofs.js';
 export function* lanes(D, C) {
   const { low, floor, solid, g, mats: { lim } } = C, HS = D.houses, P = HS.map((h) => { const o = []; for (let i = 0; i < h.p.length; i += 2) o.push([D2(h.p[i]), D2(h.p[i + 1])]); return o; });
   const at = (k, e, s) => { const a = P[k][e], b = P[k][(e + 1) % P[k].length], l = Math.hypot(b[0] - a[0], b[1] - a[1]), tx = (b[0] - a[0]) / l, tz = (b[1] - a[1]) / l; return { x: a[0] + tx * s, z: a[1] + tz * s, tx, tz, nx: -tz, nz: tx }; };
@@ -84,7 +85,8 @@ export function* lanes(D, C) {
     if (okI) { code(M, WHITE); for (let e = 0; e < n; e++) { const a = p[e], b = p[(e + 1) % n], d = I[(e + 1) % n], f = I[e]; M.quad([a[0], tp, a[1]], [b[0], tp, b[1]], [d[0], tp, d[1]], [f[0], tp, f[1]]); M.quad([d[0], roof, d[1]], [f[0], roof, f[1]], [f[0], tp, f[1]], [d[0], tp, d[1]], null, [.5, .5, 1, 1]); } }
     code(M, ROOF, Math.floor(r(6) * 60)); top(M, okI ? I : p, roof, .9);
     for (const t of h.c) { const R = t.map((i) => p[i]); solid(R, lo - (WC === PINKR ? 9 : 2), roof); } if (okI) for (let e = 0; e < n; e++) { const R = ccw([p[e], p[(e + 1) % n], I[(e + 1) % n], I[e]]); solid(R, roof - .5, tp); }
-    if (h.k !== 'mosque' && r(8) < .42 && okI) { let be = 0, bl = 0; for (let e = 0; e < n; e++) { const b = p[(e + 1) % n], l = Math.hypot(b[0] - p[e][0], b[1] - p[e][1]); if (l > bl) { bl = l; be = e; } } if (bl > 5) { const q = at(k, be, 0), w = 2.1 + r(9) * 1.1, d = 1.9 + r(10), u = r(11) < .5 ? w / 2 : bl - w / 2, R = rect(q.x + q.tx * u - q.nx * d / 2, q.z + q.tz * u - q.nz * d / 2, w, d, q.tx, q.tz); if (R.every((v) => h.c.some((t) => insideC(v, t.map((i) => p[i]), -.12)))) { const y1 = roof + 2.25 + .3 * r(12); code(M, WALL, id_ % 8); prism(M, R, roof, y1, { base: roof - 3, ao: .8 }); solid(R, roof, y1); const m = turn(q.x + q.tx * u - q.nx * d, roof, q.z + q.tz * u - q.nz * d, -q.tx, -q.tz); M.at(m); code(M, PAINT); code(M, HOLLOW); M.quad([-.38, 0, .012], [.38, 0, .012], [.38, 1.85, .012], [-.38, 1.85, .012]); M.at(null); } } }
+    let hut = null; if (h.k !== 'mosque' && r(8) < .42 && okI) { let be = 0, bl = 0; for (let e = 0; e < n; e++) { const b = p[(e + 1) % n], l = Math.hypot(b[0] - p[e][0], b[1] - p[e][1]); if (l > bl) { bl = l; be = e; } } if (bl > 5) { const q = at(k, be, 0), w = 2.1 + r(9) * 1.1, d = 1.9 + r(10), u = r(11) < .5 ? w / 2 : bl - w / 2, R = rect(q.x + q.tx * u - q.nx * d / 2, q.z + q.tz * u - q.nz * d / 2, w, d, q.tx, q.tz); if (R.every((v) => h.c.some((t) => insideC(v, t.map((i) => p[i]), -.12)))) { const y1 = roof + 2.25 + .3 * r(12); code(M, WALL, id_ % 8); prism(M, R, roof, y1, { base: roof - 3, ao: .8 }); solid(R, roof, y1); hut = R; const m = turn(q.x + q.tx * u - q.nx * d, roof, q.z + q.tz * u - q.nz * d, -q.tx, -q.tz); M.at(m); code(M, PAINT); code(M, HOLLOW); M.quad([-.38, 0, .012], [.38, 0, .012], [.38, 1.85, .012], [-.38, 1.85, .012]); M.at(null); } } }
+    if (okI && !h.k) roofLife(M, { p, I, conv: h.c.map((t) => t.map((i) => p[i])), roof, tp, id: h.i, cabin: hut, keep: r(13) < .10 ? c : null, high: (e) => h.r[e].some((v) => v[0] >= 0 && D2(HS[v[0]].y[2]) > tp - .05) }, C, insideC);
     if (r(13) < .10) C.perch(c[0], roof, c[1], 'kasbah roof'); if (k % 12 === 11) yield;
   }
   for (const [n, M] of cells) { const o = yield* meshed(M, lim, 'kasbah houses ' + n, 2); if (o) g.add(o); yield; }
