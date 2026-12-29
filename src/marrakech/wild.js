@@ -1,5 +1,5 @@
 import { THREE, Mesher, mat, castIn, rgb, rand, many, at, bar } from './souk_kit.js'; import { life } from '../site/life.js'; import { flockAt } from '../site/rouah_life.js'; import { shape, flock, soaring, PLUME, SWIFT, FAR } from '../site/birds.js'; import { HERE } from '../core/here.js';
-import { PREY } from '../cat.js';
+import { PREY, HUNT } from '../hunt.js';
 import { U } from '../core/shade.js';
 // Storks at home on the walls of the town, the cats of the square and of the ruins, pigeons before the minaret and between the stalls.
 const { sin, cos, PI, hypot } = Math, TAU = PI * 2;
@@ -56,10 +56,11 @@ export async function wild(W, { solid, city, gardens, mosque, square, traffic, l
     }
     return flockAt(G,{big:true,n,ground,ledges,name,roost});
   };
+  // Close enough together that a flock leaves as one.
   const F = [
-    pigeons(27,-47,5.2,3,low ? 16 : 38,mosque?.perches || [],'pigeons at the minaret'),
+    pigeons(27,-47,3.7,3,low ? 26 : 46,mosque?.perches || [],'pigeons at the minaret'),
     pigeons(91.6,-15.6,3.1,17,low ? 8 : 15,gardens?.perches || [],'pigeons of the esplanade'),
-    pigeons(424,-19.5,4.6,5,low ? 14 : 34,(square?.perches || []).filter(p=>p[3]==='cart'),'pigeons of the square'),
+    pigeons(424,-19.5,3.7,5,low ? 22 : 40,(square?.perches || []).filter(p=>p[3]==='cart'),'pigeons of the square'),
     pigeons(-37,127,3.6,11,low ? 9 : 16,gardens?.perches || [],'doves in the gardens')
   ].filter(Boolean);
   await wait();
@@ -108,7 +109,7 @@ export async function wild(W, { solid, city, gardens, mosque, square, traffic, l
     who.push(cat);
     // A running cat scatters birds along its path a fraction of a second early.
     if (P.mode === 'cat' && c.v > 1.6) {
-      const lead = .42*(c.v-1.6);
+      const lead = .42*(c.v-1.6)*HUNT.lead;
       ahead.x = cat.x-sin(c.yaw)*lead; ahead.y = cat.y; ahead.z = cat.z-cos(c.yaw)*lead;
       who.push(ahead);
     }

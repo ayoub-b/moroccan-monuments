@@ -1,0 +1,4 @@
+// the jump: look, measure, sink, spring, one paw, the other, then the hind pair
+(() => { const A = 2.5, T = .22, go = (t, dt, S, G) => { const y = S.y || 0; if (t < A) return { look: { yaw: 0, pitch: .4 } }; if (t < A + T) return { sink: 1, gauge: 1, rise: 1, look: { yaw: 0, pitch: .45 } }; if (!S.j) { S.j = 1; S.vy = 4.3; S.y = 0; S.a = 0; }
+  if (S.a < 2) { S.vy -= 11.5 * dt; S.y = Math.max(0, S.y + S.vy * dt); G.position.y = S.y; G.position.z -= 1.2 * dt; S.a = S.y > 0 ? 1 : 2; } return { speed: 0, air: S.a < 2 ? 1 : 0, vy: S.vy }; };
+  return [{ cols: 9, h: 220, n: 9, dt: 1 / 15, from: 2.4, cam: 'side', dist: 1.05, flat: 1, step: go }, { cols: 9, h: 220, n: 9, dt: 1 / 30, from: 3.40, cam: 'side', dist: 1.05, flat: 1, step: go }, { cols: 9, h: 220, n: 9, dt: 1 / 30, from: 3.40, cam: 'front34', dist: .9, flat: 1, step: go }]; })()

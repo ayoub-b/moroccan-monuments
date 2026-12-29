@@ -74,7 +74,7 @@ export function ride(P, dt, me) {
   c.sips=null;
   if (me && i.took('KeyC')) { c.meow=P.sound?.meow() ?? .8; }
   c.meow=Math.max(0,c.meow-dt);
-  Object.assign(c.pose,{speed:0,turn:0,air:u<1?1:0,sit:c.still>1.3?1:0,meow:c.meow>0?1:0,wade:0,drink:0,climb:0,quiet:false,rise:u<1?1:0});
+  Object.assign(c.pose,{speed:0,turn:0,air:u<1?1:0,aloft:u<1,sink:0,gauge:0,sit:c.still>1.3?1:0,meow:c.meow>0?1:0,wade:0,drink:0,climb:0,quiet:false,rise:u<1?1:0});
   P.cat.group.position.copy(c.p);
   P.cat.group.rotation.set(0,c.yaw,0);
   P.cat.update(dt,c.pose);
