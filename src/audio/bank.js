@@ -64,5 +64,12 @@ export const counts = {
   "bark": 5,
   "palm": 9,
   "slipper": 9,
-  "dakka": 3
+  "dakka": 3,
+  "fur": 3,
+  "down": 2,
+  "grain": 2,
+  "bead": 4,
+  "peck": 4,
+  "flyby": 3,
+  "glide": 1
 };

@@ -1,5 +1,6 @@
 import { ScenePaths } from './audio/geometry.js';
 import { Mixer, defaults } from './audio/mixer.js';
+import { CatAudio } from './audio/cat.js';
 import { Director } from './audio/director.js';
 import { listener, clamp, zone, between } from './audio/space.js';
 import { impact } from './audio/depth.js';
@@ -18,6 +19,7 @@ export class Sound {
     this.paths = new ScenePaths(this.world?.low);
     this.mix = new Mixer(this);
     this.director = new Director(this);
+    this.catAudio = new CatAudio(this);
     this.off ??= !!this.world?.ui?.quiet;
     this.volume();
     // iOS may leave the context interrupted after a call or a route change.
@@ -108,7 +110,7 @@ export class Sound {
   volume() {
     if (!this.x) return;
     const t = this.x.currentTime, quiet = this.off || this.dark;
-    if (quiet) { this.mix.clear(); this.director.resetContacts(); }
+    if (quiet) { this.catAudio?.reset(); this.mix.clear(); this.director.resetContacts(); }
     else this.recover?.();
     this.m.gain.cancelScheduledValues(t);
     this.m.gain.setTargetAtTime(quiet ? 0 : .8,t,quiet ? .045 : .16);
@@ -263,7 +265,10 @@ export class Sound {
   }
   // oo-rroo-coo, close to a feeding flock
   coo(p) {
-    if (!this.x || this.off || this.dark) return; const { d, pan } = this.from(p), g = .085 / (1 + (d / 4.5) ** 2); if (g < .003) return; if (this.mix.play('coo',g*2,pan,{at:p})) return; const x = this.x, t = x.currentTime + .02, o = this.side(pan, 3), F = x.createBiquadFilter(), f0 = 290 + 60 * Math.random(); F.type = 'lowpass'; F.frequency.value = 620; F.Q.value = 1.4; F.connect(o);
+    if (this.catAudio?.alert) return;
+    if (!this.x || this.off || this.dark) return; const { d, pan } = this.from(p), g = .085 / (1 + (d / 4.5) ** 2); if (g < .003) return; if (this.mix.play('coo',g*2,pan,{at:p})) return; const x = this.x, t = x.currentTime + .02, o = this.side(pan, 3), F = x.createBiquadFilter(), f0 = 290 + 60 * Math.random(); F.type = 'lowpass'; F.frequency.value = 620; F.Q.value = 1.4;
+    this.cooGain = x.createGain();
+    F.connect(this.cooGain).connect(o);
     for (const [a, l, f1, f2, roll, k] of [[0, .30, .92, 1.10, 0, .6], [.36, .62, 1.18, 1.02, 1, 1], [1.06, .34, 1.0, .86, 0, .75]]) { const s = x.createOscillator(), G = x.createGain(), A = x.createGain(); s.type = 'triangle'; s.frequency.setValueAtTime(f0 * f1, t + a); s.frequency.linearRampToValueAtTime(f0 * f2, t + a + l); G.gain.setValueAtTime(0, t + a); G.gain.linearRampToValueAtTime(g * k, t + a + .07); G.gain.setValueAtTime(g * k, t + a + l * .6); G.gain.linearRampToValueAtTime(0, t + a + l); if (roll) { const r = x.createOscillator(), R = x.createGain(); r.frequency.value = 23; R.gain.value = .45; A.gain.value = .55; r.connect(R).connect(A.gain); r.start(t + a); r.stop(t + a + l); } s.connect(A).connect(G).connect(F); s.start(t + a); s.stop(t + a + l + .02); }
   }
   // the sparrows in the nest: one to three hoarse little notes that rise and fall within a tenth of a second
@@ -307,6 +312,7 @@ export class Sound {
         f.at.z = f.p.z + 11*Math.cos(angle);
       } else this.swiftPass = null;
     }
+    this.catAudio.update(P);
     this.director.frame(dt,P,night,sceneTime);
     const t = this.x.currentTime, st = P.mode === 'stork' && P.s.state !== 'stand',
       v = st ? P.s.v : 0, c = this.ear, y = c.y, s = (a,b) => a.setTargetAtTime(b,t,.25);

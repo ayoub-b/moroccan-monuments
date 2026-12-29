@@ -1490,5 +1490,133 @@
       "in": 34.285714285714285,
       "out": 55.714285714285715
     }
+  ],
+  "fur": [
+    {
+      "file": "fur-1",
+      "take": "fur",
+      "in": 0.869,
+      "out": 1.186
+    },
+    {
+      "file": "fur-2",
+      "take": "fur",
+      "in": 1.764,
+      "out": 2.06
+    },
+    {
+      "file": "fur-3",
+      "take": "fur",
+      "in": 2.706,
+      "out": 3.018
+    }
+  ],
+  "down": [
+    {
+      "file": "down-1",
+      "take": "fur",
+      "in": 0.227,
+      "out": 0.36
+    },
+    {
+      "file": "down-2",
+      "take": "fur",
+      "in": 3.705,
+      "out": 3.997
+    }
+  ],
+  "grain": [
+    {
+      "file": "grain-1",
+      "take": "grains",
+      "in": 0.363,
+      "out": 1.276
+    },
+    {
+      "file": "grain-2",
+      "take": "grains",
+      "in": 2.008,
+      "out": 2.988
+    }
+  ],
+  "bead": [
+    {
+      "file": "bead-1",
+      "take": "drops",
+      "in": 0.549,
+      "out": 0.702
+    },
+    {
+      "file": "bead-2",
+      "take": "drops",
+      "in": 1.78,
+      "out": 1.932
+    },
+    {
+      "file": "bead-3",
+      "take": "drops",
+      "in": 2.878,
+      "out": 3.02
+    },
+    {
+      "file": "bead-4",
+      "take": "drops",
+      "in": 5.307,
+      "out": 5.491
+    }
+  ],
+  "peck": [
+    {
+      "file": "peck-1",
+      "take": "peck",
+      "in": 0.342,
+      "out": 0.5
+    },
+    {
+      "file": "peck-2",
+      "take": "peck",
+      "in": 1.477,
+      "out": 1.815
+    },
+    {
+      "file": "peck-3",
+      "take": "peck",
+      "in": 2.518,
+      "out": 2.818
+    },
+    {
+      "file": "peck-4",
+      "take": "peck",
+      "in": 3.748,
+      "out": 4.107
+    }
+  ],
+  "flyby": [
+    {
+      "file": "flyby-1",
+      "take": "pass",
+      "in": 0.527,
+      "out": 0.9
+    },
+    {
+      "file": "flyby-2",
+      "take": "pass",
+      "in": 0.899,
+      "out": 1.235
+    },
+    {
+      "file": "flyby-3",
+      "take": "pass",
+      "in": 1.238,
+      "out": 1.724
+    }
+  ],
+  "glide": [
+    {
+      "file": "glide-1",
+      "take": "overflight",
+      "in": 0.57,
+      "out": 1.46
+    }
   ]
 }
