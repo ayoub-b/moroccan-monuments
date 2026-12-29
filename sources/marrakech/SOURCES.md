@@ -31,6 +31,8 @@ Not checked against the books: Basset and Terrasse, *Sanctuaires et forteresses 
 ## Read from photographs
 
 - The four faces of the minaret, the tile band, the lantern, its globes and the mast. Heights are good to about 20 cm.
+- The café houses on the great square: number of floors, arcades, canopies, balconies and terraces, from photographs of 2016 to January 2026. Two pictures of 31 January 2026 carry their position: from them the canopied house measures about 11.9 m to the roof and the small minaret behind it 19.8 m to the merlons, and the minaret's place is where their lines of sight cross. Good to about half a metre. The plots are the mapped outlines.
+- The juice stalls: long carts on red wheels, green tarpaulins, fruit in blocks of colour, painted panels of glasses.
 - Mosque walls, brown and green roof tiles, the tomb, the paving of the esplanade, lamps, the calèches with their harness, clothes, carts and stalls.
 
 ## Texts: name, builders, turn of the second mosque
@@ -42,6 +44,7 @@ From the article [Kutubiyya Mosque](https://en.wikipedia.org/wiki/Kutubiyya_Mosq
 - The ground is level from the gardens to the great square, where the height model has nothing usable between the houses.
 - Heights of houses, except the few that are mapped or have a number of floors. Windows, shops, awnings, washing and dishes.
 - Where along the streets a lamp stands, all traffic, the lanes and the round of the calèches, the length of the lights.
+- The houses of the square carry no names. Their rooms, tables and guests are invented, and so are the lattices the cat climbs.
 - Where in Jemaa el-Fna the circles, the carts and the sellers stand. The outlines of the evening stalls are mapped.
 - Nests on the towers of the ramparts, house buntings, pigeons and cats: these animals live in the city, their places here are chosen.
 - Every person is invented. The goods carry no names, and no writing is shown on the monument.

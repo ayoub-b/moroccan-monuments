@@ -37,7 +37,7 @@ export function sounds(W) {
     for (const [x,y,z] of square.fires.slice(4))
       ears.push({ kind:'grill', x,y,z, r:9, g:.26, name:'grill', eve:1 });
     for (const [x,z,a,kind] of square.vendors) if (kind === 'juice')
-      put('juice',x+.82*Math.sin(a),z+.82*Math.cos(a),1.2,8,.30,'juice cart',{ lever:x });
+      put('juice',x+.82*Math.sin(a),z+.82*Math.cos(a),1.5,8,.30,'juice cart',{ lever:x });
 
     // Café chairs face their tables, 64 cm away. Reunite chairs of the same
     // table, then keep the service on the terrace and floor it belongs to.

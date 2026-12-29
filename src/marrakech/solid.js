@@ -12,7 +12,7 @@ export class Solid extends Firm {
   }
   // what is only there from the afternoon on: the kitchens of the square
   evening(open) { if (this.isOpen === open) return; this.isOpen = open; for (const o of this.eve || []) open ? this.put(o) : this.pull(o); }
-  take(o) { for (const s of o.solids || []) { const S = this.shape(s.ring, s.y0, s.y1); if (s.claw) S.claw = true; if (s.eve) { (this.eve ||= []).push(S); this.isOpen = true; } if (s.hush || s.rail) { const L = this.near(s.ring.reduce((a, p) => a + p[0], 0) / s.ring.length, s.ring.reduce((a, p) => a + p[1], 0) / s.ring.length), t = L.find((q) => q.ring === s.ring); if (t) { t.hush = s.hush; t.rail = s.rail; } } } this.perches.push(...(o.perches || [])); this.pools.push(...(o.pools || []));
+  take(o) { for (const s of o.solids || []) { const S = this.shape(s.ring, s.y0, s.y1); if (s.claw) S.claw = true; if (s.vine) S.vine = true; if (s.eve) { (this.eve ||= []).push(S); this.isOpen = true; } if (s.hush || s.rail) { const L = this.near(s.ring.reduce((a, p) => a + p[0], 0) / s.ring.length, s.ring.reduce((a, p) => a + p[1], 0) / s.ring.length), t = L.find((q) => q.ring === s.ring); if (t) { t.hush = s.hush; t.rail = s.rail; } } } this.perches.push(...(o.perches || [])); this.pools.push(...(o.pools || []));
     // The trunk list also holds bins, benches and lamps. Match the grove by
     // position, since grove() sorts by species before building its cylinders.
     const forks = new Map();

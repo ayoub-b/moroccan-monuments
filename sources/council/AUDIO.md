@@ -109,6 +109,8 @@ Wings of other birds are a quarter as loud as in V1 (`near()`, `claps()`): the u
 | `src/site/esplanade.js` | Round 15: the pillars are not drawn from more than 900 m away; they stay solid |
 | `src/core/stage.js`, `firm.js`, `here.js`, `src/world.js`, `src/site/folk.js`, `plants.js`, `src/player.js`, `src/ui.js` | Rabat's round 15 joined with the Marrakech branch: `world.js` keeps its loading in three parts on the common stage, `firm.js` has the bird's air and the joined ground, both cities have the people with busy hands |
 | `src/player.js`, `src/marrakech/city.js`, `solid.js` | the cat climbs walls of rammed earth: `c.hold.o.flat` is set there (on a tree it is not), so `claw()` may take a drier scratch with falling grit for it |
+| `src/site/plants.js` | `main` joined with the Marrakech branch: Rabat's extra far level of the fan palms is kept, Marrakech has its own shape for the same level |
+| `src/core/here.js`, `src/marrakech/cafes.js`, `jemaa.js`, `crowd.js`, `solid.js` | Four café houses with terraces on the square, the cat climbs their lattices (`vine`). New seats in `square.seats` and new juice stalls in `square.vendors`, same fields as before; the press still stands at the stall's middle, so `lever` keeps its place; the sound now sits at the height of the lever (1.5 m), above the deeper slope of fruit. The sound test lets the sellers' clock run and counts the strokes |
 
 ## Who changes what from now on
 - Sound work: `src/sound.js`, `src/audio/`, movement and timing of boats and tram (`crossings.js`, `passengers.js`), the sound calls in `world.js`.
