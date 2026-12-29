@@ -14,6 +14,7 @@ En ligne : <https://ayoub-b.github.io/moroccan-monuments/>, page d'accueil (doss
   - Lumière et vent : l'œil s'habitue à l'ombre, les rafales passent sur l'herbe et l'eau.
   - Bab Rouah : sculpture plus profonde, bus et motos. Chellah : arbres variés, bassin qui reflète. Kasbah : avenue et toits habités, murs éclairés au crépuscule.
   - Téléphone : image plus nette, calcul environ 10 % plus rapide dans la plupart des vues.
+- **Une seule application** : la page d'accueil, Rabat et Marrakech s'installent ensemble sur téléphone et ordinateur, et s'ouvrent sans réseau (55 Mo). Voir le README.
 
 ## Notes du conseil (ronde 16, sur images fixes)
 
@@ -23,25 +24,41 @@ En ligne : <https://ayoub-b.github.io/moroccan-monuments/>, page d'accueil (doss
 
 Le 10 n'est pas atteint. Chellah baissait à cause du nouveau cadrage à l'arrivée ; c'est corrigé depuis (caméra collée au jardin, mur devant la medersa), mais pas encore renoté. Le conseil n'a pas vu bouger la cigogne ni les passants, donc il ne les note pas. Détail : `sources/council/reviews/r11.md`.
 
-## Ce qui reste
+## Ce qui reste : les prochaines rondes de Rabat
+
+Deux mesures, à ne pas confondre. Notre conseil, qui connaît le projet, note environ 9. Des juges neufs, sans contexte, ont comparé Rabat et Marrakech pour l'autre chantier (`docs/BILAN_MARRAKECH.md` sur sa branche) : **Rabat 7,5** sur l'échelle du conseil, **6,6** face aux grands studios. La marge est donc réelle. C'est cette seconde mesure qu'il faut suivre.
+
+**Ronde 17 : l'arrivée et le jeu.** Là où il y a le plus à gagner.
+1. Quelque chose à faire toutes les 20 à 30 secondes : suivre un son, trouver un nid, chasser des pigeons, accompagner une barque. C'est le plus grand manque signalé par le conseil.
+2. Finir l'arrivée : l'étiquette du chemin couvre la porte à la Kasbah et à Bab Rouah ; la queue du chat, vue de dos, fait une tache noire ; le chat sort du cadre sous la coupole de Bab Rouah et se perd dans l'herbe au jardin de Chellah.
+3. Moments mis en scène : lampes qui s'allument une à une au crépuscule, cigognes qui claquettent à Chellah.
+
+**Ronde 18 : le sol et la vie entre les monuments.**
+1. Reprendre le sol de Marrakech (dalles posées par champs, usure, poussière, traces de passage) pour l'esplanade, les quais et la Kasbah.
+2. Raccord des deux asphaltes, voitures trop serrées, pontons trop plats, bande de sable de la Kasbah, tissage visible sur sa colline.
+3. Promenade, parc et places presque vides : des gens, des bancs, des étals.
+4. Bab Rouah : déplacer de 6 à 8 m le pin qui cache la porte, feuilles mortes qui tiennent debout.
+5. Salé : câbles et station du tram. Barques amarrées : rames à plat.
+
+**Ronde 19 : matière et lumière.**
+1. Façades de la ville comme à Marrakech : tons variés, fenêtres en retrait, enduit tombé, reprises.
+2. Chellah : rayon de soleil dans la salle en ruine, feuillages encore pâles, champ sculpté du portail. Il manque une photo du mur du fond de la mosquée.
+3. Tour Hassan : filet des losanges trop petit de près. Kasbah : porte plus sombre que le rempart, taches d'enduit, plage.
+4. Personnages vus de près. Rabat peut prendre les corps et les visages faits pour Marrakech.
+
+**À chaque ronde** : juges neufs et à l'aveugle, avant et après, et on regarde bouger, pas seulement des images fixes. Un essai sur un vrai iPhone.
 
 **À décider ou à faire par toi**
-1. Essayer sur ton iPhone. Tout est vérifié sur la puce Apple de ton Mac, pas sur un vrai téléphone.
+1. Essayer l'application sur ton iPhone : installation, mode avion, retour à l'accueil.
 2. Faire relire les textes arabes par un arabophone.
 3. Dire oui ou non aux légendes lues à voix haute (il faut une clé OpenAI).
-4. Prendre conseil avant une large diffusion (tombeaux, mausolée, mosquées).
+4. Prendre conseil avant une large diffusion (tombeaux, mausolée, mosquées). Le site demande encore aux moteurs de recherche de ne pas le montrer.
 
-**À construire**
-1. **Finir l'arrivée** : l'étiquette du chemin couvre la porte à la Kasbah et à Bab Rouah, et la queue du chat, vue de dos, fait une tache noire.
-2. **Le sol entre les monuments** : raccord des deux asphaltes, voitures trop serrées, pontons trop plats, bande de sable de la Kasbah, promenade et parc presque vides. À Bab Rouah, déplacer le pin qui cache la porte.
-3. Quelque chose à faire toutes les 20 à 30 secondes : c'est le plus grand manque signalé par le conseil.
-4. Moments mis en scène : lampes qui s'allument une à une, cigognes qui claquettent à Chellah.
-5. Chellah : le rayon de soleil dans la salle en ruine. Il manque une photo du mur du fond de la mosquée.
-6. Barques amarrées : rames à plat. Voie du tram côté Salé : ni câbles ni station.
-7. Cinq licences de photos à confirmer, et l'auteur de la photo p8 de l'intérieur du mausolée.
-8. Un défaut connu : sur 167 vols d'essai vers des murs, un seul entre dans une maison, pendant 1/60 de seconde (x −655, z −714 ; `bump.mjs chellah`). C'est le seul contrôle qui ne passe pas.
-9. Réunir la branche de la Koutoubia avec `main` : des fichiers communs ont changé des deux côtés. C'est un travail à part, à faire avant que les deux branches s'éloignent encore.
-10. Ensuite : le palais de la Bahia.
+**Entretien**
+1. Cinq licences de photos à confirmer, et l'auteur de la photo p8 de l'intérieur du mausolée.
+2. Un défaut connu : sur 167 vols d'essai vers des murs, un seul entre dans une maison, pendant 1/60 de seconde (x −655, z −714 ; `bump.mjs chellah`). C'est le seul contrôle qui ne passe pas.
+3. La branche de la Koutoubia a reçu `main` le 29 décembre. Il reste à la verser dans `main`, pour ne plus entretenir deux copies des fichiers communs.
+4. Ensuite : le palais de la Bahia.
 
 ## Leçons pour la suite
 
