@@ -49,4 +49,5 @@ En ligne : <https://ayoub-b.github.io/moroccan-monuments/>. Code : branche `main
 - Lancer : `npm install`, puis `npm run dev`.
 - Contrôles : `sources/tools/README.md`. Caméras du conseil : `sources/council/views.txt`. Avis : `sources/council/reviews/`.
 - Refaire les données : `sources/README.md`.
+- Contrôle sur un Mac, avant de publier : `npm run build`, puis `node sources/tools/apple/snap.mjs dist sources/tools/apple/views.txt`.
 - Publier une ronde : `PUSH=1 tools/pages.sh <numéro>`. Ne jamais toucher au dossier `koutoubia/` de `gh-pages`.
