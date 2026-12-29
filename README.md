@@ -42,7 +42,7 @@ Drag to look round, scroll to move the camera closer. On a phone, the left half 
 - `src/world.js` puts it together in the order the visitor needs it: the cat among the pillars first, then the tower and the rest.
 - `src/stork.js` and `src/cat.js` are the animals; `src/player.js` flies, walks and films them.
 
-Rounds online: `PUSH=1 tools/pages.sh 3` builds the current commit and puts it at `/round-3/` on the `gh-pages` branch. It also becomes the front page. Earlier rounds keep their address but are not listed on the site (`sources/VERSIONS.md`).
+Rounds online: `PUSH=1 tools/pages.sh 3` builds the current commit and puts it at `/round-3/` on the `gh-pages` branch. It also becomes `/hassan/`. The front page is the folder `home/`: a choice between Rabat (`/hassan/`) and Marrakech (`/koutoubia/`), made of photographs taken in the two models (`sources/tools/home/`, see `sources/tools/README.md`). Earlier rounds keep their address but are not listed on the site (`sources/VERSIONS.md`).
 
 Checks: `npm run check` drives both animals without drawing and tests flight, landings and collisions. More tests are listed in [sources/tools/README.md](sources/tools/README.md). `node tools/shot.mjs` takes repeatable screenshots, `node tools/stats.mjs` counts triangles per pass.
 
