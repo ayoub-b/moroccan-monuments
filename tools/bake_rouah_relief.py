@@ -83,34 +83,64 @@ def leafwork(sh, region, rnd, R0, R1, stems=.0095, H=.034, n=12000, fill=True, k
             w = int(r * 3.2 * sh.k) + 2; a0, a1, b0, b1 = max(0, yy - w), yy + w, max(0, xx - w), xx + w; sub = dist[a0:a1, b0:b1]; sub[np.hypot(sh.x[a0:a1, b0:b1] - x, sh.y[a0:a1, b0:b1] - y) < r * 1.32] = 0
         g = unary_union([g, unary_union(more).intersection(region)]); M += mids
     m = sh.mask(g); h = up(sh.inside(m), .020) * H; rib = sh.mask(lines([q for q in M if len(q) > 1], .0030)); h -= np.where(m, .011 * np.clip(1 - sh.to(rib) / .006, 0, 1), 0); s = sh.mask(lines(st, stems).intersection(region)); ds = sh.inside(s); near = sh.to(s); h = np.where(near < .006, 0, h); return np.maximum(h, up(ds, stems) * H * .95)
-def vine(sh, region, rnd, keep, start, H=.036, top=.36, low=.085):
+def vine(sh, region, rnd, keep, start, H=.042, top=.33, low=.112):
     """one growing vine: every scroll springs from the outer turn of another and winds the other way, so that a stem can be followed from scroll to scroll through the whole field; between the stems the ground stays free. Largest first, and only the corners that stay empty get a leaf"""
     k = 80; x0, y0, x1, y1 = region.bounds; X, Y = np.meshgrid(np.arange(x0, x1, 1 / k), np.arange(y1, y0, -1 / k)); im = Image.new('1', (X.shape[1], X.shape[0])); d_ = ImageDraw.Draw(im); q = lambda g: [((x - x0) * k, (y1 - y) * k) for x, y in g.exterior.coords]; d_.polygon(q(region), fill=1); d_.polygon(q(keep), fill=0)
-    clear = edt(np.pad(np.asarray(im), 1))[1:-1, 1:-1] / k - .030; C = []
+    clear = edt(np.pad(np.asarray(im), 1))[1:-1, 1:-1] / k - .036; C = []
     def put(x, y, r, j): C.append((x, y, r, -C[j][3] if j >= 0 else 1, j))
     i = np.argmin(np.hypot(X - start[0], Y - start[1])); put(X.flat[i], Y.flat[i], min(top, clear.flat[i]), -1)
     while len(C) < 400:
-        D = np.stack([np.hypot(X - c[0], Y - c[1]) - c[2] for c in C]); j = D.argmin(0); near = np.take_along_axis(D, j[None], 0)[0]; np.put_along_axis(D, j[None], 9, 0); other = D.min(0) - .020 if len(C) > 1 else np.full_like(near, 9)
+        D = np.stack([np.hypot(X - c[0], Y - c[1]) - c[2] for c in C]); j = D.argmin(0); near = np.take_along_axis(D, j[None], 0)[0]; np.put_along_axis(D, j[None], 9, 0); other = D.min(0) - .034 if len(C) > 1 else np.full_like(near, 9)
         ok = (near <= clear) & (near <= other) & (near <= top) & (near >= low); v = np.where(ok, near + .05 * np.minimum(clear, .3), 0); i = int(v.argmax())
         if v.flat[i] <= 0: break
         put(X.flat[i], Y.flat[i], near.flat[i], int(j.flat[i]))
-    main, thin, G, M = [], [], [], []
+    st, G, M = [], [], []
     for x, y, R, d, j in C:
-        a0 = math.atan2(C[j][0] - x, C[j][1] - y) if j >= 0 else 0; T = 1.62 if R > .22 else 1.42 if R > .13 else 1.18; f = lambda t: (R * (1 - .60 * max(0, (t * T - .72) / (T - .72)) ** 1.15), a0 + d * t * T * 2 * PI)
-        P = [(x + r * math.sin(a), y + r * math.cos(a)) for r, a in (f(i / 90) for i in range(91))]; c = int(90 * .80 / T); main.append(P[:c + 1]); thin.append(P[c:])
-        r, a = f(1); b = a + d * (PI / 2 + .55); u, v = x + r * math.sin(a), y + r * math.cos(a)
-        for e, l, w, z in ((0, .92, .27, .8), (-1.0, .60, .19, -.9)): g, m = leaf(u, v, b + d * e, R * l, R * w, d * z); G.append(g); M.append(m[1:-2])
-        for t in ((.16, .40, .66, .90, 1.12) if R > .22 else (.20, .50, .80) if R > .13 else (.35,)):      # leaves on the inner side of the turn
-            r, a = f(t / T); g, m = leaf(x + r * math.sin(a), y + r * math.cos(a), a + d * (PI / 2 + .55), R * (.54 if t < .8 else .36), R * (.165 if t < .8 else .13), d * .95); G.append(g); M.append(m[1:-2])
-    st = lines(main, .0185); ti = lines(thin, .0140); g = unary_union(G).intersection(region); taken = sh.mask(unary_union([g, st, ti, *[Point(c[0], c[1]).buffer(c[2]) for c in C]])); dist = sh.inside(sh.mask(region.difference(keep)) & ~taken); more = []
+        a0 = math.atan2(C[j][0] - x, C[j][1] - y) if j >= 0 else 0; T = 1.50 if R > .22 else 1.36 if R > .15 else 1.16; f = lambda t: (R * (1 - .58 * max(0, (t * T - .70) / (T - .70)) ** 1.10), a0 + d * t * T * 2 * PI); w = min(.036, max(.022, .135 * R))
+        st.append(taper([(x + r * math.sin(a), y + r * math.cos(a)) for r, a in (f(i / 80) for i in range(81))], w, w * .50))
+        r, a = f(1); b = a + d * (PI / 2 + .50); u, v = x + r * math.sin(a), y + r * math.cos(a)
+        for e, l, q, z in ((0, 1.12, .44, .85), (-1.10, .74, .32, -.95)): g, m = frond(u, v, b + d * e, R * l, R * q * (1 if d * z > 0 else -1), d * z, 5 if R > .2 else 4); G.append(g); M.append(m[4:-6])
+        for t in ((.22, .50, .80) if R > .22 else (.30, .68) if R > .15 else ()):      # leaves on the inner side of the turn
+            r, a = f(t / T); g, m = frond(x + r * math.sin(a), y + r * math.cos(a), a + d * (PI / 2 + .48), R * .64, R * .25 * d, d * .95, 3); G.append(g); M.append(m[4:-6])
+    st = unary_union(st); g = unary_union(G).intersection(region); taken = sh.mask(unary_union([g, st, *[Point(c[0], c[1]).buffer(c[2]) for c in C]])); dist = sh.inside(sh.mask(region.difference(keep)) & ~taken); more = []
     for _ in range(160):                                              # the three-cornered gaps between the scrolls
         i = int(dist.argmax()); r = dist.flat[i]
-        if r < .036: break
+        if r < .034: break
         yy, xx = np.unravel_index(i, sh.n); u, v = sh.x[yy, xx], sh.y[yy, xx]; r = min(r, .10); c = min(C, key=lambda c: math.hypot(c[0] - u, c[1] - v) - c[2]); a = math.atan2(u - c[0], v - c[1]); o = math.hypot(u - c[0], v - c[1]) - c[2]
-        for e, l in ((0, 1.0), (.95, .62), (-.95, .62)): p, m = leaf(u - math.sin(a) * o, v - math.cos(a) * o, a + e, (o + r * .85) * l, r * .46 * (1 if e == 0 else .8), .3 * (e or .6)); more.append(p); M.append(m[1:-2])
+        for e, l in ((0, 1.0), (.95, .66), (-.95, .66)): p, m = leaf(u - math.sin(a) * o, v - math.cos(a) * o, a + e, (o + r * .85) * l, r * .56 * (1 if e == 0 else .8), .3 * (e or .6)); more.append(p); M.append(m[1:-2])
         w = int(r * 2.2 * sh.k) + 2; sub = np.s_[max(0, yy - w):yy + w, max(0, xx - w):xx + w]; dist[sub][np.hypot(sh.x[sub] - u, sh.y[sub] - v) < r * 2] = 0
-    g = unary_union([g, unary_union(more).intersection(region)]); m = sh.mask(g); h = up(sh.inside(m), .018) * H * .86; rib = sh.mask(lines([q for q in M if len(q) > 1], .0030)); h -= np.where(m, .010 * np.clip(1 - sh.to(rib) / .006, 0, 1), 0)
-    s = sh.mask(st.union(ti).intersection(region)); h = np.where(sh.to(s) < .007, 0, h); return np.maximum(h, up(sh.inside(s), .0135) * H), C
+    g = unary_union([g, unary_union(more).intersection(region)]); m = sh.mask(g); h = stalk(sh, m, H * .84, .012, .05); rib = sh.mask(lines([q for q in M if len(q) > 1], .0040)); h -= np.where(m, .014 * np.clip(1 - sh.to(rib) / .008, 0, 1), 0)
+    s = sh.mask(st.intersection(region)); h = np.where(sh.to(s) < .009, 0, h); return np.maximum(h, stalk(sh, s, H)), C
+def taper(P, w0, w1):
+    """a stem that grows thinner on its way: outline round a line of points, half width w0 at the root, w1 at the tip, both ends round"""
+    q = np.array(P); d = np.gradient(q, axis=0); d /= np.maximum(np.hypot(d[:, 0], d[:, 1]), 1e-9)[:, None]; n = np.stack([-d[:, 1], d[:, 0]], 1); w = (w0 + (w1 - w0) * np.linspace(0, 1, len(q)))[:, None]; S = [Polygon([tuple(p) for p in (q[i] + n[i] * w[i], q[i + 1] + n[i + 1] * w[i + 1], q[i + 1] - n[i + 1] * w[i + 1], q[i] - n[i] * w[i])]).buffer(1e-5) for i in range(len(q) - 1)]; return unary_union([*S, Point(*q[0]).buffer(w0), Point(*q[-1]).buffer(w1)])
+def stalk(sh, m, H, r=.011, w=.034): d = sh.inside(m); return H * (.74 * up(d, r) + .26 * up(d, w))      # steep flanks, a gently rounded back: stands clear of its ground
+def frond(x, y, a, l, w, curl=.5, k=5):
+    """a half palmette: one smooth edge, the other in k round lobes; returned as (outline, midrib)"""
+    n = 40; mid, L, R = [], [], []; px, py = x, y
+    for i in range(n + 1):
+        t = i / n; b = a + curl * t * t * 1.6; q = w * math.sin(PI * min(1, t ** .75 * .96 + .04)) ** .8 * (1 - .25 * t); mid.append((px, py)); nx, ny = math.cos(b), -math.sin(b); o = q * (.86 + .24 * abs(math.sin(PI * k * t)) ** .6); L.append((px - nx * q * .50, py - ny * q * .50)); R.append((px + nx * o, py + ny * o)); px += math.sin(b) * l / n; py += math.cos(b) * l / n
+    return Polygon(L + R[::-1]).buffer(0), mid
+def netting(sh, A, B, y0, side, region, w, H, gap=.009):
+    """a net of two families of stepped strands. side: the way one strand takes from (0, B) down to (A, 0). At every knot one strand passes over and the other dives under it, turn about along each strand"""
+    x0, _, x1, _ = region.bounds; S = {0: [], 1: []}; O = {0: [], 1: []}; hw = .5 * math.hypot(A, B) * .62
+    for f in (0, 1):
+        for i in range(-40, 60):
+            P = []; N = []
+            for j in range(0, 34):                            # knots at (A * m, y0 + B * n), m + n odd
+                m = (i * 2 - j) if f == 0 else (j - 40 + i * 2); m = i * 2 - 40 + j; n_ = 33 - j - 1; X = A * m * (1 if f == 0 else -1) + (0 if f == 0 else 2 * A * 0); Y = y0 + B * n_
+                P += [(X + (u if f == 0 else -u), Y - B + v) for u, v in side[:-1]]; N.append((X, Y, m))
+            l = LineString(P)
+            if not l.intersects(region): continue
+            S[f].append(l)
+            for X, Y, m in N:
+                if (m + f) % 2 == 0 and region.buffer(.3).contains(Point(X, Y)): O[f].append(l.intersection(Point(X, Y).buffer(hw)))
+    h = np.zeros(sh.n, 'f4'); a = {f: sh.mask(unary_union([l.buffer(w, cap_style=2, join_style=1) for l in S[f]])) for f in S}; k = {f: up(sh.inside(a[f]), .013) * (.80 * H) + up(sh.inside(a[f]), w) * (.20 * H) for f in S}
+    for f in (0, 1):
+        o = unary_union(O[1 - f]); near = sh.to(sh.mask(o.buffer(w))); dive = np.clip(1 - near / .055, 0, 1); k[f] = np.where(near < gap, .22 * H, k[f] * (1 - .42 * dive * dive * (3 - 2 * dive))); k[f] = np.where(a[f], k[f], 0)
+    top = {f: sh.mask(unary_union(O[f]).buffer(w, cap_style=2)) for f in S}
+    for f in (0, 1): d = a[f] & top[f]; full = up(sh.inside(a[f]), .013) * (.80 * H) + up(sh.inside(a[f]), w) * (.20 * H); k[f] = np.where(d, full, k[f])
+    return np.where(top[0] & a[0], k[0], np.where(top[1] & a[1], k[1], np.maximum(k[0], k[1]))), a[0] | a[1]
 def lobes(r, yc, n, a, bulge, dart=0):
     """the scalloped edge of an arch from -a to +a about the crown: n round lobes biting outwards, between them pointed ones if dart > 0 (their share of a lobe)"""
     o, cusp = [], []; tot = n + (n - 1) * dart; t = -a
@@ -183,7 +213,7 @@ def outer():
     roll = np.sqrt(np.clip(1 - ((r - R2) / .036) ** 2, 0, 1)); h = np.where(P1 & above & (np.abs(r - R2) < .05), np.maximum(-.035, -.035 + .062 * roll), h)
     out = np.sqrt(np.clip(1 - ((r - R4) / .030) ** 2, 0, 1)); h = np.where(above & (np.abs(r - R4) < .045), -.040 + .060 * out, h)
     # spandrels
-    FX, FY = 5.60, 10.14; field = box(0, IMP + .02, FX - .05, FY - .05).difference(Point(0, YC).buffer(R4 + .05, quad_segs=64)); field = max(getattr(field, 'geoms', [field]), key=lambda g: g.area); sx, sy = 4.45, 9.13; disc = Point(sx, sy).buffer(.50); lw = vine(sh, field, rnd, disc, (3.66, 9.50))[0]; fm = sh.mask(field.buffer(.0)); h = np.where(fm, -.036 + lw, h); s, on = shell(sh, sx, sy, .40, .066); ringm = np.sqrt(np.clip(1 - ((np.hypot(sh.x - sx, sh.y - sy) - .475) / .02) ** 2, 0, 1)); h = np.where(on, np.maximum(-.050 + s, -.050 + .05 * ringm), h)
+    FX, FY = 5.60, 10.14; field = box(0, IMP + .02, FX - .05, FY - .05).difference(Point(0, YC).buffer(R4 + .05, quad_segs=64)); field = max(getattr(field, 'geoms', [field]), key=lambda g: g.area); sx, sy = 4.45, 9.13; disc = Point(sx, sy).buffer(.50); lw = vine(sh, field, rnd, disc, (3.66, 9.50))[0]; fm = sh.mask(field.buffer(.0)); h = np.where(fm, -.044 + lw, h); s, on = shell(sh, sx, sy, .40, .066); ringm = np.sqrt(np.clip(1 - ((np.hypot(sh.x - sx, sh.y - sy) - .475) / .02) ** 2, 0, 1)); h = np.where(on, np.maximum(-.050 + s, -.050 + .05 * ringm), h)
     # frame: a roll, then a band with a plain running scroll, then another roll
     side = (sh.x > FX) & (sh.y > IMP); d = np.where(sh.y > FY + (sh.x - FX), sh.y - FY, sh.x - FX); isband = (d > 0) & above; B0, B1 = .05, .62
     bs = [];
@@ -194,10 +224,10 @@ def outer():
             t = (i + .5) / n; x, y = p0[0] + (p1[0] - p0[0]) * t, p0[1] + (p1[1] - p0[1]) * t; d = 1 if i % 2 else -1; st.append([(x + R * math.sin(back + d * PI * j / 16), y + R * math.cos(back + d * PI * j / 16)) for j in range(17)]); q = scroll(x, y, R * .99, d, back + d * .35, 1.0, 3); st.append(q[0]); G_ += q[1]; M_ += q[2]
             for e in (.55, 1.0): g, m = leaf(x - R * .93 * math.sin(back + d * PI * e) * -1, y - R * .93 * math.cos(back + d * PI * e) * -1, back + d * (PI * e + .9), R * .8, R * .19, d * -.5); G_.append(g); M_.append(m[1:-2])
         return st, G_, M_
-    c = FX + (B0 + B1) / 2; cy = FY + (B0 + B1) / 2; q1 = run((c, IMP + .06), (c, FY - .02)); q2 = run((0, cy), (FX - .02, cy)); st = q1[0] + q2[0]; gg = unary_union(q1[1] + q2[1]).buffer(0); inb = box(FX + B0, IMP + .03, FX + B1, FY + B1).union(box(0, FY + B0, FX + B1, FY + B1)); gg = gg.intersection(inb.buffer(-.02)); gm = sh.mask(gg); hb = up(sh.inside(gm), .020) * .030; rb = sh.mask(lines([q for q in q1[2] + q2[2] if len(q) > 1], .003)); hb -= np.where(gm, .009 * np.clip(1 - sh.to(rb) / .006, 0, 1), 0); sm_ = sh.mask(lines(st, .0095).intersection(inb)); hb = np.where(sh.to(sm_) < .006, 0, hb); hb = np.maximum(hb, up(sh.inside(sm_), .0095) * .030)
+    c = FX + (B0 + B1) / 2; cy = FY + (B0 + B1) / 2; q1 = run((c, IMP + .06), (c, FY - .02)); q2 = run((0, cy), (FX - .02, cy)); st = q1[0] + q2[0]; gg = unary_union(q1[1] + q2[1]).buffer(0); inb = box(FX + B0, IMP + .03, FX + B1, FY + B1).union(box(0, FY + B0, FX + B1, FY + B1)); gg = gg.intersection(inb.buffer(-.02)); gm = sh.mask(gg); hb = stalk(sh, gm, .032, .012, .04); rb = sh.mask(lines([q for q in q1[2] + q2[2] if len(q) > 1], .003)); hb -= np.where(gm, .009 * np.clip(1 - sh.to(rb) / .006, 0, 1), 0); sm_ = sh.mask(unary_union([lines([st[i]], .0190) if len(st[i]) == 17 else taper(st[i], .0190, .0110) for i in range(len(st))]).intersection(inb)); hb = np.where(sh.to(sm_) < .008, 0, hb); hb = np.maximum(hb, stalk(sh, sm_, .038, .010, .019))
     # corner: an eight-pointed star
     ccx, ccy = c, cy; u, v = np.abs(sh.x - ccx), np.abs(sh.y - ccy); st8 = np.minimum(np.maximum(u, v), (u + v) / math.sqrt(2)); star = np.where(st8 < .20, up(.20 - st8, .02) * .03, 0); star = np.where((st8 < .165) & (st8 > .15), .008, star); ros = np.hypot(sh.x - ccx, sh.y - ccy); star = np.where(ros < .11, .012 + .018 * np.sqrt(np.clip(.5 + .5 * np.cos(8 * np.arctan2(sh.y - ccy, sh.x - ccx)), 0, 1)) * np.clip((.11 - ros) / .02, 0, 1), star); hb = np.where((u < .30) & (v < .30), star, hb)
-    h = np.where(isband & (d < B1), -.032 + hb, h)
+    h = np.where(isband & (d < B1), -.040 + hb, h)
     for q, w_ in ((0, .028), (B1 + .015, .024)): rr = np.sqrt(np.clip(1 - ((d - q) / w_) ** 2, 0, 1)); h = np.where(above & (np.abs(d - q) < w_ + .010), -.030 + .052 * rr, h)
     foot_ = (sh.y > IMP) & (sh.y < IMP + .03); h = np.where(foot_ & P0, 0, h); h = np.where((sh.y <= IMP), 0, h)
     s, on = serpent(sh, 3.10, 3.30, .20); h = np.where(on & (sh.y > 3.0), np.maximum(-.05 + s * 1.25, -.05), h)
@@ -232,7 +262,8 @@ def inner():
                 if not c.intersects(band): continue
                 cells.append(c.intersection(band)); 
                 for s_ in (-1, 1): g, m = leaf(x, y - B * .52, s_ * .10, B * .98, A * .30, s_ * .62); leaves.append(g.intersection(band)); mids.append(m[2:-2])
-    cm = sh.mask(unary_union(cells)); dc = sh.inside(cm); h = np.where(cm, np.maximum(-.052 * np.clip(dc / .010, 0, 1), -.052), h); lm = sh.mask(unary_union(leaves)) & cm; h = np.where(lm, np.maximum(h, -.052 + up(sh.inside(lm), .02) * .034), h)
+    q = [(0, B), (.10 * A, .80 * B)] + [(.10 * A + .30 * A * math.sin(t), .80 * B - .26 * B * (1 - math.cos(t))) for t in (.5, 1.0, 1.57)] + [(.42 * A, .40 * B), (.62 * A, .40 * B)] + [(.62 * A + .34 * A * math.sin(t), .40 * B - .30 * B * (1 - math.cos(t))) for t in (.5, 1.0, 1.57)] + [(A, 0)]
+    nt, nm_ = netting(sh, A, B, 4.62, q, band, .031, .054); bm = sh.mask(band); lm = sh.mask(unary_union([affinity.scale(Point(2 * A * (i + o / 2), 4.62 + 2 * B * (k + o / 2)).buffer(1), .034, .085) for i in range(-1, 28) for k in range(-1, 40) for o in (0, 1)])) & bm & ~nm_; h = np.where(bm, -.056 + np.maximum(nt, np.where(lm, up(sh.inside(lm), .03) * .034, 0)), h)
     d = np.where(sh.y > NY + (sh.x - NX), sh.y - NY, sh.x - NX); h = np.where(on & (np.abs(d) < .045), -.012 + .034 * np.sqrt(np.clip(1 - (d / .030) ** 2, 0, 1)), h)
     cx, hw = (FX + .10 + NX - .02) / 2, (NX - .02 - FX - .10) / 2 - .05; o = []; n = 9
     prof = lambda t: (cx + hw * math.copysign(abs(math.cos(t)) ** .8, math.cos(t)) * 1.0, 3.62 + .86 * math.sin(t) ** .85)

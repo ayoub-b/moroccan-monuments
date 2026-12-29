@@ -864,7 +864,7 @@ export class Cat {
   climbLegs(dt, pose, climb) {
     const sp = pose.climbSpeed || 0, r = clamp(pose.radius || 0.6, 0.2, 9), sg = sp < 0 ? -1 : 1, go = abs(sp) > 0.015, k = sstep(0, 1, climb); this.cph += abs(sp) * dt / BOUND; this.camp = damp(this.camp, go ? 1 : 0, go ? 7 : 5, dt) * (climb > 0.5 ? 1 : climb * 2);
     this.legs.forEach((l, i) => {
-      const home = l.hind ? 0.060 : mix(0.368, 0.392, this.camp), wide = (l.hind ? 0.142 : mix(0.112, 0.092, clamp((r - 0.4) / 0.3))) * l.s, S = BOUND * HOLD, lp = frac(sg > 0 ? this.cph - CLIMB[i] + HOLD * 0.5 : this.cph + CLIMB[i] + HOLD * 0.5); if (l.cy !== l.cy) l.cy = home + (l.s > 0 ? 0.018 : -0.014);
+      const home = l.hind ? 0.060 : mix(0.368, 0.392, this.camp), wide = (l.hind ? 0.116 : mix(0.112, 0.092, clamp((r - 0.4) / 0.3))) * l.s, S = BOUND * HOLD, lp = frac(sg > 0 ? this.cph - CLIMB[i] + HOLD * 0.5 : this.cph + CLIMB[i] + HOLD * 0.5); if (l.cy !== l.cy) l.cy = home + (l.s > 0 ? 0.018 : -0.014);
       l.cy -= sp * dt; if (l.cu < 0 && climb > 0.9 && go && (lp > HOLD || abs(l.cy - home) > S * 0.62)) { l.cu = 0; l.cf = l.cy; } if (l.cu >= 0) { l.cf -= sp * dt; l.cu += dt / clamp(BOUND * (1 - HOLD) / max(abs(sp), 0.2), 0.10, 0.24); l.cy = mix(l.cf, home + (go ? sg * S * 0.5 : 0), sstep(0, 1, l.cu)); if (l.cu >= 1) { l.cu = -1; this.steps++; if (go) this.onStep?.(i, 0.6); } }
       const a = Math.asin(clamp(wide / r, -0.9, 0.9)), h = l.cu >= 0 ? 0.030 * sin(PI * l.cu) : 0; l.nrm.set(sin(a), 0, cos(a)); v1.set(sin(a) * (r + h), l.cy, cos(a) * (r + h) - r); l.pos.lerp(v1, k); l.nrm.lerp(AY, 1 - k).normalize(); l.load = 1; l.curl *= 1 - k;
     });
