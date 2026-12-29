@@ -1,4 +1,4 @@
-import * as THREE from 'three'; import { rgb } from './stone.js'; import { STREET } from './street.js';
+import { rgb } from './stone.js'; import { STREET } from './street.js';
 // The promenade of the Rabat bank between the riverside road and the water, below the tower: what the ground picture has as one light sheet is laid here in stone. Bays of slabs between darker bands, square to the bank, lawns with a crisp edge behind a kerb, and a small car park beside the stub of road.
 // The outlines of the lawns are those of the map (Overture, land_use); no road, level or shore is touched. x, z in metres, site frame.
 export const LAWNS = [
@@ -14,21 +14,22 @@ export const PARK = { o: [85, -216], a: [.9046, .4262], b: [.4262, -.9046], a0: 
 export const parkAt = (a, b) => [PARK.o[0] + PARK.a[0] * a + PARK.b[0] * b, PARK.o[1] + PARK.a[1] * a + PARK.b[1] * b];
 // signed distance to an outline, metres, + inside
 const sd = (P, x, z) => { let d = 1e9, w = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [ax, az] = P[i], [bx, bz] = P[j], ux = bx - ax, uz = bz - az, t = Math.min(1, Math.max(0, ((x - ax) * ux + (z - az) * uz) / (ux * ux + uz * uz || 1))); d = Math.min(d, (x - ax - ux * t) ** 2 + (z - az - uz * t) ** 2); if (az > z !== bz > z && x < (bx - ax) * (z - az) / (bz - az) + ax) w = !w; } return (w ? 1 : -1) * Math.sqrt(d); };
-export function bankPlan() {
-  const px = new Uint8Array(W * D * 4), t = new THREE.DataTexture(px, W, D); t.minFilter = t.magFilter = THREE.LinearFilter; t.generateMipmaps = false; t.needsUpdate = true; const L = new Float32Array(W * D).fill(-4), A = new Float32Array(W * D).fill(-4);
+// t: the picture it is written into, from the given row on (land.js, bankMask)
+export function bankPlan(t, row) {
+  const px = new Uint8ClampedArray(W * D * 4), L = new Float32Array(W * D).fill(-4), A = new Float32Array(W * D).fill(-4);
   const look = (F, x, z) => { const u = Math.min(W - 1.01, Math.max(0, x - BOX[0] - .5)), v = Math.min(D - 1.01, Math.max(0, z - BOX[1] - .5)), i = u | 0, j = v | 0, s = u - i, r = v - j, q = j * W + i; return (F[q] * (1 - s) + F[q + 1] * s) * (1 - r) + (F[q + W] * (1 - s) + F[q + W + 1] * s) * r; };
   // shore: lines of points [x, z] the stone begins behind, off metres from the water's edge
   const fill = (lines, off) => {
     const each = (P, F, m) => { const xs = P.map((p) => p[0]), zs = P.map((p) => p[1]), i0 = Math.max(0, Math.floor(Math.min(...xs) - m - BOX[0])), i1 = Math.min(W - 1, Math.ceil(Math.max(...xs) + m - BOX[0])), j0 = Math.max(0, Math.floor(Math.min(...zs) - m - BOX[1])), j1 = Math.min(D - 1, Math.ceil(Math.max(...zs) + m - BOX[1])); for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) F(j * W + i, i + BOX[0] + .5, j + BOX[1] + .5); };
     each(AREA, (q, x, z) => { A[q] = Math.min(4, sd(AREA, x, z)); }, 4); for (const P of LAWNS) each(P, (q, x, z) => { L[q] = Math.min(4, Math.max(L[q], sd(P, x, z))); }, 5);
     for (const P of lines) for (let i = 0; i + 1 < P.length; i++) { const [ax, az] = P[i], [bx, bz] = P[i + 1], ux = bx - ax, uz = bz - az, l = ux * ux + uz * uz; if (l < 1e-4 || l > 150) continue; each([P[i], P[i + 1]], (q, x, z) => { const t = Math.min(1, Math.max(0, ((x - ax) * ux + (z - az) * uz) / l)); A[q] = Math.min(A[q], Math.hypot(x - ax - ux * t, z - az - uz * t) - off); }, off + 4); }
-    for (let q = 0; q < W * D; q++) { px[q * 4] = Math.round(127.5 + 31.75 * Math.max(-4, L[q])); px[q * 4 + 1] = Math.round(127.5 + 31.75 * Math.max(-4, A[q])); px[q * 4 + 3] = 255; } t.needsUpdate = true; plan.ready = true;
+    for (let q = 0; q < W * D; q++) { px[q * 4] = Math.round(127.5 + 31.75 * Math.max(-4, L[q])); px[q * 4 + 1] = Math.round(127.5 + 31.75 * Math.max(-4, A[q])); px[q * 4 + 3] = 255; } t.image.getContext('2d').putImageData(new ImageData(px, W, D), 0, row); t.needsUpdate = true; plan.ready = true;
   };
-  const plan = { t, fill, ready: false, lawn: (x, z) => look(L, x, z), area: (x, z) => (x < BOX[0] || z < BOX[1] || x > BOX[0] + W || z > BOX[1] + D ? -4 : look(A, x, z)) }; return plan;
+  const plan = { fill, ready: false, lawn: (x, z) => look(L, x, z), area: (x, z) => (x < BOX[0] || z < BOX[1] || x > BOX[0] + W || z > BOX[1] + D ? -4 : look(A, x, z)) }; return plan;
 }
 const f2 = (v) => v.map((n) => n.toFixed(4)).join(', ');
 // after the streets (street.js, ROADS). c: colour so far
-export const BANKGROUND = /* glsl */`{ vec2 q = (vWP.xz - vec2(${BOX[0]}., ${BOX[1]}.)) / vec2(${BOX[2]}., ${BOX[3]}.); if (q.x > .002 && q.y > .003 && q.x < .998 && q.y < .996 && vWP.y > -31. && vWP.y < -24.) { vec4 k = texture2D(uQuay, q); float ar = (k.g - .5) * 8.03, lw = (k.r - .5) * 8.03, fp = max(px, .002);
+export const BANKGROUND = /* glsl */`{ vec2 q = (vWP.xz - vec2(${BOX[0]}., ${BOX[1]}.)) / vec2(${BOX[2]}., ${BOX[3]}.); if (q.x > .002 && q.y > .003 && q.x < .998 && q.y < .996 && vWP.y > -31. && vWP.y < -24.) { vec4 k = texture2D(uBank, vec2(q.x * .5, (1032. + 256. * q.y) / 1296.)); float ar = (k.g - .5) * 8.03, lw = (k.r - .5) * 8.03, fp = max(px, .002);
   vec4 sk = texture2D(uStreet, (vWP.xz - vec2(${STREET[0]}., ${STREET[1]}.)) / vec2(${STREET[2]}., ${STREET[3]}.)); float on = within(-ar, fp) * (1. - smoothstep(.30, .70, sk.r)) * (1. - smoothstep(.016, .034, sk.g)) * smoothstep(.12, .06, 1. - vWN.y);
   if (on > .003) { const vec2 U = vec2(.9050, .4254), V = vec2(-.4254, .9050); vec2 s = vWP.xz - vec2(62., -272.), p2 = vec2(dot(s, U), dot(s, V)), fw = max(vec2(abs(dot(dX_, U)) + abs(dot(dY_, U)), abs(dot(dX_, V)) + abs(dot(dY_, V))), vec2(1e-4)); vec4 n1 = nz(vWP.xz * .037 + .2), n2 = nz(mat2(.8, .6, -.6, .8) * vWP.xz * .29), n3 = nz(mat2(.31, .95, -.95, .31) * vWP.xz * 2.7), n4 = nz(vWP.xz * 13.); float fine = clamp(1.3 - px * 40., 0., 1.), mid = clamp(1.4 - px * 7., 0., 1.);
     vec2 i = floor(p2 / 6.), r = p2 - i * 6. - .25; float band = max(within(min(r.x, 5.5 - r.x), fw.x), within(min(r.y, 5.5 - r.y), fw.y)), row = floor(r.y / .55), sh = .458 * mod(row, 2.); vec2 id = vec2(floor((r.x + sh) / .9167), row), g = vec2(abs(fract((r.x + sh) / .9167 + .5) - .5) * .9167, abs(fract(r.y / .55 + .5) - .5) * .55); float tone = mix(.5, h21(id + i * 19.7 + 5.), clamp(1.5 - max(fw.x / .7, fw.y / .42), 0., 1.)), bay = h21(i + 2.);
