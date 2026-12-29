@@ -1,5 +1,6 @@
-import { World } from './world.js'; import { UI } from './ui.js';
-const q = new URLSearchParams(location.search); if (q.has('shot')) document.body.classList.add('shot', q.has('ui') ? 'ui' : 'bare');
+import { World } from './world.js'; import { UI } from './ui.js'; import { pocket, PARTS } from './core/pocket.js';
+const q = new URLSearchParams(location.search); if (!q.has('shot')) pocket('hassan', { parts: PARTS('hassan') });   // as an app, without a network. First of all, so that a fault in the rest cannot keep a newer version away
+if (q.has('shot')) document.body.classList.add('shot', q.has('ui') ? 'ui' : 'bare');
 // Two fingers zoom the 3D view, never the page: Safari ignores the viewport's own setting, so its gesture is refused here, and a page that is enlarged all the same is put back.
 for (const k of ['gesturestart', 'gesturechange']) document.addEventListener(k, (e) => e.preventDefault(), { passive: false });
 document.addEventListener('touchmove', (e) => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false }); let tap = 0; document.addEventListener('touchend', (e) => { const t = e.timeStamp; if (t - tap < 320 && !e.target.closest('button, dialog') && e.cancelable) e.preventDefault(); tap = t; }, { passive: false });
