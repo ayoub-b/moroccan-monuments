@@ -1,6 +1,6 @@
 # Bilan après la ronde 16 (29 décembre 2026)
 
-En ligne : <https://ayoub-b.github.io/moroccan-monuments/>. Code : branche `main`. Versions de secours : V2, `/v2/`, et V1, `/v1/` (voir `sources/VERSIONS.md`).
+En ligne : <https://ayoub-b.github.io/moroccan-monuments/>, page d'accueil (dossier `home/`) avec le choix entre Rabat (`/hassan/`) et Marrakech (`/koutoubia/`). Code : branche `main`. Versions de secours : V2, `/v2/`, et V1, `/v1/` (voir `sources/VERSIONS.md`).
 
 ## Ce qui est fait
 

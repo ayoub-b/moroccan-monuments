@@ -7,4 +7,4 @@
 
 `tools/pages.sh` never writes over a version that is online. To go back to the code of a version: `git checkout 373143a` (V1) or `git checkout c9d9d1e` (V2) and `npm run dev`.
 
-The site shows only the current round, at https://ayoub-b.github.io/moroccan-monuments/. Every round since round 3, V1 and V2 are still online at their own address, `/round-<number>/`, `/v1/` and `/v2/`, but no page links to them.
+The front page, https://ayoub-b.github.io/moroccan-monuments/, leads to `/hassan/`, the current round of Rabat, and to `/koutoubia/`. Every round since round 3, V1 and V2 are still online at their own address, `/round-<number>/`, `/v1/` and `/v2/`, but no page links to them.
