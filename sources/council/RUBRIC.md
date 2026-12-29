@@ -23,3 +23,5 @@ Known and accepted: all writing (bands, medallions) is left blank on purpose; no
 Seats: artist (light, colour, composition); Rabat resident (does it feel like the place); historian of Moroccan architecture (forms, proportions, sources, respect); naturalist (plants, birds, cats, water, ground); experience (finding the way, walking, phone, texts).
 
 Reference photographs: `sources/photos/` (titles in PHOTOS.md) and, on the user's computer, `rabat-refs/` (see DISTRICTS.md for how to read it and what not to do there).
+- Movement is judged on strips (16 pictures, 0.08 to 0.15 s apart), before any detail: weight, timing, path. Say so if you were given only a still.
+- If the same thing has been named wrong twice, ask for it to be hidden, not for a third try. Name also what is already right and must not be touched.

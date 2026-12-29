@@ -25,6 +25,7 @@ Where the project stands, what is left and what was learned (in French): [BILAN.
 | Shift | slow down | run |
 | E | land where the ring is | |
 | C | clatter the bill | meow |
+| F | | change the view: from behind the cat, from between its ears, through its eyes |
 | X | become the cat | become the stork |
 | B | fly back to the tower | walk back to the tower |
 | 1 to 6 | time of day, dawn to night | same |
@@ -33,7 +34,9 @@ Where the project stands, what is left and what was learned (in French): [BILAN.
 | V | visitors on or off | same |
 | H | show or hide the keys | same |
 
-Drag to look round, scroll to move the camera closer. On a phone, the left half of the screen steers. Add `?fps` to the address to see the frame rate and what the machine is drawing, `?q=low` for the light version.
+The cat creeps by itself when it walks near pigeons. Stop when they raise their heads, then run: they always get away. On the title, **Watch a cat walk** is a film of about a minute in either city; any key takes over.
+
+Drag to look round, scroll to move the camera closer. On a phone, the left half of the screen steers. Add `?fps` to the address to see the frame rate and what the machine is drawing, `?events` to see what the cat does announced one thing at a time (the list for the sound: [docs/audio/CAT_EVENTS.md](docs/audio/CAT_EVENTS.md)), `?q=low` for the light version.
 
 ## How it is made
 
@@ -43,7 +46,7 @@ Drag to look round, scroll to move the camera closer. On a phone, the left half 
 - `src/site/` builds the tower, pillars, court, walls, mausoleum, mosque, river, quay and traffic, bridges, city walls, city, plants, birds and people. `chellah*.js`, `kasbah*.js` and `rouah*.js` are the three other places; `districts.js` loads each one when the visitor comes near.
 - `src/marrakech/` builds the Koutoubia, its gardens, the old town, the great square, calèches, traffic and people. `src/core/here.js` holds what differs between the two cities.
 - `src/world.js` puts it together in the order the visitor needs it: the cat among the pillars first, then the tower and the rest.
-- `src/stork.js` and `src/cat.js` are the animals; `src/player.js` flies, walks and films them.
+- `src/stork.js` and `src/cat.js` are the animals; `src/player.js` flies, walks and films them. `src/hunt.js` is the stalk, `src/stroll.js` the guided cat walk, `src/site/close.js` the small things near the cat's nose, and `src/core/events.js` the list of all it announces.
 
 Rounds online: `PUSH=1 tools/pages.sh 3` builds the current commit and puts it at `/round-3/` on the `gh-pages` branch. It also becomes `/hassan/`. The front page is the folder `home/`: a choice between Rabat (`/hassan/`) and Marrakech (`/koutoubia/`), made of photographs taken in the two models (`sources/tools/home/`, see `sources/tools/README.md`). Earlier rounds keep their address but are not listed on the site (`sources/VERSIONS.md`).
 
