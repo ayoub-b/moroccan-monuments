@@ -80,6 +80,10 @@ Wings of other birds are a quarter as loud as in V1 (`near()`, `claps()`): the u
 | `src/site/plants.js`, `src/core/air.js` | Round 15: thicker trunks and larger crowns of the fan palms, for the cat and the stork as well |
 | `src/site/detail.js`, `districts.js` | Round 15: only light. The town's street lamps inside an open district are put out (`world.lights.skip`); the district has its own |
 | `src/site/esplanade.js` | Round 15: the pillars are not drawn from more than 900 m away; they stay solid |
+| `tools/grade.py`, `src/site/quay.js`, `land.js` | Round 16: the roads below the tower have their real levels, so the ground there moved by up to a few metres. Sound points that take their height from the ground follow it; no point moved sideways and none was renamed |
+| `src/player.js` | Round 16: a gentle slope is no longer taken for a ledge, so the cat hops (and lands) less often on grass. The camera has weight; it does not change `hear()` |
+| `src/core/shade.js` and plants, flag, river | Round 16: gusts travel over the land (`GUST`). Only drawn; `src/audio/space.js` keeps its own gust |
+| `src/core/post.js`, `src/ui.js`, `src/player.js` | Round 16: enlarging to the full screen, an eye that gets used to the dark, the ring under the thumb. No sound calls |
 
 ## Who changes what from now on
 - Sound work: `src/sound.js`, `src/audio/`, movement and timing of boats and tram (`crossings.js`, `passengers.js`), the sound calls in `world.js`.
