@@ -1,6 +1,6 @@
 # Bilan après la ronde 16 (29 décembre 2026)
 
-En ligne : <https://ayoub-b.github.io/moroccan-monuments/>. Code : branche `main`. Version de secours : V1, `/v1/` (voir `sources/VERSIONS.md`).
+En ligne : <https://ayoub-b.github.io/moroccan-monuments/>, page d'accueil (dossier `home/`) avec le choix entre Rabat (`/hassan/`) et Marrakech (`/koutoubia/`). Code : branche `main`. Versions de secours : V2, `/v2/`, et V1, `/v1/` (voir `sources/VERSIONS.md`).
 
 ## Ce qui est fait
 
@@ -21,7 +21,7 @@ En ligne : <https://ayoub-b.github.io/moroccan-monuments/>. Code : branche `main
 |---|---|---|---|
 | 9,2 (9,2 avant) | 9,1 (9,0) | 8,8 (9,1) | 9,3 (9,3) |
 
-Le 10 n'est pas atteint. Chellah baisse à cause du nouveau cadrage à l'arrivée. Le conseil n'a pas vu bouger la cigogne ni les passants, donc il ne les note pas. Détail : `sources/council/reviews/r11.md`.
+Le 10 n'est pas atteint. Chellah baissait à cause du nouveau cadrage à l'arrivée ; c'est corrigé depuis (caméra collée au jardin, mur devant la medersa), mais pas encore renoté. Le conseil n'a pas vu bouger la cigogne ni les passants, donc il ne les note pas. Détail : `sources/council/reviews/r11.md`.
 
 ## Ce qui reste
 
@@ -32,7 +32,7 @@ Le 10 n'est pas atteint. Chellah baisse à cause du nouveau cadrage à l'arrivé
 4. Prendre conseil avant une large diffusion (tombeaux, mausolée, mosquées).
 
 **À construire**
-1. **Le cadrage à l'arrivée**, à corriger en premier : au jardin de Chellah la caméra colle au chat, à la medersa un mur cache la cour, et des étiquettes couvrent des portes.
+1. **Finir l'arrivée** : l'étiquette du chemin couvre la porte à la Kasbah et à Bab Rouah, et la queue du chat, vue de dos, fait une tache noire.
 2. **Le sol entre les monuments** : raccord des deux asphaltes, voitures trop serrées, pontons trop plats, bande de sable de la Kasbah, promenade et parc presque vides. À Bab Rouah, déplacer le pin qui cache la porte.
 3. Quelque chose à faire toutes les 20 à 30 secondes : c'est le plus grand manque signalé par le conseil.
 4. Moments mis en scène : lampes qui s'allument une à une, cigognes qui claquettent à Chellah.

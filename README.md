@@ -45,11 +45,11 @@ Drag to look round, scroll to move the camera closer. On a phone, the left half 
 - `src/world.js` puts it together in the order the visitor needs it: the cat among the pillars first, then the tower and the rest.
 - `src/stork.js` and `src/cat.js` are the animals; `src/player.js` flies, walks and films them.
 
-Rounds online: `PUSH=1 tools/pages.sh 3` builds the current commit and puts it at `/round-3/` on the `gh-pages` branch. It also becomes the front page. Earlier rounds keep their address but are not listed on the site (`sources/VERSIONS.md`).
+Rounds online: `PUSH=1 tools/pages.sh 3` builds the current commit and puts it at `/round-3/` on the `gh-pages` branch. It also becomes `/hassan/`. The front page is the folder `home/`: a choice between Rabat (`/hassan/`) and Marrakech (`/koutoubia/`), made of photographs taken in the two models (`sources/tools/home/`, see `sources/tools/README.md`). Earlier rounds keep their address but are not listed on the site (`sources/VERSIONS.md`).
 
 The Koutoubia online: `PUSH=1 tools/pages_koutoubia.sh` puts it at `/koutoubia/` on the same branch. It touches nothing outside that folder.
 
-The Koutoubia offline: the same script makes that page installable. `tools/offline.mjs` lists every file in `pack.json`; `src/core/pocket.js` fetches them on the phone once the page is opened from the Home Screen, and the page then works without a network. `OUT=dir node tools/marrakech/pocket.mjs` tests it with the server switched off.
+One app: the front page, `/hassan/` and `/koutoubia/` are its three parts. `tools/offline.mjs` lists every file in `pack.json`; `src/core/pocket.js` fetches them on the phone once the page is opened from the Home Screen, and the page then works without a network. `OUT=dir node tools/marrakech/pocket.mjs` tests the Koutoubia with the server switched off, `sources/tools/home/app.mjs` the three together.
 
 Checks: `npm run check` drives both animals through Rabat without drawing and tests flight, landings and collisions. `npm run check:marrakech` does the same in Marrakech, and also rides the calèche, runs twelve minutes of traffic and listens to what the sound work is asked for. More tests are listed in [sources/tools/README.md](sources/tools/README.md). For screenshots of Marrakech put `PAGE=marrakech.html` in front. `node tools/shot.mjs` takes repeatable screenshots, `node tools/stats.mjs` counts triangles per pass.
 

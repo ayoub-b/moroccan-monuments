@@ -49,6 +49,6 @@ export class Districts {
     const seen = new Set(), drop = (o) => { if (o && !seen.has(o) && !o.userData?.shared) { seen.add(o); o.dispose?.(); } }, own = new Set(Object.values(U).map((u) => u.value)); g.traverse((o) => { drop(o.geometry); if (o.isInstancedMesh) drop(o); for (const m of [].concat(o.material || [], o.customDepthMaterial || [])) { if (seen.has(m) || m.userData.shared) continue; for (const v of [...Object.values(m), ...Object.values(m.uniforms || {}).map((u) => u?.value), ...Object.values(m.userData.from?.[3] || {}).map((u) => u?.value)]) if (v?.isTexture && !own.has(v) && !v.userData.shared) drop(v); w.csm.shaders.delete(m); drop(m); } }); g.dispose?.();
   }
   // the cat is carried there: built first, then set down at the way in
-  async visit(id) { const h = await this.open(id), P = this.w.player, a = h.g.spots?.[0]; if (!a) return; P.put(...a.p, a.yaw || 0, a.up); }
+  async visit(id) { const h = await this.open(id), P = this.w.player, a = h.g.spots?.[0]; if (!a) return; P.put(...a.p, a.yaw || 0, a.up, true); }
 }
 export { inRing };

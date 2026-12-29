@@ -128,6 +128,7 @@ Wings of other birds are a quarter as loud as in V1 (`near()`, `claps()`): the u
 | `src/site/rouah_traffic.js`, `rouah_vehicles.js`, `chellah_*.js` | Round 16: city buses, motorbikes and more cars at Bab Rouah, in the same list as the other vehicles and still without a sound of their own; a parked, silent taxi and new tree shapes at Chellah. No sound point moved |
 | `src/site/folk.js`, `src/site/people.js`, `src/core/sky.js`, `src/core/here.js` | Marrakech joined with round 16. `Folk.near` is Rabat's list of lent figures in both cities; the Casablanca bodies of Marrakech are now `Folk.guise` and dress the lent figures too, so passers-by notice the cat there as well. `part(x, z, yaw, room)` keeps an arrival clear. `HERE.dust`: hazier air in Marrakech only |
 | `src/marrakech/crowd.js`, `jemaa.js`, `ways.js` | The Gnaoua now play towards the east and the visitor arrives from there, the Koutoubia behind them. Centre of the circle, tempo, `dance` and `claps` unchanged; only the players' places inside the circle turned by a quarter. `ramparts` arrives beside the wall |
+| `src/player.js` | Chellah repair after round 16: on arrival at a sight the cat may stand up to 3 m from the marked point where a wall is close (`spotFor()`), and the eye goes over ground that rises behind the cat. Walking, steps, jumps and sounds unchanged |
 
 ## Who changes what from now on
 - Sound work: `src/sound.js`, `src/audio/`, movement and timing of boats and tram (`crossings.js`, `passengers.js`), the sound calls in `world.js`.
