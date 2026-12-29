@@ -1,0 +1,5 @@
+// A script from outside (an extension) that breaks window.addEventListener must not stop the place. node sources/tools/home/outside.mjs <address of the page>
+import { createRequire } from 'module'; const { chromium } = createRequire('/opt/node22/lib/node_modules/')('playwright');
+const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']}),g=await b.newPage({viewport:{width:390,height:844}});
+await g.addInitScript(()=>{const o=EventTarget.prototype.addEventListener;EventTarget.prototype.addEventListener=function patched(t,...a){const element=this||window;if(/^(resize|keyup|blur|pagehide)$/.test(t)&&element === window) element.nodeName.toLowerCase();return o.call(this,t,...a);};});
+await g.goto(process.argv[2]); const r = await g.waitForFunction('window.__world?.ready || document.querySelector("#why")', null, { timeout: 90000 }).then(() => g.evaluate(() => (window.__world?.ready ? 'pass it opens all the same' : 'FAIL ' + document.querySelector('#why').textContent))); console.log(r); await b.close(); process.exit(r.startsWith('pass') ? 0 : 1);
