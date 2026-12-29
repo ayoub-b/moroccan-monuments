@@ -49,6 +49,10 @@ From the article [Kutubiyya Mosque](https://en.wikipedia.org/wiki/Kutubiyya_Mosq
 - Nests on the towers of the ramparts, house buntings, pigeons and cats: these animals live in the city, their places here are chosen.
 - Every person is invented. The goods carry no names, and no writing is shown on the monument.
 
+## The people one meets close by
+
+Eight bodies (four men, four women) and 48 portraits come unchanged from the owner's own project Casablanca by Bicycle, at the owner's request. Bodies, clothes and hair are MakeHuman (CC0), tailored and draped in Blender. The portraits show nobody real: they were made with OpenAI's image model. They are the only pictures used as textures here. Postures, the way they are laid on the skeletons of the musicians and sellers, colours and patterns are this project's (`src/marrakech/faces.js`). Costumes, hats and instruments are modelled in code as before.
+
 ## Left out on purpose
 
 The inside of the mosque, the call to prayer, monkeys on chains, and any climbing on tombs.
