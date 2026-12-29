@@ -41,11 +41,13 @@ m = mask(wat, half, n, 4);
 def blend(h, u0, u1, v0, v1, z, soft):
     d = np.maximum(np.maximum(u0 - uu, uu - u1), np.maximum(v0 - vv, vv - v1)); w = np.clip(1 - d / soft, 0, 1); w = w * w * (3 - 2 * w); return h * (1 - w) + (z if np.isscalar(z) else z) * w
 plate = np.interp(vv, [-300, -225, 0, 60, 130, 200], [1, .0, -.3, -5.5, -9.5, -14])
-h = blend(h, -125, 98, -235, 190, np.minimum(plate, h * .3 + plate * .7 if False else plate), 26)
+low = np.clip((uu * .713 + vv * .701 - 166) / 14, 0, 1); h = blend(h, -125, 98, -235, 190, plate * (1 - low) + h * low, 26)     # the hill ends at the avenue; beyond it the bank falls to the river road
 h = blend(h, -118, 78, 8.5, 60, -6 - np.clip((vv - 40) / 22, 0, 1) * .6, 2.2)
 h = blend(h, -73, 77.5, -224, 7, 0, 3.0); 
 bank = distance_transform_edt(m < .5) * 2
 h = np.where(m > .5, sea - 2.5, np.maximum(h, sea + 1.4)); h = np.where((m <= .5) & (bank < 5), np.minimum(h, sea + 1.4 + bank * .3), h)
+from grade import grade                                                     # the roads get levels of their own (grade.py)
+keep = ((uu > -76) & (uu < 80.5) & (vv > -227) & (vv < 10)) | ((uu > -121) & (uu < 81) & (vv > 6) & (vv < 62)) | (m > .5) | (bank < 5); h, _ = grade(h, uu, vv, R, keep); h = np.where(m > .5, h, np.maximum(h, sea + 1.4))
 (h * 100).clip(-32000, 32000).round().astype('<i2').tofile('data/raw/near.bin'); np.save('data/raw/near.npy', h)
 # ---- pictures
 def noise(n, sc, amp):
