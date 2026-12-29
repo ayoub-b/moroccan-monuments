@@ -1,4 +1,4 @@
-// Answers from the files that src/core/pocket.js has stored, and from the network for everything else. It holds no version of its own: the stored list says which files belong together.
+// One worker for each part of the app (front page, Rabat, Marrakech); tools/offline.mjs writes the name of the part into it. Answers from the files that src/core/pocket.js has stored, and from the network for everything else. It holds no version of its own: the stored list says which files belong together.
 // At each opening it takes over the list of a newer version, if one is waiting whole, and keeps the list of the last version that is known to work. It counts the openings; the page wipes the count once the whole place
 // stands, and notes that version as fine. A version that was never fine and has twice failed to get there is no longer trusted: the network is asked, and if that does not answer within three seconds the version before is
 // taken. So a broken deployment never strands a phone, with or without a network.
@@ -16,6 +16,6 @@ const enter = async (url) => {
 };
 self.addEventListener('install', () => self.skipWaiting()); self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', (e) => {
-  const r = e.request, u = new URL(r.url); u.search = u.hash = ''; if (r.method !== 'GET' || r.cache === 'no-store' || r.cache === 'reload' || r.headers.has('range') || !u.href.startsWith(BASE)) return; const f = decodeURIComponent(u.href.slice(BASE.length)) || 'index.html'; if (f === 'pack.json' || f === 'sw.js') return;
+  const r = e.request, u = new URL(r.url); u.search = u.hash = ''; if (r.method !== 'GET' || r.cache === 'no-store' || r.cache === 'reload' || r.headers.has('range') || !u.href.startsWith(BASE)) return; const f = decodeURIComponent(u.href.slice(BASE.length)) || 'index.html'; if (f === 'pack.json' || f === 'sw.js' || (NAME === 'home' && /^(hassan|koutoubia|round-\d+|v\d+)\//.test(f))) return;
   e.respondWith((async () => { const [s, page] = r.mode === 'navigate' ? await enter(r.url) : [await read(), null]; if (page) return page; const h = s?.files[f]?.[0], own = h && await (await caches.open(NAME)).match(K(h)); if (s?.way === 'net' && r.mode !== 'navigate') { const a = await quick(r, own ? 8000 : 60000); if (a) return a; } return own || fetch(r); })());
 });
