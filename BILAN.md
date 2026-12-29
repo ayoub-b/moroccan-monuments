@@ -16,6 +16,21 @@ En ligne : <https://ayoub-b.github.io/moroccan-monuments/>, page d'accueil (doss
   - Téléphone : image plus nette, calcul environ 10 % plus rapide dans la plupart des vues.
 - **Une seule application** : la page d'accueil, Rabat et Marrakech s'installent ensemble sur téléphone et ordinateur, et s'ouvrent sans réseau (55 Mo). Voir le README.
 
+## En essai, pas en ligne : le chat (29 décembre)
+
+Inspiré du film « House Cat ». Même code pour Rabat et Marrakech, sur la branche `claude/serene-galileo-u4wwvm`. **Rien n'est publié** : le propriétaire essaie d'abord.
+
+- **Trois vues** (touche F, bouton « Vue ») : derrière le chat, entre ses oreilles, par ses yeux avec ses pattes.
+- **La chasse** : près des pigeons, il rampe tout seul. Ils lèvent la tête : on s'arrête. Puis on court, et tout s'envole. Qui ne s'arrête jamais les perd à 3 m ; qui sait attendre arrive à 1,15 m. Aucun oiseau n'est jamais pris.
+- **Le saut réfléchi** : il regarde, se ramasse, se détend, pose une patte puis l'autre.
+- **« Suivre un chat »** sur la page de titre : une promenade de 55 s à Rabat, 62 s à Marrakech. Calme, frayeur, vue, retour à la première image. Une touche suffit pour reprendre la main.
+- **Près du sol** : fourmis, traces de pattes mouillées, gouttes, plumes après l'envol, grains de poussière dans le soleil.
+- **Pour le son** : tout est annoncé dans `src/core/events.js`, la liste est dans [docs/audio/CAT_EVENTS.md](docs/audio/CAT_EVENTS.md). Rien de nouveau n'est sonorisé.
+- **Caché** : la poussière sous les pattes, invisible après deux essais. Retirée.
+- **Règles de travail** ajoutées à `sources/council/BUILDERS.md` et `RUBRIC.md` : le mouvement avant le détail ; deux essais, puis on cache ; ne pas toucher à ce qui est déjà juste.
+- **Contrôle** : `npm run check:cat`, une minute, les deux villes.
+- **Pas vérifié** : un vrai iPhone, une vraie puce Apple.
+
 ## Notes du conseil (ronde 16, sur images fixes)
 
 | Tour Hassan | Kasbah | Chellah | Bab Rouah |

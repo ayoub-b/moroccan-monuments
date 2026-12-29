@@ -84,7 +84,6 @@ Elles ne s'entendent qu'à hauteur de chat. Les garder à la limite de l'audible
 |---|---|
 | `drop.fall`, `drop.land` | une goutte quitte une patte mouillée, puis touche la pierre. Sept d'un coup quand il secoue la patte |
 | `cat.splash`, `cat.lap`, `cat.shake` | la patte dans l'eau, la langue, la patte secouée |
-| `dust.puff` | un peu de poussière sous les pattes, sur la terre sèche seulement |
 | `feather.fall`, `feather.land` | après l'envol, quelques plumes descendent en 3 à 8 s |
 | `ants.near` | l'oreille arrive près d'une file de fourmis. Une fois par arrivée |
 

@@ -31,6 +31,10 @@ Des juges sans contexte, mêmes caméras, mêmes heures, 14 images par version. 
 
 Aussi corrigés : une maison plantée dans le mur de l'esplanade, le damier qui scintillait au-dessus des patios.
 
+## En essai, pas en ligne : le chat
+
+Les trois vues, la chasse, le saut réfléchi et la promenade guidée valent aussi pour Marrakech. Détail dans [BILAN.md](../BILAN.md), partie « En essai ». Propre à la Koutoubia : la promenade part du pan de mur isolé (9, −63), le chat y grimpe en trois bonds (2 m, 4,4 m, 5,6 m) et regarde le minaret d'en haut ; les pigeons de l'esplanade sont plus nombreux et plus serrés.
+
 ## Reste à faire, dans l'ordre utile
 
 1. **Souk et étals** (b2, b8) : marchandises trop plates et répétées, caisses à épices trop simples, intérieurs sombres. Épaisseur, désordre, vendeurs, lampe suspendue.
