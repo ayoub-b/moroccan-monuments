@@ -3,7 +3,7 @@
 // Fur: instanced shells of the same skin. Motion: a small CPU solver writes the bone matrices in group space.
 // Units are metres; forward -Z, up +Y, right +X. Positive yaw, turn and look.yaw = left; positive pitch and slope = up.
 import * as THREE from 'three';
-import { grounded, Contacts } from './core/contact.js'; import { HERE } from './core/here.js';
+import { grounded, Contacts } from './core/contact.js'; import { HERE } from './core/here.js'; import { lamp } from './core/lamplight.js';
 
 const DARK = HERE.id === 'marrakech' ? 0.42 : 0.20;   // the soft dark under the belly: deeper in the shade of the lanes
 const { sin, cos, abs, min, max, sqrt, exp, PI, floor, hypot } = Math;
@@ -610,7 +610,7 @@ export class Cat {
       m.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.2, 0.05), 0.62); m.boundingBox = new THREE.Box3(new THREE.Vector3(-0.3, -0.1, -0.5), new THREE.Vector3(0.3, 0.65, 0.65));
       m.castShadow = i === 0; m.receiveShadow = true; this.group.add(m); return i ? m : grounded(m);
     });
-    this.group.add(this.dark = new Contacts(5));
+    this.group.add(this.dark = new Contacts(6));
     this.setShells(shells);
     this.triangles = { skin: skin.idx.length / 3, eyes: eyes.index.count / 3, furPerShell: furry.length / 3 };
 
@@ -791,7 +791,9 @@ export class Cat {
     for (const b of B) b.matrixWorld.compose(b.position, b.quaternion, b.scale);
     // soft dark spots where the paws press on the ground, and a faint one under a body that sits on it
     for (let i = 0; i < 4; i++) { const p = B[legs[i].id[3]].position, y = -p.z * tan, h = max(p.y - 0.010 - y, 0); this.dark.set(i, p.x, y, p.z - 0.006, 0.042 + h * 0.3, 0.052 + h * 0.3, 0.80 * exp(-h / 0.018) * (1 - air) * (1 - climb)); }
-    this.dark.set(4, 0, -B[2].position.z * tan, mix(0.02, B[2].position.z - 0.01, sit), mix(0.10, 0.085, sit), mix(0.19, 0.10, sit), (DARK + 0.40 * sit) * (1 - air) * (1 - climb)); this.dark.done();
+    this.dark.set(4, 0, -B[2].position.z * tan, mix(0.02, B[2].position.z - 0.01, sit), mix(0.10, 0.085, sit), mix(0.19, 0.10, sit), (DARK + 0.40 * sit) * (1 - air) * (1 - climb));
+    if (HERE.id === 'marrakech') { v1.copy(lamp.from).applyQuaternion(q1.copy(this.group.quaternion).invert()); const a = Math.atan2(v1.x, v1.z), l = Math.hypot(v1.x, v1.z), e = min(0.8, lamp.rgb.x * 4) * (1 - air) * (1 - climb) * min(1, l * 2); this.dark.set(5, -Math.sin(a) * 0.17, -B[2].position.z * tan, -Math.cos(a) * 0.17, 0.11, 0.30, e, a); } else this.dark.set(5, 0, 0, 0, 0, 0, 0);   // by lamplight a shadow falls away from the lamp
+    this.dark.done();
   }
 
   // When the cat drinks, where its feet go for it, and what the head does meanwhile: runs of eight to fourteen laps, a short stop to swallow, now and then a look round with a lick of the lips.
