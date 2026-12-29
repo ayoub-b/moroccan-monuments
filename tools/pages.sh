@@ -5,7 +5,8 @@
 set -e; N=$1; [[ $N =~ ^[0-9]+$ ]] || { echo "usage: tools/pages.sh <round number> [v<number>]"; exit 1; }; V=$2; [[ -z $V || $V =~ ^v[0-9]+$ ]] || { echo "a version is called v1, v2 ..."; exit 1; }
 ROOT=$(git rev-parse --show-toplevel); cd "$ROOT"; [ -z "$(git status --porcelain)" ] || { echo "commit first: a round must match a commit"; exit 1; }
 SRC=$(git rev-parse --short HEAD); OUT=$(mktemp -d); trap 'set +e; cd "$ROOT"; git worktree remove --force "$OUT/w" 2>/dev/null; git branch -D pages-new 2>/dev/null; rm -rf "$OUT"' EXIT
-npx vite build --outDir "$OUT/b" --emptyOutDir > /dev/null; git worktree prune
+ONLY=index npx vite build --outDir "$OUT/b" --emptyOutDir > /dev/null; rm -rf "$OUT/b/data/marrakech" "$OUT/b/still_marrakech.webp"; [ ! -e "$OUT/b/marrakech.html" ] || { echo "stopped: Marrakech is in the build of Rabat"; exit 1; }   # both cities live in one tree; each goes online with its own files only
+git worktree prune
 if git fetch -q --depth 1 origin gh-pages 2>/dev/null; then git worktree add -q --detach "$OUT/w" FETCH_HEAD; else git worktree add -q --detach "$OUT/w"; git -C "$OUT/w" checkout -q --orphan pages-new; git -C "$OUT/w" rm -rqf .; fi
 cd "$OUT/w"; rm -rf "round-$N"; cp -r ../b "round-$N"; touch .nojekyll
 for p in "round-$N"/*.html; do sed -i 's#<head>#<head><meta name="robots" content="noindex">#' "$p"; done
