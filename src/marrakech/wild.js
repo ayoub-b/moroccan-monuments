@@ -1,4 +1,4 @@
-import { THREE, Mesher, mat, castIn, rgb, rand, many, at, bar } from './souk_kit.js'; import { life } from '../site/life.js'; import { flockAt } from '../site/rouah_life.js'; import { shape, flock, SWIFT, FAR } from '../site/birds.js';
+import { THREE, Mesher, mat, castIn, rgb, rand, many, at, bar } from './souk_kit.js'; import { life } from '../site/life.js'; import { flockAt } from '../site/rouah_life.js'; import { shape, flock, soaring, PLUME, SWIFT, FAR } from '../site/birds.js'; import { HERE } from '../core/here.js';
 import { PREY } from '../cat.js';
 import { U } from '../core/shade.js';
 // Storks at home on the walls of the town, the cats of the square and of the ruins, pigeons before the minaret and between the stalls.
@@ -17,7 +17,9 @@ export async function wild(W, { solid, city, gardens, mosque, square, traffic, l
     { x: -9.6, z: -32.6, h: .8, do: 'loaf', coat: 0 }, { x: 4.2, z: -57.6, h: 2.4, do: 'sleep', coat: 4 }, { x: 57, z: -9, h: .4, do: 'walk', way: [[62, -9], [66, -5], [70, -4]], coat: 1 }, { x: 112.2, z: 20.4, h: 1.9, do: 'sit', coat: 5 },
     { x: 389.4, z: -15.6, h: 2.2, do: 'wash', coat: 1 }, { x: 413.2, z: -48, h: 1.1, do: 'sit', coat: 3 }, { x: 437.6, z: -56.4, h: .2, do: 'sit', coat: 0 }, { x: 446.6, z: -55.4, h: 5.9, do: 'walk', way: [[449, -56], [453, -56.6], [457, -57.4]], coat: 4 }, { x: 471.8, z: -12.4, h: 3.0, do: 'sleep', coat: 6 }, { x: 498.6, z: -52, h: 1.4, do: 'loaf', coat: 2 }, { x: 453.2, z: -16.6, h: 2.8, do: 'sit', coat: 4 }, { x: 330, z: 9.4, h: 1.2, do: 'loaf', coat: 3 },
     { x: -33.9, z: 118.9, h: 2.0, do: 'sit', coat: 1 }, { x: -13.4, z: 120, h: .9, do: 'loaf', coat: 5 }, { x: -42.3, z: 134, h: 1.4, do: 'walk', way: [[-39, 134.5], [-40.4, 140], [-44, 146.6]], coat: 0 }, { x: -47.1, z: 159.4, h: 2.6, do: 'wash', coat: 2 }, { x: 214.5, z: 316, h: 2.8, do: 'sleep', coat: 4 },
-  ]; const L = await life(g, { low, wait, H, cats, storks: Math.min(11, nests.length + 4) }); G.life = L;
+  ]; // and those that live on the roofs of the medina: asleep on a parapet, washing beside the laundry
+  for (const [x, z, what, coat] of [[437.4, -199.6, 'sleep', 1], [446.8, -190.6, 'wash', 5], [452.4, -203.4, 'sit', 2], [371.6, -309, 'loaf', 3], [428, -328, 'sleep', 0], [402, -222, 'sit', 6]]) { const y = solid.top(x, z, 12); if (y > 3) cats.push({ x, z, h: y, do: what, coat }); }
+  const L = await life(g, { low, wait, H, cats, storks: Math.min(11, nests.length + 4) }); G.life = L;
   // The shared flock reserves both the old and new spots during flight.
   // Leave enough dry landing sites around the feeding patch for a mass departure.
   const pigeons = (x, z, radius, seed, n, perches, name) => {
@@ -85,8 +87,13 @@ export async function wild(W, { solid, city, gardens, mosque, square, traffic, l
   const SW = low ? 18 : 38, swifts = flock(shape(SWIFT), SW, `alb = ${rgb(.17, .145, .125)}; rgh = .8;`, false, FAR), ob = new THREE.Object3D(); ob.rotation.order = 'YXZ'; G.add(swifts); let air = 0;
   const swift = (i, t) => { const h = (i * .618) % 1, j = i * 2.399, a = t * (.40 + h * .24) + j, R = 21 + 9 * sin(t * .23 + j); const x = cos(a) * R + 4 * sin(t * .71 + h * 9), z = sin(a) * R + 4 * cos(t * .6 + h * 4), q = (1 + (14 / hypot(x, z)) ** 6) ** (1 / 6); return [x * q, 50 + 12 * sin(t * .29 + j * 1.7) + 4 * sin(t * .83 + h * 5), z * q]; };
   const wheel = (dt) => { swifts.visible = U.uNight.value < .5; if (!swifts.visible) return; air += dt; for (let i = 0; i < SW; i++) { const a = swift(i, air), b = swift(i, air + .05), c = swift(i, air + .1), y1 = Math.atan2(a[0] - b[0], a[2] - b[2]), y2 = Math.atan2(b[0] - c[0], b[2] - c[2]), d = y2 - y1 - TAU * Math.round((y2 - y1) / TAU), k = Math.max(0, Math.min(1, sin(air * 1.1 + i * 2.399) * 4)); ob.position.set(...a); ob.rotation.set(Math.atan2(b[1] - a[1], hypot(b[0] - a[0], b[2] - a[2])), y1, Math.max(-1.3, Math.min(1.3, d * 11))); ob.scale.setScalar(.42); ob.updateMatrix(); swifts.setMatrixAt(i, ob.matrix); swifts.a.setXYZW(i, sin(air * 60 + i) * .5 * k - .06 * (1 - k), 0, i / SW, 0); } swifts.instanceMatrix.needsUpdate = swifts.a.needsUpdate = true; };
+  // Storks do not beat their way up: they ride columns of air that rises over warm paving and roofs, round and round without a stroke, and glide off from the top. The columns are real for the player's stork too (HERE.play.warm), and these birds show where they are
+  const warm = HERE.play.warm || [], KN = warm.flatMap((c, i) => Array.from({ length: (low ? [10, 5] : [26, 13])[i] ?? 5 }, () => c)), kettle = KN.length && flock(soaring(), KN.length, PLUME, false, FAR); if (kettle) { kettle.frustumCulled = false; G.add(kettle); }
+  const ride = ([x, z, R, , y0, y1], i, t) => { const h = (t / 150 + i * .381966) % 1, up = h < .72, e = up ? h / .72 : 1 - (h - .72) / .28, s = up ? 0 : Math.sin((h - .72) / .28 * PI), q = i * 2.399, r = R * (.30 + .22 * ((i * .618) % 1)) + 26 * s, a = -(t * 10.5 / (R * .42) + q); return [x + cos(a) * r + 5 * sin(t * .11 + q), y0 + 22 + (y1 - y0 - 44) * e * e * (3 - 2 * e), z + sin(a) * r + 5 * cos(t * .09 + q)]; };
+  let blown = 0; const soar = (dt) => { if (!kettle) return; kettle.visible = U.uSunDir.value.y > .18; if (!kettle.visible) return; blown += dt; KN.forEach((c, i) => { const a = ride(c, i, blown), b = ride(c, i, blown + .1), d = ride(c, i, blown + .2), y1 = Math.atan2(a[0] - b[0], a[2] - b[2]), y2 = Math.atan2(b[0] - d[0], b[2] - d[2]), w = y2 - y1 - TAU * Math.round((y2 - y1) / TAU); ob.position.set(...a); ob.rotation.set(Math.atan2(b[1] - a[1], hypot(b[0] - a[0], b[2] - a[2])) * .6, y1, Math.max(-.7, Math.min(.7, w * 9))); ob.scale.setScalar(2.05); ob.updateMatrix(); kettle.setMatrixAt(i, ob.matrix); const f = Math.max(0, sin(blown * .21 + i * 1.7) - .93) * 14; kettle.a.setXYZW(i, .10 + f * .6 * sin(blown * 9 + i), 0, (i * .37) % 1, 0); }); kettle.instanceMatrix.needsUpdate = true; kettle.a.needsUpdate = true; };
+  G.kettle = kettle;
   G.tick = (dt,cam) => {
-    wheel(dt); if (cam) NS?.tick(dt, cam);
+    wheel(dt); soar(dt); if (cam) NS?.tick(dt, cam);
     cooldown -= dt;
     if (reply && (reply.wait <= 0 || reply.state !== 'home' || !listening())) {
       reply.wait = 0;

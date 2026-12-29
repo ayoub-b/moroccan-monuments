@@ -17,7 +17,7 @@ export function shape(w) {
 }
 export const SWIFT = { tail: .8, short: .65, wing: [[.02, -.1, .02], [.12, -.14, -.02], [.25, -.1, 0], [.4, .02, .08], [.5, .15, .165]] }, GULL = { tail: .9, wing: [[.02, -.09, .05], [.18, -.16, .0], [.3, -.12, .015], [.42, -.03, .05], [.5, .06, .075]] };
 // a white stork on the glide, half size: bill -.36, tail .18, feet .32, wing tips at .49. uv.x = place along the wing, uv.y = chord (body: z, legs: z + 2)
-function soaring() {
+export function soaring() {
   const M = new Mesher(), seg = 10, loft = (pr, k, X, Y) => { const rows = pr.map(([r, z]) => { const a = []; for (let i = 0; i <= seg; i++) { const t = i / seg * TAU, c = cos(t), s = sin(t); a.push(M.v(X + c * r, Y(z) + s * r * .95, z, c, s, 0, 0, z + k, .75 + .25 * s)); } return a; }); for (let j = 1; j < pr.length; j++) for (let i = 0; i < seg; i++) M.i.push(rows[j - 1][i], rows[j][i], rows[j][i + 1], rows[j - 1][i], rows[j][i + 1], rows[j - 1][i + 1]); };
   loft([[.0008, -.36], [.0036, -.325], [.0068, -.284], [.0085, -.278], [.0165, -.262], [.0190, -.244], [.0150, -.222], [.0125, -.194], [.0150, -.160], [.0260, -.128], [.0420, -.090], [.0530, -.035], [.0520, .025], [.0390, .080], [.0200, .125], [.002, .150]], 0, 0, (z) => .006 - .016 * step01(-z, .12, .24));
   for (const s of [-1, 1]) loft([[.0060, .10], [.0040, .15], [.0032, .192], [.0045, .204], [.0031, .218], [.0029, .284], [.0046, .295], [.0044, .306], [.001, .32]], 2, s * .010, (z) => -.010 + .02 * (z - .1));
@@ -31,6 +31,7 @@ function soaring() {
   }
   return M.geometry();
 }
+export const PLUME = `float w = vM.x; alb = mix(${rgb(.93, .92, .89)}, vec3(.018), w > .01 ? max(smoothstep(.47, .52, vM.y + .008 * sin(w * 330.)), smoothstep(.285, .30, w + .02 * vM.y)) : 0.); if (w < .01 && vM.y < -.280) alb = ${rgb(.80, .25, .12)}; if (w < .01 && vM.y > 1.5) alb = ${rgb(.78, .24, .13)}; rgh = .75; alb *= .8 + .2 * vSurf.x;`;   // white, with black flight feathers, red bill and legs
 export const FAR = 'float wx = uv.x, sg = sign(position.x); if (wx > .01) { float k = iB.x, t1 = k * .9, o = max(wx - .2, 0.), i_ = min(wx, .2), t2 = t1 - .55 * cos(iB.x * 1.2) * .5 * (1. - iB.y); transformed = vec3(sg * (i_ * cos(t1) + o * cos(t2)), position.y + i_ * sin(t1) + o * sin(t2) + iB.y * o * o * .9, position.z); }';
 /* ---- a yellow-legged gull at rest: 58 cm from bill to wing tips, 38 cm tall, feet at the origin, bill to -z. uv.x: place along the body, 0 at the tail to 1 at the bill; + 2 on the wing (chord in uv.y), + 4 on legs and feet */
 function restingGull() {
@@ -185,7 +186,7 @@ export function birds(site, solid, sound) {
   const G = new THREE.Group(), r = rand(5150); G.name = 'birds'; const t = new M4(), q = new THREE.Quaternion(), e = new THREE.Euler(0, 0, 0, 'YXZ'), p = new V3(), s = new V3(), set = (o, i, x, y, z, yaw, pitch, roll, k, flap, fold, head = 0) => { t.compose(p.set(x, y, z), q.setFromEuler(e.set(pitch, yaw, roll)), s.setScalar(k)); o.setMatrixAt(i, t); o.a.setXYZW(i, flap, fold, o.ids[i], head); };
   const add = (o, n) => { o.ids = Array.from({ length: n }, r); G.add(o); return o; }, ND = 66, pig = add(doves(ND), ND), spots = new Contacts(ND); G.add(spots);
   const swifts = add(flock(shape(SWIFT), 44, `alb = ${rgb(.17, .145, .125)}; rgh = .8;`, false, FAR), 44), GULL_FAR = `alb = mix(${rgb(.93, .93, .92)}, ${rgb(.62, .65, .69)}, step(.01, vM.x) * step(0., vWN.y)); alb = mix(alb, vec3(.02), smoothstep(.43, .47, vM.x)); rgh = .75;`, gulls = add(flock(shape(GULL), GULLS + SHORE, GULL_FAR, false, FAR), GULLS), startled = add(flock(shape(GULL), NG, GULL_FAR, false, FAR), NG), roost = resting(G);
-  const storks = add(flock(soaring(), 7, `float w = vM.x; alb = mix(${rgb(.93, .92, .89)}, vec3(.018), w > .01 ? max(smoothstep(.47, .52, vM.y + .008 * sin(w * 330.)), smoothstep(.285, .30, w + .02 * vM.y)) : 0.); if (w < .01 && vM.y < -.280) alb = ${rgb(.80, .25, .12)}; if (w < .01 && vM.y > 1.5) alb = ${rgb(.78, .24, .13)}; rgh = .75; alb *= .8 + .2 * vSurf.x;`, false, FAR), 7);
+  const storks = add(flock(soaring(), 7, PLUME, false, FAR), 7);
   /* doves: three flocks with their feeding places; startled, they wheel round once or twice and settle elsewhere */
   const places = [[14, 8], [-24, 12], [-46, 100], [48, 118], [8, 62], [22, 152], [-20, 150], [52, 30]], F = [[0, 0, 26], [2, 26, 46], [3, 46, 66]].map(([k, a, b]) => ({ k, to: k, a, b, t: -1, cd: 0, T: 10 })), me = [], H = STAND, GAP = .30;
   for (let i = 0; i < ND; i++) { const g = F.find((f) => i < f.b); let dx, dz, n = 0; do { const A = r() * TAU, R = Math.sqrt(r()) * 4.6; dx = cos(A) * R; dz = sin(A) * R * .8; } while (n++ < 60 && me.some((o, k) => k >= g.a && hypot(o.dx - dx, o.dz - dz) < .62)); me.push({ g, dx, dz, a: r() * TAU, ph: r() * 9, lag: r() * .9, x: 0, y: 0, z: 0, yaw: r() * 6, or: [r() * 5 - 2.5, r() * 3, r() * 5 - 2.5], fold: 1, pit: .2, peck: 0, step: r(), amp: 0, v: 0, m: 'feed', t: r() * 3, tx: 0, tz: 0, n: 0, look: 0, lk: 0, gear: 1 }); }

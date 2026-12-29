@@ -39,6 +39,16 @@ Not checked against the books: Basset and Terrasse, *Sanctuaires et forteresses 
 
 From the article [Kutubiyya Mosque](https://en.wikipedia.org/wiki/Kutubiyya_Mosque) and the works it cites, read again on 28 December 2026: the name from *kutubiyyin*, booksellers; Abd al-Mu'min as builder of the second mosque, about 1158, and Ya'qub al-Mansur as the one who may have finished the minaret about 1195 (the medieval sources disagree, hence "perhaps"); the first mosque beside the Almoravid fortress, Ksar el-Hajjar; 154 degrees for the first and 159 or 161 for the second, so five to seven degrees between them. The map used here gives 6.6.
 
+## Texts: roofs, souks, warm air
+
+- That storks rise in thermals, and that flapping flight has been estimated to use 23 times more body fat than soaring over the same distance: the article [White stork](https://en.wikipedia.org/wiki/White_stork) and the works it cites, read on 29 December 2026.
+- World Heritage since 1985, houses round a court behind high walls, the souks between the great square and the city's main mosque: the article [Marrakesh](https://en.wikipedia.org/wiki/Medina_of_Marrakesh), read on the same day.
+
+## The medina as a fabric
+
+- The lanes, alleys included, are those of the map (`lanes.json`, `tools/marrakech/bake_medina.py`). Between them the map has very few houses, and most machine-detected outlines are pieces of roofs. So each block is divided into party-wall plots by rule, with a bent blind alley where a block is deep; courts that show green on the Sentinel-2 picture stay open. **The plots, their heights and their courts are invented**; mapped buildings above 330 m² keep their outline.
+- Doors, lamps, pots, reed mats, houses that bridge a lane, flowers on the walls, orange trees and palms in the courts, everything on the roofs: placed by rule. The two columns of warm air and the storks in them too.
+
 ## Estimated or placed by rule
 
 - The ground is level from the gardens to the great square, where the height model has nothing usable between the houses.

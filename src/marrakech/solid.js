@@ -10,6 +10,15 @@ export class Solid extends Firm {
     for (const s of [-1, 1]) for (const t of [-1, 1]) for (const [l, y] of [[.72, 62.62], [.50, 62.90], [.32, 63.14]]) { const e = 3.30, x = [s * e, s * (e - l)].sort((p, q) => p - q), z = [t * e, t * (e - .34)].sort((p, q) => p - q), x2 = [s * e, s * (e - .34)].sort((p, q) => p - q), z2 = [t * e, t * (e - l)].sort((p, q) => p - q); R(...x, ...z, y, 62); R(...x2, ...z2, y, 62); }
     this.perches.push(...[[-6.05, 6.05], [6.05, 6.05], [6.05, -6.05], [-6.05, -6.05]].map(([x, z]) => [x, 54.21, z, 'parapet']));
   }
+  // Houses are marked, so that the lanes can find their walls. Their parapets (city.js, roofs) become solid only round a cat that has gone up there: nobody else could bump into them
+  city(buf) { this.isHouse = true; super.city(buf); this.isHouse = false; }
+  shape(ring, y0, y) { const o = super.shape(ring, y0, y); if (this.isHouse) o.house = true; return o; }
+  town(x, z, r) { this.isHouse = true; super.town(x, z, r); this.isHouse = false; this.brims(x, z); }
+  brims(x, z) {
+    const c = this.land.cat; if (!this.tops || !c || c.y - this.land.heightAt(x, z) < 1.8 || (this.at && Math.hypot(x - this.at[0], z - this.at[1]) < 8)) return; this.at = [x, z]; const done = this.brimmed ||= new Set(), H = [];
+    for (let i = -28; i <= 28; i += 4) for (let j = -28; j <= 28; j += 4) for (const o of this.near(x + i, z + j)) if (o.house && !done.has(o)) { done.add(o); H.push(o); }
+    for (const o of H) { const t = this.tops.get(`${Math.round(o.ring[0][0] * 10)},${Math.round(-o.ring[0][1] * 10)}`); if (!t) continue; o.ring.forEach((a, i) => { const b = o.ring[(i + 1) % o.ring.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l < .05) return; const u = (b[1] - a[1]) / l * .28, v = -(b[0] - a[0]) / l * .28; this.shape([a, b, [b[0] + u, b[1] + v], [a[0] + u, a[1] + v]], o.y - .2, o.y + t.par); }); for (const [X, Z, w] of t.huts) this.shape([[X - w, Z - w * .8], [X + w, Z - w * .8], [X + w, Z + w * .8], [X - w, Z + w * .8]], o.y - .2, o.y + 2.3); }
+  }
   // what is only there from the afternoon on: the kitchens of the square
   evening(open) { if (this.isOpen === open) return; this.isOpen = open; for (const o of this.eve || []) open ? this.put(o) : this.pull(o); }
   take(o) { for (const s of o.solids || []) { const S = this.shape(s.ring, s.y0, s.y1); if (s.claw) S.claw = true; if (s.vine) S.vine = true; if (s.eve) { (this.eve ||= []).push(S); this.isOpen = true; } if (s.hush || s.rail) { const L = this.near(s.ring.reduce((a, p) => a + p[0], 0) / s.ring.length, s.ring.reduce((a, p) => a + p[1], 0) / s.ring.length), t = L.find((q) => q.ring === s.ring); if (t) { t.hush = s.hush; t.rail = s.rail; } } } this.perches.push(...(o.perches || [])); this.pools.push(...(o.pools || []));
