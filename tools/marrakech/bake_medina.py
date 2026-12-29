@@ -2,7 +2,7 @@
 Inside the walls the map knows the lanes well and the houses badly: most footprints there are loose pieces of roof found by a machine on a satellite picture, so the old town stood as single towers on an empty floor.
 Here every block between the mapped lanes is filled the way it really is, wall to wall: large mapped buildings stay, the rest of the block is cut into plots with party walls, long blocks get a blind alley (derb).
 Parks, gardens, cemeteries, squares and whatever is green from the satellite stay open. Which house stands on which plot is invented; lanes, blocks, large buildings and open ground are mapped.
-usage: bake_medina.py      (can be run again: houses it made are thrown away first)"""
+usage: bake_site.py city, then bake_medina.py      (once: it works on the houses of the map, not on its own result)"""
 import sys, os, json, base64, struct, math, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from frame import *
@@ -30,7 +30,12 @@ space = [Polygon(o['ring']).buffer(0) for o in U if 'ring' in o and (o['class'] 
 ram = [LineString(w).buffer(5) for w in site_['ramparts'] if len(w) > 1]
 hand = [box(-125, -340, 118, 340), box(40, -262, 536, 40)]                          # drawn with care already: monument, gardens, the avenue, the quarter south of the square
 SQ = Polygon([(352, -4), (478, -12), (532, -16), (562, 18), (604, 46), (586, 66), (521, 30), (484, 104), (462, 126), (428, 152), (404, 146), (396, 76)]).buffer(7)
-land = MED.difference(unary_union([lanes, *space, *ram, *hand, SQ]))
+cafe = []   # the four houses with cafés on the square (src/marrakech/cafes.js), with a gap at their sides where a cat gets to the lattices
+for x, z, a, c, l, d in re.findall(r'x: (-?[\d.]+), z: (-?[\d.]+), t: norm\((-?[\d.]+), (-?[\d.]+)\), l: ([\d.]+), d: ([\d.]+)', open(f'{ROOT}/src/marrakech/cafes.js').read()):
+    x, z, a, c, l, d = map(float, (x, z, a, c, l, d)); n = math.hypot(a, c); a /= n; c /= n
+    cafe.append(Polygon([(x + u * a - v * c, -(z + u * c + v * a)) for u, v in ((-2.6, 3), (l + 2.6, 3), (l + 2.6, -d - .3), (-2.6, -d - .3))]))
+assert len(cafe) == 4
+land = MED.difference(unary_union([lanes, *space, *ram, *hand, SQ, *cafe]))
 s2 = np.load(f'{RAW}/s2.npz')['a'].astype(float); n2 = s2.shape[1]
 def green(x, y):
     i, j = int((10000 - y) / 20000 * n2), int((x + 10000) / 20000 * n2); r, g, bl = s2[:, i, j]; return g > r * .97 and r + g + bl < 420
