@@ -71,6 +71,7 @@ Deux mesures, à ne pas confondre. Notre conseil, qui connaît le projet, note e
 7. **Plusieurs constructeurs, des fichiers séparés.** Deux chantiers en parallèle ont bien marché parce que chacun avait sa liste de fichiers, sa limite de poids et ses tests. Une branche qui dure longtemps, comme celle de la Koutoubia, coûte cher à réunir.
 8. **Peu de rondes, mieux ciblées.** De la ronde 14 à la ronde 15, les notes n'ont monté que de 0 à 0,2 point. Le prochain vrai saut viendra du jeu et du mouvement, pas de la pierre.
 9. **Regarder toutes les arrivées, pas un échantillon.** Le nouveau cadrage était beau dans les vues vérifiées, et raté au jardin et à la medersa de Chellah.
+10. **Un téléphone garde la page quittée.** Safari conserve la 3D de la page précédente et peut refuser la suivante. Chaque page rend donc sa mémoire graphique en partant, réessaie seule, et affiche la cause si elle échoue (`src/core/chip.js`).
 
 ## Pour reprendre
 
