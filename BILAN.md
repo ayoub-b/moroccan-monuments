@@ -15,6 +15,14 @@ En ligne : <https://ayoub-b.github.io/moroccan-monuments/>. Code : branche `main
   - Bab Rouah : sculpture plus profonde, bus et motos. Chellah : arbres variés, bassin qui reflète. Kasbah : avenue et toits habités, murs éclairés au crépuscule.
   - Téléphone : image plus nette, calcul environ 10 % plus rapide dans la plupart des vues.
 
+## Notes du conseil (ronde 16, sur images fixes)
+
+| Tour Hassan | Kasbah | Chellah | Bab Rouah |
+|---|---|---|---|
+| 9,2 (9,2 avant) | 9,1 (9,0) | 8,8 (9,1) | 9,3 (9,3) |
+
+Le 10 n'est pas atteint. Chellah baisse à cause du nouveau cadrage à l'arrivée. Le conseil n'a pas vu bouger la cigogne ni les passants, donc il ne les note pas. Détail : `sources/council/reviews/r11.md`.
+
 ## Ce qui reste
 
 **À décider ou à faire par toi**
@@ -24,14 +32,16 @@ En ligne : <https://ayoub-b.github.io/moroccan-monuments/>. Code : branche `main
 4. Prendre conseil avant une large diffusion (tombeaux, mausolée, mosquées).
 
 **À construire**
-1. Quelque chose à faire toutes les 20 à 30 secondes : c'est le plus grand manque signalé par le conseil.
-2. Moments mis en scène : lampes qui s'allument une à une, cigognes qui claquettent à Chellah.
-3. Chellah : le rayon de soleil dans la salle en ruine. Il manque une photo du mur du fond de la mosquée.
-4. Barques amarrées : rames à plat. Voie du tram côté Salé : ni câbles ni station.
-5. Cinq licences de photos à confirmer, et l'auteur de la photo p8 de l'intérieur du mausolée.
-6. Un défaut connu : sur 167 vols d'essai vers des murs, un seul entre dans une maison, pendant 1/60 de seconde (x −655, z −714 ; `bump.mjs chellah`). C'est le seul contrôle qui ne passe pas.
-7. Réunir la branche de la Koutoubia avec `main` : des fichiers communs ont changé des deux côtés. C'est un travail à part, à faire avant que les deux branches s'éloignent encore.
-8. Ensuite : le palais de la Bahia.
+1. **Le cadrage à l'arrivée**, à corriger en premier : au jardin de Chellah la caméra colle au chat, à la medersa un mur cache la cour, et des étiquettes couvrent des portes.
+2. **Le sol entre les monuments** : raccord des deux asphaltes, voitures trop serrées, pontons trop plats, bande de sable de la Kasbah, promenade et parc presque vides. À Bab Rouah, déplacer le pin qui cache la porte.
+3. Quelque chose à faire toutes les 20 à 30 secondes : c'est le plus grand manque signalé par le conseil.
+4. Moments mis en scène : lampes qui s'allument une à une, cigognes qui claquettent à Chellah.
+5. Chellah : le rayon de soleil dans la salle en ruine. Il manque une photo du mur du fond de la mosquée.
+6. Barques amarrées : rames à plat. Voie du tram côté Salé : ni câbles ni station.
+7. Cinq licences de photos à confirmer, et l'auteur de la photo p8 de l'intérieur du mausolée.
+8. Un défaut connu : sur 167 vols d'essai vers des murs, un seul entre dans une maison, pendant 1/60 de seconde (x −655, z −714 ; `bump.mjs chellah`). C'est le seul contrôle qui ne passe pas.
+9. Réunir la branche de la Koutoubia avec `main` : des fichiers communs ont changé des deux côtés. C'est un travail à part, à faire avant que les deux branches s'éloignent encore.
+10. Ensuite : le palais de la Bahia.
 
 ## Leçons pour la suite
 
@@ -43,6 +53,7 @@ En ligne : <https://ayoub-b.github.io/moroccan-monuments/>. Code : branche `main
 6. **Mesurer avant d'optimiser.** On croyait les formes trop lourdes. La lecture des textures comptait davantage : la réduire a donné 10 %, avec une image identique.
 7. **Plusieurs constructeurs, des fichiers séparés.** Deux chantiers en parallèle ont bien marché parce que chacun avait sa liste de fichiers, sa limite de poids et ses tests. Une branche qui dure longtemps, comme celle de la Koutoubia, coûte cher à réunir.
 8. **Peu de rondes, mieux ciblées.** De la ronde 14 à la ronde 15, les notes n'ont monté que de 0 à 0,2 point. Le prochain vrai saut viendra du jeu et du mouvement, pas de la pierre.
+9. **Regarder toutes les arrivées, pas un échantillon.** Le nouveau cadrage était beau dans les vues vérifiées, et raté au jardin et à la medersa de Chellah.
 
 ## Pour reprendre
 
