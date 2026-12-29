@@ -49,7 +49,9 @@ Rounds online: `PUSH=1 tools/pages.sh 3` builds the current commit and puts it a
 
 The Koutoubia online: `PUSH=1 tools/pages_koutoubia.sh` puts it at `/koutoubia/` on the same branch. It touches nothing outside that folder.
 
-One app: the front page, `/hassan/` and `/koutoubia/` are its three parts. `tools/offline.mjs` lists every file in `pack.json`; `src/core/pocket.js` fetches them on the phone once the page is opened from the Home Screen, and the page then works without a network. `OUT=dir node tools/marrakech/pocket.mjs` tests the Koutoubia with the server switched off, `sources/tools/home/app.mjs` the three together.
+One app: the front page, `/hassan/` and `/koutoubia/` are its three parts and share `home/monuments.webmanifest`. Installed on a phone or a computer, it keeps all three (about 55 MB) and opens without a network; a visitor who only looks gets nothing extra. `tools/offline.mjs` prepares a built page (links, `sw.js`, and `pack.json` with the fingerprint of every file), `src/core/pocket.js` fetches the files, `src/core/sw.js` answers from them. A new version is used only once it is whole, and the version before comes back if the new one does not start. `tools/front.sh` prepares the front page. The numbered rounds and `/v1/`, `/v2/` are not part of the app.
+
+`OUT=dir node tools/marrakech/pocket.mjs` tests the Koutoubia alone with the server switched off, `sources/tools/home/app.mjs` the whole app.
 
 Checks: `npm run check` drives both animals through Rabat without drawing and tests flight, landings and collisions. `npm run check:marrakech` does the same in Marrakech, and also rides the calèche, runs twelve minutes of traffic and listens to what the sound work is asked for. More tests are listed in [sources/tools/README.md](sources/tools/README.md). For screenshots of Marrakech put `PAGE=marrakech.html` in front. `node tools/shot.mjs` takes repeatable screenshots, `node tools/stats.mjs` counts triangles per pass.
 
