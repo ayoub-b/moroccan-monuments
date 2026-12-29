@@ -90,6 +90,7 @@ Wings of other birds are a quarter as loud as in V1 (`near()`, `claps()`): the u
 | `src/stork.js`, `src/player.js` | Round 16: the stork flaps in bursts of 6 to 9 beats and glides between, takes 2 or 3 running steps before take-off and 3 after landing. `stork.beats` and `stork.steps` still count every beat and step, so wing and foot sounds follow by themselves |
 | `src/site/quay.js`, `streetlife.js`, `bank.js`, `kasbah_*.js` | Round 16: two new lanes of moving cars on the avenue by the Kasbah and more cars on the avenue by the river, all in `land.places.cars`; new solids (bus stops, benches, lamps, planters, parked cars, roof tanks and parapets). No sound point, tram, boat, oar or perch moved |
 | `src/site/rouah_traffic.js`, `rouah_vehicles.js`, `chellah_*.js` | Round 16: city buses, motorbikes and more cars at Bab Rouah, in the same list as the other vehicles and still without a sound of their own; a parked, silent taxi and new tree shapes at Chellah. No sound point moved |
+| `src/player.js` | Chellah repair after round 16: on arrival at a sight the cat may stand up to 3 m from the marked point where a wall is close (`spotFor()`), and the eye goes over ground that rises behind the cat. Walking, steps, jumps and sounds unchanged |
 
 ## Who changes what from now on
 - Sound work: `src/sound.js`, `src/audio/`, movement and timing of boats and tram (`crossings.js`, `passengers.js`), the sound calls in `world.js`.
