@@ -84,6 +84,10 @@ Wings of other birds are a quarter as loud as in V1 (`near()`, `claps()`): the u
 | `src/player.js` | Round 16: a gentle slope is no longer taken for a ledge, so the cat hops (and lands) less often on grass. The camera has weight; it does not change `hear()` |
 | `src/core/shade.js` and plants, flag, river | Round 16: gusts travel over the land (`GUST`). Only drawn; `src/audio/space.js` keeps its own gust |
 | `src/core/post.js`, `src/ui.js`, `src/player.js` | Round 16: enlarging to the full screen, an eye that gets used to the dark, the ring under the thumb. No sound calls |
+| `src/site/people.js`, `folk.js` | Round 16: near visitors borrow full bodies and react to the cat, its meow and a landing stork. Only drawn; no sound call, exported names unchanged |
+| `src/site/kasbah_folk.js` | Round 16: more café guests; beach crowd with football and surfers (group "people of the beaches", not in `life.folk`). No sound of their own yet |
+| `src/site/chellah.js`, `rouah_life.js` | Round 16: more people at the gate and in the necropolis; pigeons keep clear of feet. Sound points unchanged |
+| `src/stork.js`, `src/player.js` | Round 16: the stork flaps in bursts of 6 to 9 beats and glides between, takes 2 or 3 running steps before take-off and 3 after landing. `stork.beats` and `stork.steps` still count every beat and step, so wing and foot sounds follow by themselves |
 
 ## Who changes what from now on
 - Sound work: `src/sound.js`, `src/audio/`, movement and timing of boats and tram (`crossings.js`, `passengers.js`), the sound calls in `world.js`.

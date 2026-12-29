@@ -551,7 +551,7 @@ function twoBone(mid, a, c, l1, l2, pole) {
 // Touch-down phases for left fore, right fore, left hind, right hind.
 const WALK = [0.25, 0.75, 0, 0.5], TROT = [0.5, 1, 0, 0.5], RUN = [0.46, 0.58, 0, 0.11];
 // Tail shapes: elevation of each segment above horizontal, in degrees; sitting also has a heading.
-const TAIL_STAND = [-16, -38, -52, -54, -46, -32, -14, 6, 26, 42], TAIL_WALK = [-10, -24, -28, -24, -15, -6, 4, 14, 26, 38], TAIL_UP = [34, 58, 74, 84, 90, 93, 98, 110, 134, 162], TAIL_RUN = [2, -4, -6, -3, 2, 5, 7, 7, 6, 5], TAIL_AIR = [10, 14, 14, 10, 4, -2, -6, -6, 0, 10];
+const TAIL_STAND = [-4, -20, -31, -33, -26, -13, 3, 20, 36, 48], TAIL_WALK = [-10, -24, -28, -24, -15, -6, 4, 14, 26, 38], TAIL_UP = [34, 58, 74, 84, 90, 93, 98, 110, 134, 162], TAIL_RUN = [2, -4, -6, -3, 2, 5, 7, 7, 6, 5], TAIL_AIR = [10, 14, 14, 10, 4, -2, -6, -6, 0, 10];
 const TAIL_CLIMB = [-78, -66, -58, -56, -60, -66, -70, -64, -46, -24], TAIL_SIT = [-70, -60, -45, -25, -14, -9, -7, -6, -4, 4], TAIL_WRAP = [48, 82, 112, 142, 160, 172, 180, 190, 206, 224];
 // Climbing: when each paw lets go, as a share of the bound (fore paws together, then the hind paws), how far one bound goes and how long a paw holds.
 const CLIMB = [0, .12, .50, .60], BOUND = .23, HOLD = .66;
@@ -877,7 +877,7 @@ export class Cat {
     v2.copy(base).applyMatrix4(W); const tp = this.tailFresh || dt <= 0 || v2.distanceTo(this.tailBase) > 0.25 + 12 * dt; v1.subVectors(v2, this.tailBase).divideScalar(max(dt, 1e-3)); if (tp) v1.set(0, 0, 0);
     v4.subVectors(v1, this.tailVel).divideScalar(max(dt, 1e-3)).clampLength(0, 30); if (tp) v4.set(0, 0, 0); this.tailAcc.lerp(v4, 1 - exp(-30 * dt)); this.tailVel.copy(v1); this.tailBase.copy(v2);
     // mood: now and then the tail goes up in greeting, and the root wanders
-    if ((M.next -= dt) < 0) { M.goal = M.goal ? 0 : 1; M.next = M.goal ? this.rand(3, 7) : this.rand(12, 30); } if (s.meow > 0.4) { M.goal = 1; M.next = max(M.next, 2.5); } if ((M.t -= dt) < 0) { M.t = this.rand(0.9, 3.6); M.th = this.rand(-0.42, 0.42); M.te = this.rand(-0.10, 0.16); }
+    if ((M.next -= dt) < 0) { M.goal = M.goal ? 0 : 1; M.next = M.goal ? this.rand(4, 8) : this.rand(8, 20); } if (s.meow > 0.4) { M.goal = 1; M.next = max(M.next, 2.5); } if ((M.t -= dt) < 0) { M.t = this.rand(0.9, 3.6); M.th = this.rand(-0.42, 0.42); M.te = this.rand(-0.10, 0.16); }
     M.up = damp(M.up, M.goal * (1 - run) * (1 - 0.6 * trot) * (1 - sit) * (1 - (s.hunt || 0)), 2.4, dt); M.h = damp(M.h, M.th, 1.5, dt); M.e = damp(M.e, M.te, 1.5, dt);
     const fl = this.flick, tip = fl.t < 1 ? sin(fl.t * TAU) * (1 - fl.t) * fl.k : 0, f = v1.set(0, 0, 1).applyQuaternion(B[2].quaternion), hipYaw = climb > 0.5 ? -B[2].quaternion.y * 1.4 : Math.atan2(f.x, max(f.z, 0.2)), hipPitch = Math.asin(clamp(f.y, -1, 1)) * (1 - climb) * (1 - body);
     const calm = 1 - this.D.k, up = max(M.up, 0.30 * s.wade) * calm; const wA = air, wR = (run + 0.35 * trot) * (1 - air), wW = max(0, 1 - run - 0.35 * trot) * (1 - air) * (1 - idle), wS = idle * (1 - air), leave = 1 - sit, sway = leave * (1 - 0.8 * run) * (1 - 0.6 * air) * (0.4 + 0.6 * calm);
