@@ -87,6 +87,7 @@ Deux mesures, à ne pas confondre. Notre conseil, qui connaît le projet, note e
 8. **Peu de rondes, mieux ciblées.** De la ronde 14 à la ronde 15, les notes n'ont monté que de 0 à 0,2 point. Le prochain vrai saut viendra du jeu et du mouvement, pas de la pierre.
 9. **Regarder toutes les arrivées, pas un échantillon.** Le nouveau cadrage était beau dans les vues vérifiées, et raté au jardin et à la medersa de Chellah.
 10. **Un téléphone garde la page quittée.** Safari conserve la 3D de la page précédente et peut refuser la suivante. Chaque page rend donc sa mémoire graphique en partant, réessaie seule, et affiche la cause si elle échoue (`src/core/chip.js`).
+11. **Mesurer les arrêts sur image, pas seulement la vitesse.** `sources/tools/apple/smooth.mjs` les compte sur un Mac et dit ce qui les cause. Deux causes y étaient cachées, en ligne aussi : les shaders étaient préparés pour l'écran alors que la scène est dessinée dans une image intermédiaire, donc chacun était refait en pleine image (`prepare` dans `stage.js`) ; et three.js demandait à la puce, pour chaque shader, s'il avait des erreurs, ce qui bloque tout. À Marrakech, le plus long arrêt est passé de 2,5 s à 0,4 s.
 
 ## Pour reprendre
 
