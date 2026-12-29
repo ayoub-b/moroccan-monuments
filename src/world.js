@@ -1,4 +1,4 @@
-import { release } from './core/geo.js'; import * as THREE from 'three';
+import { dead, again } from './core/chip.js'; import { release } from './core/geo.js'; import * as THREE from 'three';
 import { U, bakeLamps, light } from './core/shade.js';
 import { takeLamps } from './core/lamplight.js'; import { Stage, HOURS } from './core/stage.js'; export { HOURS };
 import { towerSteps as tower } from './site/tower.js'; import { rough } from './site/rough.js';
@@ -26,7 +26,7 @@ export class World extends Stage {
   // what stops the animals, made anew when more of the place is there
   firm() { const o = this.solid, s = this.solid = new Solid(this.site, this.land, this.tomb); for (const r of this.royal?.solids || []) s.shape(r.ring, r.y0, r.y1); s.pools.push(...(this.royal?.pools || [])); s.air.moving.push((p) => this.people(p)); s.yard = o || this.shot ? null : [-66, 72.5, -7.9, 101]; if (this.player) { this.player.solid = s; this.player.near = null; } }   // yard: as far as the cat gets before the rest is there
   lit() { const q = this.q; this.scene.traverse((o) => { if (o.material) for (const m of [].concat(o.material)) if (m.isMeshStandardMaterial) light(m); }); this.seen = true; this.setHour(this.pick !== undefined ? Object.values(HOURS)[this.pick] : HOURS[q.get('time')] ?? (+q.get('hour') || HOURS.morning)); this.cam.position.copy(v3(q.get('cam'), new THREE.Vector3(26, 7, 62))); this.cam.lookAt(v3(q.get('to'), new THREE.Vector3(0, 20, 0))); }
-  begin() { const r = this.r; addEventListener('resize', () => this.size()); this.scale ??= 1; this.size(); r.domElement.addEventListener('webglcontextlost', () => { this.ui?.oops('lost'); this.ui?.stay(true); }); r.domElement.addEventListener('webglcontextrestored', () => location.reload()); }
+  begin() { const r = this.r; addEventListener('resize', () => this.size()); this.scale ??= 1; this.size(); if (!this.shot && dead(this)) throw new Error('the 3D context was lost while loading'); r.domElement.addEventListener('webglcontextlost', () => { if (this.gone || (!this.ready && !this.shot && again())) return; this.ui?.oops('lost'); this.ui?.stay(true); }); r.domElement.addEventListener('webglcontextrestored', () => location.reload()); }
   // the curtain goes up over the cat on its pillar
   async open_() {
     const { r, scene, cam, ui, q } = this; this.player.alone = true; ui.wire(); this.rough = this.add(rough()); this.say(null); this.lit(); this.begin(); for (let k = 0; k < 120; k++) this.player.walk(1 / 30, false); this.player.update(.001);   // the cat is already sitting
