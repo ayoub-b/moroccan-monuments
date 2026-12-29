@@ -1,0 +1,5 @@
+// Extensions and blockers put functions of their own in front of the browser's. One of them asks everything that listens for events for its nodeName, which a window has not, and the error used to stop the whole place.
+// When such a function fails, the browser's own is taken from an empty frame. Nothing changes where nothing fails. Imported first.
+const P = EventTarget.prototype; let clean = null;
+const own = (k) => { if (!clean) { const f = document.createElement('iframe'); f.hidden = true; document.documentElement.append(f); const Q = f.contentWindow.EventTarget.prototype; clean = { addEventListener: Q.addEventListener, removeEventListener: Q.removeEventListener }; } return clean[k]; };
+for (const k of ['addEventListener', 'removeEventListener']) { const o = P[k]; try { P[k] = function (...a) { const t = this ?? window; try { return o.apply(t, a); } catch (e) { try { return own(k).apply(t, a); } catch { throw e; } } }; } catch { /* it may not be changed: then it stays as it is */ } }
