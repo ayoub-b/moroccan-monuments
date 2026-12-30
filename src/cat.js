@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { PREY } from './hunt.js'; import { grounded, Contacts } from './core/contact.js'; import { HERE } from './core/here.js'; import { lamp } from './core/lamplight.js';
 
-const DARK = HERE.id === 'marrakech' ? 0.42 : 0.20;   // the soft dark under the belly: deeper in the shade of the lanes
+const DARK = HERE.city === 'marrakech' ? 0.42 : 0.20;   // the soft dark under the belly: deeper in the shade of the lanes
 const { sin, cos, abs, min, max, sqrt, exp, PI, floor, hypot } = Math;
 const clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x;
 const mix = (a, b, t) => a + (b - a) * t;
@@ -808,7 +808,7 @@ export class Cat {
     // soft dark spots where the paws press on the ground, and a faint one under a body that sits on it
     for (let i = 0; i < 4; i++) { const p = B[legs[i].id[3]].position, y = -p.z * tan, h = max(p.y - 0.010 - y, 0); this.dark.set(i, p.x, y, p.z - 0.006, 0.042 + h * 0.3, 0.052 + h * 0.3, 0.80 * exp(-h / 0.018) * (1 - air) * (1 - climb)); }
     this.dark.set(4, 0, -B[2].position.z * tan, mix(0.02, B[2].position.z - 0.01, sit), mix(0.10, 0.085, sit), mix(0.19, 0.10, sit), (DARK + 0.40 * sit) * (1 - air) * (1 - climb));
-    if (HERE.id === 'marrakech') { v1.copy(lamp.from).applyQuaternion(q1.copy(this.group.quaternion).invert()); const a = Math.atan2(v1.x, v1.z), l = Math.hypot(v1.x, v1.z), e = min(0.8, lamp.rgb.x * 4) * (1 - air) * (1 - climb) * min(1, l * 2); this.dark.set(5, -Math.sin(a) * 0.17, -B[2].position.z * tan, -Math.cos(a) * 0.17, 0.11, 0.30, e, a); } else this.dark.set(5, 0, 0, 0, 0, 0, 0);   // by lamplight a shadow falls away from the lamp
+    if (HERE.city === 'marrakech') { v1.copy(lamp.from).applyQuaternion(q1.copy(this.group.quaternion).invert()); const a = Math.atan2(v1.x, v1.z), l = Math.hypot(v1.x, v1.z), e = min(0.8, lamp.rgb.x * 4) * (1 - air) * (1 - climb) * min(1, l * 2); this.dark.set(5, -Math.sin(a) * 0.17, -B[2].position.z * tan, -Math.cos(a) * 0.17, 0.11, 0.30, e, a); } else this.dark.set(5, 0, 0, 0, 0, 0, 0);   // by lamplight a shadow falls away from the lamp
     this.dark.done();
   }
 

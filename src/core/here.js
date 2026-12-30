@@ -1,6 +1,6 @@
 // What the shared engine needs to know about the place it is in: sky, night light, haze, the walk of the player, the sound. One entry for each monument; the page says which one it is with <html data-city="...">.
 const TW = [0, 24, 0], MB = [47.3, 9, 200.9], RAD = Math.PI / 180;
-const RABAT = { id: 'rabat', data: '', levels: 'rabat.levels',
+const RABAT = { id: 'rabat', city: 'rabat', data: '', levels: 'rabat.levels',
   lat: 34.0241, turn: 24.3, decl: -7,                                                          // early March, when the storks sit on their eggs: low sun from the river side lights the south and east faces
   over: 32,                                                                                    // height of the esplanade over the bottom of the haze
   lampAt: [-128, -18, 256],                                                                     // corner and side of the map of lamp light
@@ -14,7 +14,7 @@ const RABAT = { id: 'rabat', data: '', levels: 'rabat.levels',
     lift: [12, 6, 26, 1.6], ridge: true },
   sound: { flag: { x: 91, y: 16, z: 118 }, bugs: [[-88, 96], [86, 40]], swifts: { x: 0, y: 44, z: 0 }, basin: { x: .6, y: -3, z: 33, g: .34, r: 9 }, coast: (c, k) => k((-c.z - 1180) / 340) * k((-c.x - 350) / 250), palms: (c) => Math.max(0, 1 - Math.min(Math.max(0, c.x + 72), Math.max(0, 74 - c.x)) / 45) * Math.max(0, 1 - Math.max(0, c.y) / 40) } };
 const KT = [0, 34, 0], RU = [-30, 1, -34], JM = [430, 2, -10];
-const MARRAKECH = { id: 'marrakech', data: 'marrakech/', levels: 'marrakech.levels',
+const MARRAKECH = { id: 'marrakech', city: 'marrakech', data: 'marrakech/', levels: 'marrakech.levels',
   lat: 31.62412, turn: 21.4, decl: -11,                                                        // late February: snow on the High Atlas, almond blossom, storks on their eggs
   over: 6, dust: 15e-6,   /* the air of the plain: a warmer sun, a paler sky towards the horizon */ lampAt: [-190, -330, 980], lampN: 1024, bulbs: '1., .75, .50',
   night: 'spill(p, n, vec4(0., 0., 6.4, 6.4), .16) + wash(p, n, vec4(0., 0., 6.4, 6.4), .02, 9., 6.6) * vec3(1., 1.04, 1.) * (1. + 2.7 * smoothstep(12., 56., p.y)) + wash(p, n, vec4(0., 0., 3.4, 3.4), 51.9, 2.6, 3.6)',
@@ -25,5 +25,16 @@ const MARRAKECH = { id: 'marrakech', data: 'marrakech/', levels: 'marrakech.leve
     warm: [[452, -48, 52, 2.7, 8, 175], [268, -300, 44, 2.2, 14, 150]] },   // columns of warm air over dark paving and roofs, by day: [x, z, radius, metres a second, from, up to]
   sound: { compressor: { threshold: -14, knee: 12, ratio: 3, attack: .012, release: .28 },
     flag: null, bugs: [[-52, 96], [70, 118]], swifts: { x: 0, y: 48, z: 0 }, basin: { x: 0, y: .6, z: 0, g: 0, r: 1 }, coast: () => 0, palms: (c) => Math.max(0, 1 - Math.max(0, c.y) / 40) * (c.z > 60 || c.z < -60 ? .8 : .35) } };
-export const HERE = globalThis.document?.documentElement?.dataset?.city === 'marrakech' ? MARRAKECH : RABAT;
+// The Bahia, eleven hundred metres east of the Koutoubia: the same city, seen from inside its rooms. city: whose air, plants, people and sounds it shares
+const GC = [0, 2, 0], RD = [-11.5, 2, -37.75], KU = [-977, 44, -574];
+const BAHIA = { id: 'bahia', city: 'marrakech', data: 'bahia/', rooms: true, levels: 'marrakech.levels',
+  lat: 31.62, turn: 16.2, decl: 5,                                                              // early April: the orange trees are in blossom, and at noon the sun reaches the floors of the galleries. The light in the rooms was traced for this day (tools/bahia/light.py)
+  over: 6, dust: 15e-6, lampAt: [-190, -160, 340], bulbs: '1., .75, .50',
+  night: 'vec3(0.)', floods: [], town: { x: -40, z: 0, r: 420 },
+  play: {                                                                                       // over the great court, round the riad, across the roofs to the minaret on the horizon, and down onto the parapet
+    flight: [[30, 17, 30, GC], [10, 14, 26, GC], [-14, 12, 14, GC], [-20, 11.5, -6, RD], [-14, 11, -24, RD], [2, 12.5, -32, RD], [4, 14, -48, RD], [-14, 14, -58, RD], [-30, 15, -46, RD], [-40, 17, -22, [-67, 2, 6]], [-60, 18, -8, [-84, 1, 4]], [-86, 18, -14, [-84, 1, 4]], [-106, 20, 4, [-84, 1, 4]], [-94, 22, 26, [-84, 1, 4]], [-60, 24, 34, KU], [-20, 26, 30, KU], [16, 22, 24, GC], [30, 18, 6, GC], [22, 15, -18, GC], [2, 12.5, -19, GC], [-8, 11, -10, GC]], rest: [-25, 0, 'parapet'], start: [0, 8.05, 15.05, 0],
+    stork: [20, 16, 24, .7], cat: [-8.5, .02, 8.6, -.75], open: { wide: [2.6, 56], tall: [1.2, 60] }, home: { s: [34, 26, 40, .7], c: [-8.5, 0, 8.6, -.75] }, mid: [-40, -8], round: [0, 0, 24, 20], far: [160, 420], rim: 2600, dry: -900, wet: -900, bank: -900, hush: () => false, lift: [0, 0, 16, 1.4], ridge: false },
+  sound: { compressor: MARRAKECH.sound.compressor, flag: null, bugs: [[-120, 0], [-11, -48]], swifts: { x: 0, y: 26, z: 0 }, basin: { x: 0, y: .6, z: 0, g: .22, r: 7 }, coast: () => 0, palms: (c) => Math.max(0, 1 - Math.hypot(c.x + 11, c.z + 38) / 40) * .4 } };
+const ALL = { marrakech: MARRAKECH, bahia: BAHIA };
+export const HERE = ALL[globalThis.document?.documentElement?.dataset?.city] || RABAT;
 export const SUN = { lat: HERE.lat * RAD, turn: HERE.turn * RAD, decl: HERE.decl * RAD };

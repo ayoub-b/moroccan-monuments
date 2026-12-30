@@ -5,7 +5,7 @@ import { carriageSounds, mopedSounds } from './carriage.js';
 import { impact, shelter } from './depth.js';
 import { attenuation, between, blocked, clamp, environment, offerSource, point, sources, zone } from './space.js';
 
-const marrakech = HERE.id === 'marrakech';
+const marrakech = HERE.city === 'marrakech';
 const SEA = HERE.id === 'rabat' ? -32 : -1e9;   // level of the river; none in Marrakech
 // The second line is Marrakech: kinds without a recording stay silent until the bank has one.
 const beds = { fountain: 'jet', water: 'river', sea: 'surf', voices: 'voices',

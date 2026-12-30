@@ -11,6 +11,7 @@
     "shot": "node tools/shot.mjs",
     "check": "node tools/walk.mjs",
     "check:marrakech": "node tools/marrakech/walk.mjs",
+    "check:bahia": "node tools/bahia/walk.mjs",
     "check:cat": "node tools/cat.mjs"
   },
   "dependencies": {
