@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { counts } from '../../src/audio/bank.js';
 import { Library, shuffle } from '../../src/audio/library.js';
-import { listener, zone, sources, family, reach, blocked, environment, offerSource, transmission } from '../../src/audio/space.js';
+import { listener, zone, sources, family, reach, blocked, environment, offerSource, transmission, loudness } from '../../src/audio/space.js';
 import { ferry, service } from '../../src/site/crossings.js';
 import { ridingPoint, landing, docks } from '../../src/site/passengers.js';
 import { Director } from '../../src/audio/director.js';
@@ -249,7 +249,34 @@ test('coastal gull follows Animals while its surf stays on Environment',()=>{
   const d=new Director(s);
   d.due=()=>true;
   d.frame(.1,{mode:'cat',s:{},c:{still:0}},0,0);
-  assert.deepEqual(events,[['surf','world'],['gull','animals']]);
+  // the town beyond the esplanade is within earshot of this spot; it is a part of the surroundings too
+  assert.deepEqual(events.filter(([k])=>k!=='avenue'),[['surf','world'],['gull','animals']]);
+  assert(events.every(([k,group])=>k!=='avenue' || group==='world'));
+});
+
+test('what is faint is lifted more than what is near, in order, and the interface is left alone',()=>{
+  for(const [group,kind] of [['world','avenue'],['people','voices'],['animals','coo'],['animals','pad'],['animals','purr']]) {
+    let last=0;
+    for(const g of [.003,.01,.03,.1,.3,.6,1]) {
+      const l=loudness(g,group,kind);
+      assert(l>=last && l>=g*.999 && l<=1.8,`${kind} ${g} ${l}`);last=l;
+    }
+  }
+  assert(loudness(.02,'world')/.02 > 2*loudness(.4,'world')/.4);
+  assert.equal(loudness(.27,'interface','tile'),.27);
+  assert.equal(loudness(0,'world'),0);
+});
+
+test('the city is heard over the walls of a palace that is quiet for visitors',()=>{
+  for(const [beyond,heard] of [[true,1],[undefined,0]]) {
+    const s=new Sound(),beds=[];
+    s.basins=[];s.places={quietAt:()=>true};
+    s.world={places:{here:{ears:[{kind:'avenue',x:900,y:9,z:900,r:90,g:.12,beyond}],s:{id:'bahia'}}}};
+    s.ear={x:890,y:0,z:890,rx:1,rz:0};
+    s.mix={active:[],library:{load(){}},track(){},sweep(){},report(){},play(){},bed:(slot,kind)=>beds.push(kind)};
+    new Director(s).frame(.1,{mode:'cat',s:{},c:{still:0}},0,0);
+    assert.equal(beds.filter(k=>k==='avenue').length,heard);
+  }
 });
 
 import { railEnds,fieldEnds } from '../../src/audio/field.js';

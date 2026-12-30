@@ -4,7 +4,7 @@ import { stereoField } from './field.js';
 import { head, incidence, spatial } from './depth.js';
 import { counts } from './bank.js';
 import { Library } from './library.js';
-import { between, clamp } from './space.js';
+import { between, clamp, loudness } from './space.js';
 
 const groups = ['world', 'animals', 'people', 'interface'];
 const tunes = new Set(['gnaoua','ghaita','tale','drums','dakka']);   // the circles of Jemaa el-Fna
@@ -180,7 +180,8 @@ export class Mixer {
     source.buffer = take.buffer;
     source.playbackRate.value = rate;
     side.pan.value = clamp(pan,-.92,.92);
-    level.gain.value = gain;
+    const loud = loudness(gain,group,kind);
+    level.gain.value = loud;
     tone.frequency.value = cutoff;
     tone.Q.value = -.5;
     const length = Math.min(take.buffer.duration, opts.length ?? Infinity);
@@ -217,7 +218,7 @@ export class Mixer {
       const hits=s.paths.reflect(s.ear,opts.at || s.ear);
       v.taps=reflections(s,v,hits,this.buses[group]);
     }
-    v.at=opts.at;v.cutoff=cutoff;v.baseGain=gain;
+    v.at=opts.at;v.cutoff=cutoff;v.baseGain=loud;
     v.positional=!!(opts.at || opts.positional);
     this.position(v,pan,cutoff,true);
     const dispose = () => {
@@ -275,7 +276,7 @@ export class Mixer {
     for (const v of this.active) if (v.slot === slot && !v.stopped) {
       playing = true;
       v.priority = priority;
-      v.level.gain.setTargetAtTime(gain,t,.14);
+      v.level.gain.setTargetAtTime(loudness(gain,group,kind),t,.14);
       v.at=at; v.route=route;
       this.position(v,pan,cutoff);
       v.source.playbackRate.setTargetAtTime(rate * v.pitch,t,.25);

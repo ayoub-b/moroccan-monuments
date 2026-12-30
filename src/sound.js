@@ -2,7 +2,7 @@ import { ScenePaths } from './audio/geometry.js';
 import { Mixer, defaults } from './audio/mixer.js';
 import { CatAudio } from './audio/cat.js';
 import { Director } from './audio/director.js';
-import { listener, clamp, zone, between } from './audio/space.js';
+import { listener, clamp, zone, between, loudness } from './audio/space.js';
 import { impact } from './audio/depth.js';
 import { controls, headphoneSetting } from './audio/controls.js';
 import { underfoot } from './site/underfoot.js';
@@ -39,7 +39,9 @@ export class Sound {
     if (AT.compressor) for (const [k,v] of Object.entries(AT.compressor)) cp[k].value = v;
     const floor = x.createBiquadFilter();
     floor.type = 'highpass'; floor.frequency.value = 58; floor.Q.value = -3;
-    M.connect(cp).connect(floor).connect(x.destination);
+    // whatever comes together at once, the loudspeaker is never driven past its end
+    const end = this.end = x.createDynamicsCompressor(); for (const [k,v] of Object.entries({ threshold: -5, knee: 2, ratio: 20, attack: .001, release: .12 })) end[k].value = v;
+    M.connect(cp).connect(floor).connect(end).connect(x.destination);
     this.on = true;
     if (this.mix.wet) this.room(x, this.mix.wet, M);
     else this.room(x, M, cp);
@@ -113,11 +115,11 @@ export class Sound {
     if (quiet) { this.catAudio?.reset(); this.mix.clear(); this.director.resetContacts(); }
     else this.recover?.();
     this.m.gain.cancelScheduledValues(t);
-    this.m.gain.setTargetAtTime(quiet ? 0 : .8,t,quiet ? .045 : .16);
+    this.m.gain.setTargetAtTime(quiet ? 0 : 1.6,t,quiet ? .045 : .16);
   }
   paper() { this.mix?.play('paper',.15,0,{group:'interface',priority:3,rate:1.26}); }
   env(a, p, g, d, w = 0) { const t = this.x.currentTime + w; a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(g, t + p); a.gain.exponentialRampToValueAtTime(.0008, t + p + d); }
-  burst(f, q, g, p, d, type = 'bandpass', f2, out = this.mix?.buses.animals, w = 0) { if (!this.x || this.off || this.dark) return; const x = this.x, s = x.createBufferSource(); s.buffer = this.noise; const F = x.createBiquadFilter(), G = x.createGain(); F.type = type; F.frequency.value = f; if (f2) F.frequency.setValueAtTime(f, x.currentTime + w), F.frequency.exponentialRampToValueAtTime(f2, x.currentTime + w + p + d); F.Q.value = q; this.env(G, p, g, d, w); s.connect(F).connect(G).connect(out); s.start(x.currentTime + w, Math.random() * 3, p + d + .1); }
+  burst(f, q, g, p, d, type = 'bandpass', f2, out = this.mix?.buses.animals, w = 0) { if (!this.x || this.off || this.dark) return; if (out === this.mix?.buses.animals) g = loudness(g, 'animals'); const x = this.x, s = x.createBufferSource(); s.buffer = this.noise; const F = x.createBiquadFilter(), G = x.createGain(); F.type = type; F.frequency.value = f; if (f2) F.frequency.setValueAtTime(f, x.currentTime + w), F.frequency.exponentialRampToValueAtTime(f2, x.currentTime + w + p + d); F.Q.value = q; this.env(G, p, g, d, w); s.connect(F).connect(G).connect(out); s.start(x.currentTime + w, Math.random() * 3, p + d + .1); }
   // where a sound comes from: distance, and -1 (left) .. 1 (right) as the camera looks
   from(p) { const e = this.ear; if (!e) return { d: 20, pan: 0 }; const dx = p.x - e.x, dy = p.y - e.y, dz = p.z - e.z, d = Math.hypot(dx, dy, dz); return { d, pan: Math.max(-.9, Math.min(.9, (dx * e.rx + dz * e.rz) / Math.max(d, 1.2) * .85)) }; }
   side(pan, life, group = 'animals') { const o = this.x.createStereoPanner(); o.pan.value = clamp(pan,-1,1); o.connect(this.mix.buses[group]); if (life) setTimeout(() => o.disconnect(), life * 1000); return o; }
@@ -324,7 +326,7 @@ export class Sound {
     s(this.rush.F.frequency,2350-1370*brake+350*Math.abs(bank));
     const soaring = marrakech && this.mix.sounding('soar');
     const air = marrakech ? (soaring ? .47 : .74) : 1;
-    s(this.wind.G.gain,air*(1-.65*walls.cover)*(.011 + Math.min(.11,v*v*.00028) + clamp(y,0,120)*.0004 + this.environment.wind*.012));
+    s(this.wind.G.gain,air*(1-.65*walls.cover)*(.034 + Math.min(.11,v*v*.00028) + clamp(y,0,120)*.0004 + this.environment.wind*.042));
     s(this.wind.F.frequency,260+v*26);
     s(this.rush.G.gain,(Math.max(0,v-10)*.0017+brake*.026)*(soaring ? .24 : 1));
     const rumble = marrakech ? (this.mix.sounding('avenue') ? .006 : .016) : .038;
@@ -366,7 +368,7 @@ export class Sound {
     }
 
     s(this.echo.gain, wet+.32*enclosed); this.town(dt, c, indoors, night); if (indoors) for (const l of [this.rush, this.wind, this.city, this.sea, this.palm, this.fount, this.tyre, this.rail]) s(l.G.gain, .008);
-    else { const w = this.environment.wind, q = AT.palms(c); s(this.palm.G.gain, .030 * w * w * q); }
+    else { const w = this.environment.wind, q = AT.palms(c); s(this.palm.G.gain, .085 * w * w * q); }
     this.crickets(dt, indoors ? 0 : night, P); if (!indoors && (this.scream = (this.scream ?? 6) - dt) < 0) { this.scream = 5 + Math.random() * 16; if (night < .3) this.swift(AT.swifts); } if (AT.flag && !indoors && (this.crack = (this.crack ?? 3) - dt) < 0) { this.crack = 2.5 + Math.random() * 6; this.flap(AT.flag); }
     if (!marrakech && (this.next -= dt) < 0) { this.next = between(5,14)/(.4+this.environment.birds); if (this.director.time >= this.director.quietUntil && night < .5 && !indoors && y<55 && !this.director.bankGain) this.chirp(Math.random() < .5); }
     if (!indoors && (this.cry = (this.cry ?? 9) - dt) < 0) { this.cry = 13 + Math.random() * 22; const k = this.director.bankGain; if (this.director.time >= this.director.quietUntil && night < .5 && k > .05) this.gull(k); }

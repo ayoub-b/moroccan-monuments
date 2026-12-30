@@ -12,7 +12,8 @@ const RABAT = { id: 'rabat', city: 'rabat', data: '', levels: 'rabat.levels',
     stork: [39, 10.5, 41, 1.45], cat: [24.73, 3.06, 66.08, 2.32], open: { wide: [13.2, 54], tall: [1.5, 50] }, home: { s: [-30, 30, 120, -.25], c: [5.2, 0, 70, 0] }, mid: [0, 60], round: [0, 26, 46, 36], far: [260, 700], rim: 5200, dry: -31.6, wet: -32.13, bank: -31.95,
     hush: (p) => p.x > 28 && p.x < 65 && p.z > 160 && p.z < 222,                                // no clowning on the mausoleum's terrace
     lift: [12, 6, 26, 1.6], ridge: true },
-  sound: { flag: { x: 91, y: 16, z: 118 }, bugs: [[-88, 96], [86, 40]], swifts: { x: 0, y: 44, z: 0 }, basin: { x: .6, y: -3, z: 33, g: .34, r: 9 }, coast: (c, k) => k((-c.z - 1180) / 340) * k((-c.x - 350) / 250), palms: (c) => Math.max(0, 1 - Math.min(Math.max(0, c.x + 72), Math.max(0, 74 - c.x)) / 45) * Math.max(0, 1 - Math.max(0, c.y) / 40) } };
+  sound: { compressor: { threshold: -14, knee: 12, ratio: 3, attack: .012, release: .28 }, flag: { x: 91, y: 16, z: 118 },
+    town: [[-170, 26, 60, 90, .10], [-960, 44, 1700, 90, .10], [-1700, 26, 640, 90, .10], [-790, 20, -1060, 90, .07]],   /* the streets round each place, from over the roofs: x, y, z, reach, level */ bugs: [[-88, 96], [86, 40]], swifts: { x: 0, y: 44, z: 0 }, basin: { x: .6, y: -3, z: 33, g: .34, r: 9 }, coast: (c, k) => k((-c.z - 1180) / 340) * k((-c.x - 350) / 250), palms: (c) => Math.max(0, 1 - Math.min(Math.max(0, c.x + 72), Math.max(0, 74 - c.x)) / 45) * Math.max(0, 1 - Math.max(0, c.y) / 40) } };
 const KT = [0, 34, 0], RU = [-30, 1, -34], JM = [430, 2, -10];
 const MARRAKECH = { id: 'marrakech', city: 'marrakech', data: 'marrakech/', levels: 'marrakech.levels',
   lat: 31.62412, turn: 21.4, decl: -11,                                                        // late February: snow on the High Atlas, almond blossom, storks on their eggs

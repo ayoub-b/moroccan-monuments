@@ -6,6 +6,7 @@ import { impact, shelter } from './depth.js';
 import { attenuation, between, blocked, clamp, environment, offerSource, point, sources, zone } from './space.js';
 
 const marrakech = HERE.city === 'marrakech';
+const town = (HERE.sound.town || []).map(([x,y,z,r,g]) => ({ kind:'avenue', x, y, z, r, g, name:'the town in the distance' }));
 const SEA = HERE.id === 'rabat' ? -32 : -1e9;   // level of the river; none in Marrakech
 // The second line is Marrakech: kinds without a recording stay silent until the bank has one.
 const beds = { fountain: 'jet', water: 'river', sea: 'surf', voices: 'voices',
@@ -301,6 +302,7 @@ export class Director {
       const best = new Map();
       const offer = p => offerSource(best,this.previous,s,P.solid,p);
       for (const p of sources(s.basins,here?.ears)) offer(p);
+      for (const p of town) offer(p);
       const cafe = s.places?.cafe;
       if (guests && cafe) {
         if (cafe !== this.cafe) {
@@ -335,7 +337,7 @@ export class Director {
           if (k === 'voices') level = .94*crowd*(activity?.gain ?? 1);
           if (k === 'crowd') level *= crowd;
           if (k === 'avenue') {
-            if (s.places?.quietAt?.(ear) || ear.y>40) continue;
+            if ((s.places?.quietAt?.(ear) && !p.beyond) || ear.y>40) continue;   // beyond: placed outside the walls of a quiet place
             level *= env.traffic*clamp((40-ear.y)/20);
             tone = Math.min(tone,2200);
             if (g*level < .007) continue;

@@ -14,6 +14,7 @@
     "check:bahia": "node tools/bahia/walk.mjs",
     "check:badi": "PAGE=badi node tools/bahia/walk.mjs",
     "check:draw": "node tools/draws.mjs",
+    "check:loud": "node tools/audio/loudness.mjs",
     "check:cat": "node tools/cat.mjs"
   },
   "dependencies": {

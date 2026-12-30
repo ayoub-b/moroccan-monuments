@@ -74,7 +74,9 @@ export function sounds(W) {
       put('traffic', 128, -14, .6, 26, .22, 'crossing by the gardens'); put('traffic', 330, 22, .6, 24, .20, 'avenue to the square'); put('traffic', -100, 210, .6, 24, .18, 'road south of the gardens');
       // Traffic beyond the gardens, with just one stereo image at a time.
       for (const [x,z] of [[128,-14],[-100,210],[-305,131],[275,27]])
-        put('avenue',x,z,2,91,.053,'city beyond the gardens');
+        put('avenue',x,z,2,91,.09,'city beyond the gardens');
+      // The lanes of the souks: people in front and round the corner, the town over the roofs.
+      put('voices',693,-190,1.5,14,.17,'the lanes of the souks'); put('voices',674,-168,1.5,14,.15,'the lanes of the souks'); put('avenue',770,-250,24,90,.10,'the town beyond the souks');
       // Ground pigeons are voiced at their animated positions by Director.
       put('birds', -30, 118, 7, 26, .20, 'doves in the palms'); put('buntings', -20, -6, 8, 24, .22, 'house buntings on the old wall'); put('buntings', 418, -70, 7, 22, .18, 'house buntings on the roofs of the square'); put('buntings', 56, -50, 5, 18, .20, 'house buntings by the tomb');
       this.open = null; this.evening(); return this; },

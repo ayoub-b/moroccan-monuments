@@ -2,6 +2,14 @@ import { HERE } from '../core/here.js';
 const rabat = HERE.id === 'rabat';
 export const clamp = (x, min = 0, max = 1) => Math.min(max, Math.max(min, x));
 export const attenuation = (d, radius) => 1 / (1 + (d / Math.max(.1, radius)) ** 2);
+// How loud a source is played. The sources are placed with their level (g) and the inverse square of their distance; played as they stand,
+// the surroundings came out at -40 to -50 dB, which on a phone is silence. The curve lifts what is faint more than what is near and strong,
+// and with it a source fades about as the distance grows, as it does outdoors. Applied once, in Mixer.play and Mixer.bed. Choices between
+// sources, and thresholds, go by the level before it.
+const LIFT = { world: 1.75, people: 1.6 }, FOLEY = 2.5, PAWS = new Set(['pad','dust','grass']);
+export const loudness = (gain, group, kind) => gain <= 0 ? 0 : group === 'interface' ? gain
+  : kind === 'purr' ? gain * 1.5 : group === 'animals' ? Math.min(gain * (PAWS.has(kind) ? 4 : FOLEY), Math.max(gain, .62))
+  : LIFT[group] * gain ** .7 * Math.min(1, gain / .004);
 export const between = (lo, hi) => lo + Math.random() * (hi - lo);
 export const point = ([x, y, z]) => ({ x, y, z });
 
