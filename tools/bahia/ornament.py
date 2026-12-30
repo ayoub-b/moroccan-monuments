@@ -126,8 +126,9 @@ def z_strip():
     return zellij(s, P, lambda p: (BLUE if round(p.centroid.x / a - .5) % 2 else BLACK) if abs(p.centroid.y - a / 2) < .003 else WHITE, 17)
 
 # ---------------------------------------------------------------- carved plaster
-def plaster(s, seed, tone='#d8cdb9', grime=.9):
-    n = noise(s.z.shape, 70, seed, 3); s.z += n * .00012; s.paint(np.ones_like(s.z), tone); s.hollow(grime); s.age(seed + 1, .05, .02); return s
+GROUND_ = '#cbb297'
+def plaster(s, seed, tone='#ebe4d5', grime=.9):
+    n = noise(s.z.shape, 70, seed, 3); top = np.percentile(s.z, 97) + 1e-9; t = np.clip((s.z / top - .06) / .30, 0, 1)[..., None]; t = t * t * (3 - 2 * t); s.z += n * .00012; s.c = np.float32(lin(hexa(GROUND_))) * (1 - t) + np.float32(lin(hexa(tone))) * t; s.hollow(grime * .8); s.age(seed + 1, .05, .02); return s
 def leaf(x, y, l, a, w=.34, bend=.35):
     """half a palmette: a leaf that curls to one side"""
     c, q = math.cos(a), math.sin(a); f = lambda u, v: (x + u * l * c - v * l * q, y + u * l * q + v * l * c)
@@ -199,7 +200,7 @@ def s_painted():
             hp.append(palm(cx + g * .150, cy - .072 * 0 + .085 * 0 - .075, .022)); hq.append(palm(cx + g * .150, cy - .074, .014))
         hp.append(palm(cx, cy - .040, .040)); hq.append(palm(cx, cy - .040, .028))
     ground = s.mask(lambda c: [c.drawCircle((i + .5 * (j % 2)) * a / 36, j * b / 42, .0021, fill(c)) for i in range(37) for j in range(43)]); lo = s.mask(lambda c: [c.drawPath(path(p, False), pen(.0092)) for p in st]); le = s.mask(lambda c: [c.drawPath(path(p), fill(c)) for p in lv]); he = s.mask(lambda c: [c.drawPath(path(p), fill(c)) for p in hp]); hi = s.mask(lambda c: [c.drawPath(path(p), fill(c)) for p in hq]); vn = s.mask(lambda c: [c.drawPath(path(p[4:20] * .55 + p[44:28:-1] * .45, False), pen(.0018)) for p in lv])
-    s.z -= ground * .0022; s.raise_(lo, .0090, .0040); s.raise_(le, .0110, .0060); s.z -= vn * .0022 * (le > .5); s.raise_(he, .0140, .0050); s.z -= (hi > .5) * .0035; plaster(s, 31, '#dccfba'); r = noise(s.z.shape, 14, 3); q = lambda P: s.mask(lambda c: [c.drawPath(path(p), fill(c)) for p in P])
+    s.z -= ground * .0022; s.raise_(lo, .0090, .0040); s.raise_(le, .0110, .0060); s.z -= vn * .0022 * (le > .5); s.raise_(he, .0140, .0050); s.z -= (hi > .5) * .0035; plaster(s, 31, '#e9e1d1'); r = noise(s.z.shape, 14, 3); q = lambda P: s.mask(lambda c: [c.drawPath(path(p), fill(c)) for p in P])
     w = np.clip(1.25 - .35 * r, .3, 1); s.paint(q([p for i, p in enumerate(hq) if i % 3 == 2]) * w, '#8f2a26', .9); s.paint(q([p for i, p in enumerate(hq) if i % 3 != 2]) * w, '#2f4f9d', .85); s.paint(q([p[3:-3] for i, p in enumerate(lv) if i % 9 in (1, 5)]) * w, '#27604a', .85); s.paint(ground * (lo < .5) * (le < .5) * (he < .5), '#7d705e', .5); return s
 
 # ---------------------------------------------------------------- painted cedar
@@ -245,25 +246,6 @@ def c_floral():
     s.lay(s.ink(d, False)); e = s.mask(lambda c: c.drawRect(skia.Rect(.022, .022, a - .022, a - .022), fill(c)), False); s.z -= e * .010; s.z = blur(s.z, 2); return boards(s, 41, 3)
 
 @make
-def c_star():
-    """the ceiling of rays: twenty-four points, lines of gold on red cedar"""
-    a = 1.24; s = Sheet(a, a, 2048 * K, '#8a3a18'); m = a / 2; R = m * .985; n = 24; C = Polygon(ngon(m, m, R, n)); I = cells(chords(m, m, R, n, 11) + chords(m, m, R, n, 8), C); q = []
-    for o in ((0, 0), (a, 0), (0, a), (a, a)): q += chords(*o, m * .62, 12, 5) + chords(*o, m * .62, 12, 4)
-    cor = []; sq = box(0, 0, a, a).difference(C)
-    for g in (sq.geoms if hasattr(sq, 'geoms') else [sq]): cor += cells(q, g)
-    dist_ = lambda p: math.hypot(p.centroid.x - m, p.centroid.y - m) / R; ringz = sorted({round(dist_(p), 2) for p in I}); pal = ['#9c3a18', '#7a2514', '#24502f', '#a4461c', '#6e2013', '#b05a1e', '#7a2514', '#24502f', '#953516', '#6e2013', '#a4461c', '#24502f', '#7a2514']
-    I.sort(key=lambda p: -Polygon(p.exterior).area)
-    def d(c):
-        for p in I: k = min(range(len(ringz)), key=lambda i: abs(ringz[i] - dist_(p))); c.drawPath(path(ring(p)), fill(c, pal[k % len(pal)]))
-        for i, p in enumerate(cor): c.drawPath(path(ring(p)), fill(c, ['#a84a1c', '#7c2a16', '#c56a22', '#2e5a34', '#963a1a'][int(p.area * 1e6) % 5]))
-    s.lay(s.ink(d, False)); L = [ring(p) for p in I + cor]
-    ln = s.mask(lambda c: [c.drawPath(path(p), pen(.0038)) for p in L], False); s.paint(ln, '#d0903a'); s.paint(s.mask(lambda c: [c.drawPath(path(p), pen(.0016)) for p in L], False), '#5b1f10', .9)
-    def drops(c):
-        for p in I + cor:
-            if p.area > 1.6e-4: x, y = p.centroid.x, p.centroid.y; t = math.atan2(y - m, x - m); l = min(.030, math.sqrt(p.area) * .8); foliage(c, x - math.cos(t) * l / 2, y - math.sin(t) * l / 2, l, t, ['#dba85a', '#c9772c', '#e6cf9a'][int(p.area * 1e7) % 3], 0., .34)
-    s.lay(s.ink(drops, False)); s.raise_(ln, .0035, .002); s.lay(s.ink(lambda c: flower(c, m, m, .060, '#c9822c', n=24, eye='#7c2a16'), False)); return boards(s, 43, 4)
-
-@make
 def c_beam():
     """the painted beams: along each a chain of lozenges and stars. u runs along the beam, v across it"""
     L, w = .96, .30; s = Sheet(L, w, 1536 * K, R_); b = .155   # v 0..b: the beam's face; b..w: the board between two beams, sunk
@@ -303,10 +285,10 @@ def c_cornice():
 @make
 def c_door():
     """a painted leaf of a door: stars within stars on dark cedar"""
-    a = .34; s = Sheet(a, a, 1024 * K, '#5a2c18'); L = octo(a, 1, math.radians(60)) ; B = box(-a, -a, 2 * a, 2 * a); P = [p for p in cells(L, B)]; dd = lambda p: round(p.area * 1e5); ks = sorted({dd(p) for p in P if box(-.01, -.01, a + .01, a + .01).contains(p.centroid)}); pal = ['#8c2f1a', '#2f5338', '#a8541f', '#5e2616', '#8f3a1a', '#2f5338']
+    a = .25; s = Sheet(a, a, 1024 * K, '#5a2c18'); L = octo(a, 1, math.radians(60)) ; B = box(-a, -a, 2 * a, 2 * a); P = [p for p in cells(L, B)]; dd = lambda p: round(p.area * 1e5); ks = sorted({dd(p) for p in P if box(-.01, -.01, a + .01, a + .01).contains(p.centroid)}); pal = ['#b4611d', '#7c2c18', '#c27a26', '#8a3a1a', '#a8501c', '#3a4f38']
     L = [(tuple(np.add(p, (i * a, j * a))), tuple(np.add(q, (i * a, j * a)))) for p, q in L for i in (0,) for j in (0,)]
     s.lay(s.ink(lambda c: [c.drawPath(path(ring(p)), fill(c, pal[min(range(len(ks)), key=lambda i: abs(ks[i] - dd(p))) % 6])) for p in P], False)); up = s.mask(lambda c: [c.drawPath(path([p, q], False), pen(.0105)) for p, q in L]); s.paint(up, '#8e4d22'); s.paint(s.mask(lambda c: [c.drawPath(path([p, q], False), pen(.0034)) for p, q in L]), '#d8a348', .85); s.raise_(up, .006, .002)
-    s.lay(s.ink(lambda c: [flower(c, x, y, r, Y_, n=8, eye=R_) for x, y, r in ((a / 2, a / 2, .036), (0, 0, .020), (a, 0, .020), (0, a, .020), (a, a, .020))])); s.hollow(.6); return boards(s, 59, 3, 'y')
+    s.lay(s.ink(lambda c: [flower(c, x, y, r, Y_, n=8, eye=R_) for x, y, r in ((a / 2, a / 2, .026), (0, 0, .015), (a, 0, .015), (0, a, .015), (a, a, .015))])); s.hollow(.6); return boards(s, 59, 3, 'y')
 
 @make
 def w_cedar():
@@ -352,22 +334,6 @@ def r_tile():
     s.z = (hump * (.052 - .012 * g) + (np.abs(f) > .62) * (.010 * (1 - g) + dish * .02)).astype(np.float32); t = r.random((m, n)); k = t[j.astype(int) % m, i.astype(int) % n]; q = noise(s.z.shape, 14, 92, 4); s.c *= np.exp((k - .5) * .7 + q * .10)[..., None] * np.exp(np.stack([(k - .5) * .5 + q * .06, 0 * k, (k - .6) * .5], -1)); lip = np.clip(1 - g / .05, 0, 1) * (hump > .05); s.c = s.c * (1 - lip[..., None] * .5) + np.float32(lin(hexa('#8a6a4a'))) * lip[..., None] * .5; low = (hump < .05)[..., None]; s.c = np.where(low, s.c * .45 + np.float32(lin(hexa('#5b4a38'))) * .25, s.c); return s.hollow(.5, (.008, .02))
 
 @make
-def z_blue():
-    """the low dado of the great rooms: a net of white straps round small stars, blue, black, green and honey"""
-    a = .150; n = 2; s = Sheet(a * n, a * n, 1280 * K); L = octo(a, n, math.radians(67.5)); B = box(-a, -a, a * (n + 1), a * (n + 1)); w = .0052; up = unary_union([LineString(l).buffer(w / 2, cap_style=2, join_style=2) for l in L]).intersection(B); C = [g for g in B.difference(up).geoms if g.area > 2e-6]; e = a * (math.sqrt(2) - 1)
-    near = lambda x, y, ox, oy: math.hypot((x - ox) - round((x - ox) / a) * a, (y - oy) - round((y - oy) / a) * a)
-    def col(p):
-        x, y = p.centroid.x, p.centroid.y; i, j = int(math.floor(x / a)), int(math.floor(y / a))
-        if near(x, y, a / 2, a / 2) < .006: return [BLUE, BLACK][(i + j) % 2]
-        if near(x, y, 0, 0) < .006: return OCHRE
-        return [BLUE, GREEN, BLUE, BLACK][(int(round((x + y) / a * 4)) + 8) % 4] if p.area < 4e-4 else WHITE
-    straps = [g for g in (up.geoms if hasattr(up, 'geoms') else [up])]; cut = []
-    for g in straps:   # the straps are cut into short pieces, as a tiler does
-        for i in range(-2, 2 * n + 2):
-            for j in range(-2, 2 * n + 2): q = g.intersection(box(i * a / 2, j * a / 2, (i + 1) * a / 2, (j + 1) * a / 2)); cut += [h for h in (q.geoms if hasattr(q, 'geoms') else [q]) if h.geom_type == 'Polygon' and h.area > 1e-7]
-    ids = {id(p) for p in cut}; return zellij(s, C + cut, lambda p: WHITE if id(p) in ids else col(p), 19, gap=.0007, dome=.0008)
-
-@make
 def z_crest():
     """the crest of the blue dado: pointed teeth of blue on white over a band"""
     a = .062; h = .135; n = 6; s = Sheet(a * n, h, 1280 * K); P = [Polygon([(i * a + a * .06, h * .30), (i * a + a * .94, h * .30), (i * a + a * .80, h * .44), (i * a + a * .66, h * .50), (i * a + a * .70, h * .60), (i * a + a * .5, h * .97), (i * a + a * .30, h * .60), (i * a + a * .34, h * .50), (i * a + a * .20, h * .44)]) for i in range(-1, n + 1)]; ids = {id(p) for p in P}
@@ -387,33 +353,7 @@ def f_lozenge():
     m = s.mask(lambda c: [c.drawPath(path(ring(p)), fill(c)) for p in slabs]); v, u, f = noise(s.z.shape, 3, 96, 6), noise(s.z.shape, 11, 97, 5), noise(s.z.shape, 60, 98, 3); vein = np.exp(-(v * 6) ** 2) * np.clip(u + .3, 0, 1); seen = {}
     def tone(c):
         for p in slabs: k = (round(p.centroid.x / d * 90) % 90, round(p.centroid.y / d * 90) % 90); q = seen.setdefault(k, r.random(3)); c.drawPath(path(ring(p)), skia.Paint(AntiAlias=False, Color4f=skia.Color4f(float(q[0]), float(q[1]), float(q[2]), 1)))
-    t = s.ink(tone, aa=False); C = np.float32(lin(hexa('#d3cabb'))) * np.exp((t[..., :1] - .5) * .34 + .05 * u[..., None] - .22 * vein[..., None]) * np.exp((t[..., 1:2] - .4) * np.float32([.07, 0, -.13])); s.c = s.c * (1 - m[..., None]) + C * m[..., None]; edge = np.clip(s.dist(m) / .003, 0, 1); s.z = np.where(m > .5, .0012 * edge + (t[..., 2] - .5) * .0007 + u * .00018 + f * .00005, s.z); return s.age(99, .03, .015, 2)
-
-@make
-def c_red():
-    """the high ceiling of the council chamber: medallions and running stems of flowers on red cedar, board by board"""
-    a, h = 1.10, 1.10; s = Sheet(a, h, 1792 * K, '#a8481f'); r = np.random.default_rng(7); G2 = '#3a5a34'
-    med = lambda x, y, w, q: np.vstack([bez((x - w, y), (x - w * .55, y + q * .15), (x - w * .55, y + q), (x, y + q)), bez((x, y + q), (x + w * .55, y + q), (x + w * .55, y + q * .15), (x + w, y)), bez((x + w, y), (x + w * .55, y - q * .15), (x + w * .55, y - q), (x, y - q)), bez((x, y - q), (x - w * .55, y - q), (x - w * .55, y - q * .15), (x - w, y))])
-    def d(c):
-        for cx, cy in ((a * .25, h * .25), (a * .75, h * .75)):
-            for k, (u, w) in enumerate((('#c9772c', 1.), ('#8a2c16', .93), (Y_, .80), ('#a03c1c', .74))): c.drawPath(path(med(cx, cy, .235 * w, .150 * w)), fill(c, u))
-            flower(c, cx, cy, .050, W_, n=10, eye=Y_); [flower(c, cx + g * .085, cy, .026, Y_, n=8, eye=R_) for g in (-1, 1)]; [foliage(c, cx + g * .05, cy + v * .012, .062, (0 if g > 0 else math.pi) + g * v * .75, G2, .3 * g * v, .34) for g in (-1, 1) for v in (-1, 1)]; [flower(c, cx, cy + v * .083, .020, B_, n=6) for v in (-1, 1)]
-        for cx, cy in ((a * .75, h * .25), (a * .25, h * .75)):
-            for g in (-1, 1):
-                for v in (-1, 1):
-                    f = lambda P: np.array([(cx + g * x, cy + v * y) for x, y in P]); stem(c, f(bez((.0, .02), (.06, .11), (.17, .09), (.20, .0))), .0036, '#5f7a3c'); stem(c, f(bez((.045, .075), (.03, .15), (.10, .20), (.16, .185))), .0030, '#5f7a3c'); stem(c, f(bez((.17, .075), (.21, .12), (.25, .11), (.255, .06))), .0026, '#5f7a3c')
-                    for x, y, l, t, b in ((.055, .085, .050, 1.9, .3), (.11, .088, .052, .9, -.3), (.165, .068, .046, .2, .35), (.06, .150, .046, 2.6, .3), (.11, .190, .048, 1.2, -.3), (.215, .110, .040, 1.0, .3), (.02, .045, .046, .2, .3), (.195, .03, .040, 2.6, -.3)): foliage(c, cx + g * x, cy + v * y, l, (t if g > 0 else math.pi - t) * v, G2 if x < .1 else '#6b7f35', b * g * v, .36)
-                    flower(c, cx + g * .165, cy + v * .185, .027, ['#d9b45a', W_][g > 0], n=8, eye=R_); flower(c, cx + g * .255, cy + v * .052, .022, '#d98a3a', n=6, eye=W_); flower(c, cx + g * .10, cy + v * .022, .021, B_, n=6, eye=Y_); flower(c, cx + g * .035, cy + v * .205, .018, W_, n=6, eye=Y_, kind=1)
-            flower(c, cx, cy, .040, Y_, n=10, eye=G2)
-        q = np.random.default_rng(12)
-        for i in range(22):
-            for j in range(5):
-                for b in (0, 1):
-                    x, y = (i + .5) * a / 22, h * (b * .5 + .045 + j * .1025); inn = min(math.hypot((x - cx) / .27, (y - cy) / .17) for cx, cy in ((a * .25, h * .25), (a * .75, h * .75), (a * 1.25, h * .25), (-a * .25, h * .75)))
-                    if inn < 1 or (.0 < abs((x / a) % 1 - (.75 if b == 0 else .25)) < .20): continue
-                    [flower(c, x, y, .013, [Y_, W_, '#d98a3a', B_][int(q.integers(4))], n=6, eye=R_), [foliage(c, x + g * .011, y, .024, (0 if g > 0 else math.pi) + g * .5, G2, .3 * g, .4) for g in (-1, 1)]]
-        for y in (0, h / 2): [c.drawRect(skia.Rect(-.1, y - q, a + .1, y + q), fill(c, k)) for q, k in ((.017, '#4c1a10'), (.013, '#c9822c'), (.0055, '#4c1a10'))]; [c.drawCircle(i * a / 24, y, .0034, fill(c, W_)) for i in range(-1, 26)]
-    s.lay(s.ink(d)); H, W = s.z.shape; j = (np.abs(((np.arange(H) + .5) / H * 4) % 1 - .5) > .4965)[:, None] * np.ones((1, W)); boards(s, 101, 0, crack=1.15); s.c *= (1 - .7 * j)[..., None]; s.z -= j * .002; return s.age(102, .07, .03, 3)
+    t = s.ink(tone, aa=False); C = np.float32(lin(hexa('#dcd9d2'))) * np.exp((t[..., :1] - .5) * .34 + .05 * u[..., None] - .22 * vein[..., None]) * np.exp((t[..., 1:2] - .4) * np.float32([.07, 0, -.13])); s.c = s.c * (1 - m[..., None]) + C * m[..., None]; edge = np.clip(s.dist(m) / .003, 0, 1); s.z = np.where(m > .5, .0012 * edge + (t[..., 2] - .5) * .0007 + u * .00018 + f * .00005, s.z); return s.age(99, .03, .015, 2)
 
 def holed(s, m, relief=.012):
     """what is not covered by m is open: marked by height 0, everything else stands above"""
@@ -422,7 +362,7 @@ def holed(s, m, relief=.012):
 @make
 def w_lattice():
     """turned wood set diagonally: the arches and the rail over the posts of the great court. White; the colour comes with the piece"""
-    a = .20; n = 2; s = Sheet(a, a, 640 * K, '#e9e6de'); d = a / n; L = [((i * d, -.01), ((i + n) * d + .01, a + .0)) for i in range(-n - 1, n + 2)] + [((i * d, 0), ((i - n) * d, a)) for i in range(-1, 2 * n + 2)]; m = s.mask(lambda c: [c.drawPath(path(l, False), pen(.0185)) for l in L] + [c.drawCircle(i * d / 2, j * d / 2, .0165, fill(c)) for i in range(-1, 2 * n + 2) for j in range(-1, 2 * n + 2) if (i + j) % 2 == 0]); holed(s, m); return s.age(111, .06, .01)
+    a = .20; n = 2; s = Sheet(a, a, 640 * K, '#e9e6de'); d = a / n; L = [((i * d, -.01), ((i + n) * d + .01, a + .0)) for i in range(-n - 1, n + 2)] + [((i * d, 0), ((i - n) * d, a)) for i in range(-1, 2 * n + 2)]; m = s.mask(lambda c: [c.drawPath(path(l, False), pen(.0082)) for l in L] + [c.drawCircle(i * d / 2, j * d / 2, .0085, fill(c)) for i in range(-1, 2 * n + 2) for j in range(-1, 2 * n + 2) if (i + j) % 2 == 0]); holed(s, m); return s.age(111, .06, .01)
 
 @make
 def g_iron():
@@ -431,14 +371,6 @@ def g_iron():
     for g in (-1, 1):
         for v in (-1, 1): t = np.linspace(0, 2.35 * TAU, 80); r = .0375 * (1 - t / (2.75 * TAU)); L.append(np.stack([a / 2 + g * (.0425 - r * np.cos(t)), a / 2 + v * (.0425 - r * np.sin(t))], 1))
     m = s.mask(lambda c: [c.drawPath(path(p, False), pen(.0070)) for p in L] + [c.drawPath(path([(x, -.1), (x, a + .1)], False), pen(.0085, cap='butt')) for x in (0, a)] + [c.drawPath(path([(-.1, y), (a + .1, y)], False), pen(.0085, cap='butt')) for y in (0, a)] + [c.drawCircle(a / 2, a / 2, .007, fill(c))]); holed(s, m, .007); return s.age(113, .08, .02)
-
-@make
-def m_glass():
-    """coloured panes in a net of plaster, over the doors"""
-    a = .30; s = Sheet(a, a, 768 * K, '#d8cdb9'); C = ['#c2261d', '#1f4fc0', '#1d8a45', '#e0a51c', '#c2261d', '#1f4fc0']; P = []
-    for i in range(3):
-        for j in range(3): x, y = (i + .5) * a / 3, (j + .5) * a / 3; P.append((star(x, y, a / 6 * .84, 8), C[(i + 2 * j) % 4])); P.append((ngon(x + a / 6, y + a / 6, a / 6 * .32, 4, math.pi / 4), C[(i + j + 1) % 4]))
-    m = s.mask(lambda c: [c.drawPath(path(p), fill(c)) for p, k in P]); [s.paint(s.mask(lambda c: [c.drawPath(path(p), fill(c)) for p, k in P if k == q]), q) for q in set(C)]; s.z = np.where(m > .5, 0, .012 * np.clip(s.dist(1 - m) / .006, 0, 1)); return s
 
 @make
 def m_brass():
@@ -452,7 +384,7 @@ def w_paint():
 
 @make
 def e_soil():
-    a = 1.6; s = Sheet(a, a, 768 * K, '#7a5238'); n, m = noise(s.z.shape, 8, 131, 6), noise(s.z.shape, 60, 132, 3); s.z = n * .006 + m * .0025; s.c *= np.exp(.14 * n + .10 * m)[..., None]; return s.hollow(.6)
+    a = 1.6; s = Sheet(a, a, 768 * K, '#5d4532'); n, m = noise(s.z.shape, 8, 131, 6), noise(s.z.shape, 60, 132, 3); s.z = n * .006 + m * .0025; s.c *= np.exp(.14 * n + .10 * m)[..., None]; return s.hollow(.6)
 
 @make
 def f_blue():
@@ -463,19 +395,244 @@ def f_blue():
     ids = {id(p) for p in P}; P += [g for g in B.difference(unary_union([p.buffer(1e-5, join_style=2) for p in P])).geoms if g.area < a * a]
     return zellij(s, P, lambda p: '#1d2f5c' if id(p) in ids else WHITE, 141, gap=.0012, dome=.0007)
 
+# ---------------------------------------------------------------- fine tile
+@make
+def z_net():
+    """the field of the dadoes: small stars, dark, with white crosses between them; honey only now and then"""
+    a = .066; n = 8; s = Sheet(a * n, a * n, 1536 * K); h = a / 2; P, m = [], {}; B = box(-a, -a, a * (n + 1), a * (n + 1))
+    for i in range(-1, n + 1):
+        for j in range(-1, n + 1): p = Polygon(star(i * a + h, j * a + h, h, 8, h * .7654)); P.append(p); m[id(p)] = (i % n, j % n)
+    P2 = [g for g in B.difference(unary_union([p.buffer(1e-5, join_style=2) for p in P])).geoms if g.area < a * a]
+    def col(p):
+        if id(p) not in m: return WHITE
+        i, j = m[id(p)]; return OCHRE if (i % 4, j % 4) == (2, 2) else [BLACK, BLUE, BLACK, GREEN][(i + 2 * (j % 2)) % 4] if (i + j) % 2 == 0 else [BLUE, BLACK][(i // 2 + j // 2) % 2]
+    return zellij(s, P + P2, col, 211, gap=.0008, dome=.0008)
+
+@make
+def z_lozenge():
+    """the other field: narrow lozenges, blue and white, a black row now and then"""
+    a, b, n = .044, .066, 8; s = Sheet(a * n, b * n, 1200 * K); P, m = [], {}
+    for i in range(-2, 2 * n + 3):
+        for j in range(-2, 2 * n + 3):
+            if (i + j) % 2: continue
+            x, y = i * a / 2, j * b / 2; p = Polygon([(x + a / 2, y), (x, y + b / 2), (x - a / 2, y), (x, y - b / 2)]); P.append(p); m[id(p)] = (i, j)
+    return zellij(s, P, lambda p: WHITE if m[id(p)][1] % 2 else [BLUE, BLUE, BLACK, BLUE][(m[id(p)][1] // 2) % 4], 213, gap=.0008, dome=.0008)
+
+@make
+def z_cobalt():
+    """the plain blue line under and over a dado"""
+    a = .15; s = Sheet(a * 2, .05, 1024 * K); return zellij(s, [box(i * a, .0006, (i + 1) * a, .0494) for i in range(-1, 3)], lambda p: '#1f3f96', 215, gap=.0012)
+
+@make
+def f_green():
+    """the floor of the gallery: lozenges of green and white"""
+    a, b, n = .098, .098, 5; s = Sheet(a * n, b * n, 1024 * K); P, m = [], {}
+    for i in range(-2, 2 * n + 3):
+        for j in range(-2, 2 * n + 3):
+            if (i + j) % 2: continue
+            x, y = i * a / 2, j * b / 2; p = Polygon([(x + a / 2, y), (x, y + b / 2), (x - a / 2, y), (x, y - b / 2)]); P.append(p); m[id(p)] = (i, j)
+    return zellij(s, P, lambda p: WHITE if m[id(p)][1] % 2 else ['#1c4a42', '#1d3f58'][(m[id(p)][0] // 2 + m[id(p)][1] // 2) % 5 == 0], 217, gap=.0014, dome=.0007)
+
+# ---------------------------------------------------------------- plaster: hem, frieze, niches
+@make
+def s_hem():
+    """the band above the tiles that climbs round every door: a running stem with half palmettes between two rows of beads"""
+    a, h = .48, .24; s = Sheet(a, h, 1200 * K); m = h / 2; st, lv = [], []
+    for i in range(-1, 5):
+        x = i * a / 4; g = 1 if i % 2 == 0 else -1; st += [bez((x, m), (x + .03, m + g * .085), (x + .09, m + g * .085), (x + .12, m)), scroll(x + .060, m + g * .012, .040, math.pi / 2 * g + .4, 1.25, g)]
+        lv += [leaf(x + .012, m + g * .030, .062, g * 2.05, .34, .3 * g), leaf(x + .060, m + g * .060, .050, g * .6, .36, -.3 * g), leaf(x + .098, m + g * .034, .056, g * .95, .34, .32 * g), leaf(x + .030, m - g * .012, .050, -g * .7, .36, -.3 * g), leaf(x + .085, m - g * .040, .046, -g * 1.9, .38, .3 * g)]
+    s.raise_(s.mask(lambda c: [c.drawRect(skia.Rect(-1, y - .0045, 2, y + .0045), fill(c)) for y in (.006, h - .006, .030, h - .030)]), .011, .004); s.raise_(s.mask(lambda c: [c.drawCircle(i * a / 30 + a / 60, y, .0050, fill(c)) for i in range(-1, 31) for y in (.018, h - .018)]), .010, .005)
+    s.raise_(s.mask(lambda c: [c.drawPath(path(p, False), pen(.0085)) for p in st]), .0100, .0038); le = s.mask(lambda c: [c.drawPath(path(p), fill(c)) for p in lv]); vn = s.mask(lambda c: [c.drawPath(path(p[4:20] * .55 + p[44:28:-1] * .45, False), pen(.0016)) for p in lv]); s.raise_(le, .0125, .006); s.z -= vn * .0024 * (le > .5); return plaster(s, 221)
+
+@make
+def s_frieze():
+    """the frieze under a ceiling: a net of small stars, and in it round medallions of leaves"""
+    a, h = .96, .60; s = Sheet(a, h, 1536 * K); e = .12; L = [(tuple(np.add(p, (i * e, j * e))), tuple(np.add(q, (i * e, j * e)))) for p, q in octo(e, 1, math.radians(67.5)) for i in range(-1, 9) for j in range(-1, 6)]; hub = [(a * .25, h / 2), (a * .75, h / 2)]
+    disc = s.mask(lambda c: [c.drawCircle(x, y, .155, fill(c)) for x, y in hub]); up = s.mask(lambda c: [c.drawPath(path([p, q], False), pen(.0070)) for p, q in L]) * (disc < .5); s.raise_(up, .0100, .0028); dots = s.mask(lambda c: [c.drawCircle((i + .5) * e, (j + .5) * e, .011, fill(c)) for i in range(-1, 9) for j in range(-1, 6)] + [c.drawCircle(i * e, j * e, .008, fill(c)) for i in range(-1, 9) for j in range(-1, 6)]) * (disc < .5); s.raise_(dots, .0120, .007)
+    s.raise_(s.mask(lambda c: [c.drawCircle(x, y, r, pen(w)) for x, y in hub for r, w in ((.150, .011), (.128, .006), (.040, .007))]), .0135, .0036); lv = [leaf(x + .045 * math.cos(t), y + .045 * math.sin(t), .078, t + g * .42, .34, g * .34) for x, y in hub for t in (TAU * i / 8 for i in range(8)) for g in (-1, 1)]; le = s.mask(lambda c: [c.drawPath(path(p), fill(c)) for p in lv]); s.raise_(le, .0130, .006); s.raise_(s.mask(lambda c: [c.drawPath(path(star(x, y, .030, 8)), fill(c)) for x, y in hub]), .0145, .008); return plaster(s, 223)
+
+@make
+def s_nook():
+    """the other frieze: a row of blind arches filled with leaves"""
+    a, h = .84, .62; s = Sheet(a, h, 1536 * K); n = 3; w = a / n; fr, lv, st = [], [], []
+    for i in range(-1, n + 1):
+        x = (i + .5) * w; r = w * .40; A = np.vstack([[(x - r, .045), (x - r, .33)], bez((x - r, .33), (x - r * 1.05, .47), (x - r * .4, .53), (x, .565)), bez((x, .565), (x + r * .4, .53), (x + r * 1.05, .47), (x + r, .33)), [(x + r, .33), (x + r, .045)]]); fr.append(A)
+        for g in (-1, 1):
+            f = lambda P: np.array([(x + g * u, v) for u, v in P]); st += [f(bez((0, .07), (.055, .13), (.055, .21), (.004, .26))), f(bez((.004, .26), (.05, .32), (.05, .39), (.0, .45))), f(scroll(.060, .120, .024, -math.pi / 2, 1.2, 1)), f(scroll(.055, .315, .022, -math.pi / 2, 1.2, 1))]
+            lv += [f(leaf(.008, .085, .062, 1.0, .34, .3)), f(leaf(.040, .175, .056, .3, .36, .3)), f(leaf(.010, .215, .060, 1.1, .34, -.3)), f(leaf(.040, .350, .050, .5, .36, .3)), f(leaf(.006, .285, .060, 1.0, .34, .3)), f(leaf(.0, .420, .080, 1.2, .30, .34)), f(leaf(w / 2 - .008, .470, .075, 2.0, .34, .3)), f(leaf(w / 2 - .006, .555, .046, 2.7, .36, -.3))]
+    s.raise_(s.mask(lambda c: [c.drawPath(path(p, False), pen(.0070)) for p in st]), .0085, .003); le = s.mask(lambda c: [c.drawPath(path(p), fill(c)) for p in lv]); s.raise_(le, .0115, .006); s.raise_(s.mask(lambda c: [c.drawPath(path(p, False), pen(.0150)) for p in fr] + [c.drawRect(skia.Rect(-1, y - .009, 2, y + .009), fill(c)) for y in (.014, h - .014)]), .0165, .0036); s.z -= s.mask(lambda c: [c.drawPath(path(p, False), pen(.0030)) for p in fr]) * .003; plaster(s, 225)
+    s.paint(s.mask(lambda c: [c.drawPath(path(p, False), pen(.0040)) for p in fr]) * .8, '#3553a0'); return s
+
+@make
+def w_carve():
+    """the carved cedar under the eaves: the same net of palmettes, in dark old wood"""
+    s = s_sebka(); z = s.z / max(s.z.max(), 1e-9); g = noise(s.z.shape, (60, 4), 227, 4); n = noise(s.z.shape, 6, 228, 4); s.c = np.float32(lin(hexa('#2a180e'))) * (1 - z[..., None]) + np.float32(lin(hexa('#7d5130'))) * z[..., None]; s.c *= np.exp(.10 * g + .08 * n)[..., None]; s.hollow(.8); return s
+
+# ---------------------------------------------------------------- painted cedar, large drawing
+SLATE = '#2b4150'
+def meadow(c, inside, bx, seed, n, size, cols, leaves=(G_, '#6d8a3e', '#3f6a48'), line='#5f7a3c', mirror=None, gap=1.02, lw=.0032):
+    """flowers strewn so that they nearly touch, joined by stems, with leaves filling what is left. mirror: x about which it is repeated"""
+    r = np.random.default_rng(seed); x0, y0, x1, y1 = bx; F = []; two = lambda f: (f(1), mirror is not None and f(-1)); X = lambda x, g: x if g > 0 else 2 * mirror - x
+    for k in range(n * 30):
+        q = size[0] + (size[1] - size[0]) * r.random() ** 1.6 * (1 if k < n * 12 else .4); x, y = x0 + r.random() * (x1 - x0), y0 + r.random() * (y1 - y0)
+        if mirror is not None and x < mirror + q * .9 and x > mirror + q * .12: continue
+        if mirror is not None and x < mirror: continue
+        if inside(x, y) < q * 1.15 or any(math.hypot(x - u, y - v) < (q + w) * gap + .010 for u, v, w, *_ in F): continue
+        F.append((x, y, q, int(r.integers(len(cols))), int(r.integers(6, 11)), int(r.random() < .3), r.random() * TAU))
+        if len(F) >= n: break
+    for i, (x, y, q, *_) in enumerate(F[1:], 1):
+        u, v, w = min((f[:3] for f in F[:i]), key=lambda f: math.hypot(f[0] - x, f[1] - y)); d = math.hypot(u - x, v - y); px, py = -(v - y) / d, (u - x) / d; b = .3 * d * (1 if i % 2 else -1)
+        two(lambda g: stem(c, np.array([(X(a, g), b_) for a, b_ in bez((x, y), (x + (u - x) * .3 + px * b, y + (v - y) * .3 + py * b), (x + (u - x) * .7 + px * b, y + (v - y) * .7 + py * b), (u, v))]), lw, line))
+    for i, (x, y, q, *_) in enumerate(F):
+        for j in range(4): t = r.random() * TAU; l = q * (1.5 + .9 * r.random()); (inside(x + math.cos(t) * (q + l * .7), y + math.sin(t) * (q + l * .7)) > .004) and two(lambda g: foliage(c, X(x + math.cos(t) * q * .7, g), y + math.sin(t) * q * .7, l, t if g > 0 else math.pi - t, leaves[(i + j) % len(leaves)], .3 * g * (1 if j % 2 else -1), .36))
+    for x, y, q, k, m, kd, t in F: two(lambda g: flower(c, X(x, g), y, q, cols[k], n=m + 2 * kd, kind=kd, turn=t if g > 0 else math.pi - t, eye=R_ if cols[k] not in (R_, '#c4553a') else Y_))
+
+@make
+def c_cart():
+    """the slopes of a great ceiling: lobed panels of red with a dark oval in the middle, and between them vines on cream"""
+    a, h = 1.30, 1.285; s = Sheet(a, h, 2048 * K, '#d9d2b4'); m, n = a / 2, h / 2; e = .115
+    def lob(k, w=0.):   # the outline of the red panel: straight sides that swell in lobes
+        P = []; W, H = m - e - w, n - .095 - w
+        for t in np.linspace(0, TAU, 240, endpoint=False):
+            x, y = math.cos(t), math.sin(t); q = (abs(x) ** 7 + abs(y) ** 7) ** (-1 / 7); P.append((m + W * x * q * (1 + .030 * math.cos(t * 20)), n + H * y * q * (1 + .030 * math.cos(t * 20))))
+        return P
+    Lp = Polygon(lob(0)); oval = lambda k: [(m + .150 * k * math.cos(t) * (1 + .05 * math.cos(t * 12)), n + .225 * k * math.sin(t) * (1 + .05 * math.cos(t * 12))) for t in np.linspace(0, TAU, 160, endpoint=False)]; Ov = Polygon(oval(1.32)); r = np.random.default_rng(5)
+    def d(c):
+        out = lambda x, y: -Lp.exterior.distance(Point(x, y)) if Lp.contains(Point(x, y)) else min(Lp.exterior.distance(Point(x, y)) - .012, .2)
+        # vines in the borders
+        for q in (0, a): stem(c, np.array([(q + .040 * math.sin(y / h * TAU * 2), y) for y in np.linspace(-.1, h + .1, 90)]), .0055, '#3b5a34')
+        for q in (0, h): stem(c, np.array([(x, q + .034 * math.sin(x / a * TAU * 2)) for x in np.linspace(-.1, a + .1, 90)]), .0055, '#3b5a34')
+        for i in range(26):
+            y = (i + .5) * h / 26; x = .040 * math.sin(y / h * TAU * 2); g = 1 if i % 2 else -1; foliage(c, x, y, .068, (0 if g > 0 else math.pi) + g * .7, ['#2f5338', '#4f7240'][i % 4 // 2], .3 * g, .40); foliage(c, a + x, y, .068, (0 if g > 0 else math.pi) + g * .7, ['#2f5338', '#4f7240'][i % 4 // 2], .3 * g, .40); i % 3 == 0 and [flower(c, q + x - g * .042, y, .0175, [B_, '#b8392a', '#7a4a94'][i // 3 % 3], n=6, eye=Y_) for q in (0, a)]
+        for i in range(26):
+            x = (i + .5) * a / 26; y = .034 * math.sin(x / a * TAU * 2); g = 1 if i % 2 else -1; [foliage(c, x, q + y, .056, g * (math.pi / 2 - .5), ['#2f5338', '#4f7240'][i % 4 // 2], .3 * g, .40) for q in (0, h)]; i % 3 == 1 and [flower(c, x, q + y - g * .036, .0155, ['#b8392a', B_, '#7a4a94'][i // 3 % 3], n=6, eye=Y_) for q in (0, h)]
+        for w, k in ((-.014, D_), (-.006, '#cf8f2a'), (.016, '#7a1f14'), (.022, '#b5461f')): c.drawPath(path(lob(0, w)), fill(c, k))
+        ins = lambda x, y: min(Lp.exterior.distance(Point(x, y)) - .026, Ov.exterior.distance(Point(x, y)) - .004) if Lp.contains(Point(x, y)) and not Ov.contains(Point(x, y)) else -1
+        meadow(c, ins, (m, e, a - e, h - .08), 41, 46, (.017, .042), [W_, Y_, B_, '#e2b06a', '#7c1f18', '#c9d0dc'], leaves=('#24462f', '#4f6f36', '#6d7a34'), line='#3f5a30', mirror=m)
+        for k, u in ((1.34, '#5a1a12'), (1.28, '#d9a033'), (1.12, '#5a1a12'), (1.07, '#cfd3dc'), (1.0, '#33264a')): c.drawPath(path(oval(k)), fill(c, u))
+        for g in (-1, 1):
+            for v in (-1, 1):
+                f = lambda P: np.array([(m + g * x, n + v * y) for x, y in P])
+                for P in (scroll(.040, .050, .032, math.pi, 1.4, -1), scroll(.090, .030, .026, 0, 1.3, 1), scroll(.052, .125, .028, math.pi, 1.3, -1), bez((0, .0), (.02, .06), (.0, .13), (.0, .19)), bez((.012, .16), (.04, .17), (.05, .15), (.076, .14)), bez((.02, .01), (.05, .0), (.08, .0), (.12, .004)), scroll(.022, .175, .014, 0, 1.2, 1)): stem(c, f(P), .0052, '#dfe0e6')
+        for v in (-1, 1): [flower(c, m, n + v * y, q, k, n=8, eye=R_) for y, q, k in ((.345, .034, W_), (.425, .026, Y_))]; [foliage(c, m, n + v * .318, .06, v * (math.pi / 2) + g * .9, '#24462f', .3 * g, .4) for g in (-1, 1)]
+    s.lay(s.ink(d)); H = s.z.shape[0]; j = (np.abs(((np.arange(H) + .5) / H * 5) % 1 - .5) > .4968)[:, None] * np.ones((1, s.W)); boards(s, 231, 0, crack=.8); s.c *= (1 - .55 * j)[..., None]; s.z -= j * .002; return s.age(232, .06, .03, 3)
+
+@make
+def c_vine():
+    """a border of the great ceilings: pale volutes on dark green between lines of red and cream"""
+    a, h = .52, .22; s = Sheet(a, h, 1280 * K, '#22392c')
+    def d(c):
+        for y, w, k in ((0, .014, '#8f221c'), (.014, .008, W_), (h - .014, .014, '#8f221c'), (h - .022, .008, W_), (.022, .004, Y_), (h - .026, .004, Y_)): c.drawRect(skia.Rect(-.1, y, a + .1, y + w), fill(c, k))
+        for i in range(-1, 5):
+            x = (i + .5) * a / 4; g = 1 if i % 2 else -1; y = h / 2
+            for w, k in ((.0165, '#7f8f6a'), (.0115, '#e3dfc4')): stem(c, np.array([(x + g * u, v) for u, v in np.vstack([scroll(-.004, y + .034, .036, -math.pi / 2, 1.15, 1)[::-1], scroll(.004, y - .034, .036, math.pi / 2, 1.15, 1)])]), w, k)
+            flower(c, x + a / 8, y + .046, .015, ['#b8392a', B_][i % 2], n=6, eye=Y_); flower(c, x + a / 8, y - .046, .015, [Y_, W_][i % 2], n=6); [foliage(c, x + a / 8, y, .040, t, '#5f8a4c', .3, .4) for t in (math.pi / 2, -math.pi / 2)]
+    s.lay(s.ink(d)); return boards(s, 235, 0)
+
+@make
+def c_arches():
+    """a register of the cedar cornice: little arches with a bouquet in each, a line of lozenges below"""
+    a, h = .69, .36; s = Sheet(a, h, 1536 * K, '#7d1f19'); n = 3; w = a / n
+    def d(c):
+        for y, q, k in ((0, .010, D_), (.010, .030, W_), (.040, .006, D_), (h - .020, .020, '#2f5338'), (h - .026, .006, Y_)): c.drawRect(skia.Rect(-.1, y, a + .1, y + q), fill(c, k))
+        for i in range(-1, 24): x = i * a / 22; c.drawPath(path([(x, .025), (x + a / 44, .037), (x + a / 22, .025), (x + a / 44, .013)]), fill(c, [R_, G_, B_][i % 3] if i % 22 else R_))
+        for i in range(-1, n + 1):
+            x = (i + .5) * w; r = w * .40; A = lambda q: np.vstack([[(x - r + q, .052 + q), (x - r + q, .19)], bez((x - r + q, .19), (x - r * 1.0 + q, .27), (x - r * .35, .30 - q), (x, .322 - q)), bez((x, .322 - q), (x + r * .35, .30 - q), (x + r * 1.0 - q, .27), (x + r - q, .19)), [(x + r - q, .052 + q)]]); [c.drawPath(path(A(q)), fill(c, k)) for q, k in ((0, D_), (.004, '#e3d9bd'), (.013, D_), (.016, ['#28402f', '#2b3f5c', '#28402f'][i % 3]))]
+            for g in (-1, 1): stem(c, np.array([(x + g * u, v) for u, v in bez((0, .075), (.03, .12), (.06, .14), (.052, .19))]), .0030, '#86a05f'); flower(c, x + g * .050, .200, .019, W_, n=8); flower(c, x + g * .046, .118, .016, Y_, n=7); foliage(c, x + g * .015, .10, .045, .9 if g > 0 else math.pi - .9, '#5f8a4c', .3 * g, .36); foliage(c, x + g * .02, .185, .040, .3 if g > 0 else math.pi - .3, '#5f8a4c', .3 * g, .36); foliage(c, x + g * (w / 2 - .004), .255, .050, math.pi - 1.0 if g > 0 else 1.0, '#c9822c', .3 * g, .40)
+            flower(c, x, .160, .026, '#c4553a', n=9, eye=Y_); flower(c, x, .245, .021, B_, n=8); stem(c, np.array([(x, .06), (x, .14)]), .0032, '#86a05f'); flower(c, x + w / 2, .305, .016, W_, n=7)
+    s.lay(s.ink(d)); s.z = blur(s.mask(lambda c: [c.drawRect(skia.Rect(-.1, .052, a + .1, .30), fill(c))]), 3) * -.004; return boards(s, 237, 0)
+
+@make
+def c_muq():
+    """the cornice of cells round a star ceiling, painted facet by facet"""
+    a, h = .48, .40; s = Sheet(a, h, 1280 * K, '#6e2417'); n = 4; w = a / n; t = h / 3; up = []
+    def cell(c, x, y, k):
+        r = w * .5; b = y + t * 1.02; L = [(x - r, y), (x, y), (x, y + t * .55), (x - r * .55, y + t * .80), (x - r, y + t * .45)]; R = [(2 * x - p, q) for p, q in L]; [c.drawPath(path(P), fill(c, q)) for P, q in ((L, '#d9d2c0'), (R, '#5a4a44'))]; c.drawPath(path([(x - r * .55, y + t * .80), (x, y + t * .55), (x + r * .55, y + t * .80), (x, b)]), fill(c, ['#a8421f', '#b9611c'][k % 2])); c.drawPath(path([(x - r, y + t * .45), (x - r * .55, y + t * .80), (x, b), (x - r, b)]), fill(c, '#2b2a30')); c.drawPath(path([(x + r, y + t * .45), (x + r * .55, y + t * .80), (x, b), (x + r, b)]), fill(c, '#33405a'))
+        [c.drawPath(path(P, k2), pen(.0022, D_)) for P, k2 in ((L, True), (R, True))]; c.drawCircle(x, y + t * .82, .0065, fill(c, Y_))
+    def d(c):
+        for j in range(3): [cell(c, (i + (.5 if j % 2 else 0)) * w, j * t, i + j) for i in range(-1, n + 2)]
+    s.lay(s.ink(d, True)); y = (s.H - 1 - np.arange(s.H))[:, None] / s.ppm * np.ones((1, s.W)); s.z = ((y / t) % 1) * -.012 + .012; return boards(s, 239, 0)
+
+@make
+def c_octo():
+    """an eighth of the great star ceiling: its point is the middle of the octagon (top), its foot the side. Eight stars of sixteen points in a ring, small stars between them, flowers in what is left"""
+    A, w, h = 2.5, 2.10, 2.5; s = Sheet(w, h, 2304 * K, '#a5441d'); O = np.array((w / 2, h)); rho = A / (1 + math.sin(math.pi / 8)) * .985; R = rho * math.sin(math.pi / 8) * .985; at = lambda q, t: O + q * np.array((math.sin(t), -math.cos(t)))
+    def petal(c, x, y, r0, r1, t, wd, k, line='#ecd9a6', lw=.0095):
+        u, v = np.array((math.sin(t), -math.cos(t))), np.array((math.cos(t), math.sin(t))); p = np.array((x, y)); P = [p + u * r0, p + u * (r0 + (r1 - r0) * .22) + v * wd * .62, p + u * (r0 + (r1 - r0) * .68) + v * wd, p + u * r1, p + u * (r0 + (r1 - r0) * .68) - v * wd, p + u * (r0 + (r1 - r0) * .22) - v * wd * .62]; c.drawPath(path(P), fill(c, k)); c.drawPath(path(P), pen(lw + .005, D_)); c.drawPath(path(P), pen(lw, line)); m = p + u * (r0 + (r1 - r0) * .56); flower(c, m[0], m[1], wd * .46, [W_, Y_][k == SLATE], n=6, eye=R_)
+    def great(c, x, y, r, n, t0, pal):
+        for i in range(n): t = t0 + TAU * (i + .5) / n; u = np.array((math.sin(t), -math.cos(t))); p = np.array((x, y)); c.drawPath(path([p + u * r * .70, p + np.array((math.sin(t - .13), -math.cos(t - .13))) * r * .87, p + u * r * 1.02, p + np.array((math.sin(t + .13), -math.cos(t + .13))) * r * .87]), fill(c, '#d99a2a')); c.drawPath(path([p + u * r * .70, p + np.array((math.sin(t - .13), -math.cos(t - .13))) * r * .87, p + u * r * 1.02, p + np.array((math.sin(t + .13), -math.cos(t + .13))) * r * .87]), pen(.005, D_))
+        for i in range(n): petal(c, x, y, r * .40, r, t0 + TAU * i / n, r * math.sin(math.pi / n) * .70, pal[i % len(pal)])
+        for q, k, l in ((.44, '#7a1f14', '#ecd9a6'), (.29, SLATE, '#ecd9a6'), (.17, '#d99a2a', D_)): P = [(x + r * q * (1 if j % 2 == 0 else .74) * math.sin(t0 + math.pi * j / n), y - r * q * (1 if j % 2 == 0 else .74) * math.cos(t0 + math.pi * j / n)) for j in range(2 * n)]; c.drawPath(path(P), fill(c, k)); c.drawPath(path(P), pen(.0075, l))
+        flower(c, x, y, r * .10, W_, n=8)
+    def d(c):
+        r = np.random.default_rng(9); F = []   # flowers of the ground, drawn alike in every eighth
+        for k in range(9000):
+            q, t = .60 + (A * 1.09 - .60) * math.sqrt(r.random()), r.random() * math.pi / 8; z = .013 + .017 * r.random(); x, y = q * math.sin(t), q * math.cos(t)
+            if q * math.cos(t) > A - .15 or math.hypot(x, y - rho) < R * 1.05 + z or q < 1.13 + z or x < z * .9 and x > .002 or q * math.sin(math.pi / 8 - t) < z * .9 or any(math.hypot(x - u, y - v) < z + e + .012 for u, v, e, _ in F): continue
+            F.append((x, y, z, int(r.integers(5))))
+        for k in range(-3, 4):
+            for g in (-1, 1):
+                T = k * math.pi / 4; rt = lambda x, y: O + np.array((x * g * math.cos(T) + y * math.sin(T), -(y * math.cos(T) - x * g * math.sin(T))))
+                for x, y, z, i in F: p = rt(x, y); [foliage(c, p[0], p[1], z * 2.3, t0 + i, ['#24462f', '#5d7a34'][i % 2], .3, .4) for t0 in (0, 2.1, 4.2)]
+                for x, y, z, i in F: p = rt(x, y); flower(c, p[0], p[1], z, [W_, Y_, B_, '#e2b06a', '#7c1f18'][i], n=7, eye=R_ if i != 4 else Y_)
+        for k in range(-3, 4):   # rays that tie the stars together
+            p = at(rho, k * math.pi / 4); [c.drawPath(path([p + R * .98 * np.array((math.sin(t), -math.cos(t))), p + R * 1.24 * np.array((math.sin(t), -math.cos(t)))], False), pen(.0085, '#ecd9a6')) for t in (k * math.pi / 4 + TAU * i / 16 for i in range(16))]
+        for k in range(-3, 4): T = k * math.pi / 4; p = at(rho, T); great(c, p[0], p[1], R, 16, T, [SLATE, '#8f221c', '#2f5338', '#8f221c'])
+        for k in range(-4, 4):
+            T = (k + .5) * math.pi / 4
+            for q, z in ((A * 1.0824 * .905, .165), (rho * .70, .105)): p = at(q, T); P = star(p[0], p[1], z, 8, turn=T); c.drawPath(path(P), fill(c, SLATE)); c.drawPath(path(P), pen(.013, D_)); c.drawPath(path(P), pen(.0085, '#ecd9a6')); flower(c, p[0], p[1], z * .52, Y_, n=8)
+        for i in range(24): petal(c, O[0], O[1], .66, 1.10, TAU * i / 24, .070, [SLATE, '#8f221c', '#c9772c'][i % 3])
+        for q, k, l in ((1.125, D_, .020), (1.125, '#d99a2a', .012), (.64, D_, .05), (.64, '#ecd9a6', .034)): c.drawCircle(O[0], O[1], q, pen(l, k))
+        great(c, O[0], O[1], .60, 16, 0, ['#8f221c', SLATE, '#8f221c', '#2f5338'])
+        for y, q, k in ((0, .030, D_), (.030, .070, '#7d1f19'), (.100, .012, '#ecd9a6'), (.112, .006, D_)): c.drawRect(skia.Rect(-.1, y, w + .1, y + q), fill(c, k))
+        for i in range(-13, 14): flower(c, w / 2 + i * .0797, .065, .024, [Y_, W_, B_][i % 3], n=8)
+    s.lay(s.ink(d, False)); boards(s, 241, 0, crack=.5); s.c *= 1.05; return s.age(242, .05, .02, 3)
+
+@make
+def c_coffer():
+    """a coffer: flowers on slate round an eight-pointed star, the same in every quarter"""
+    a = .80; s = Sheet(a, a, 1536 * K, SLATE); m = a / 2
+    def d(c):
+        for q, k in ((0, '#7a2414'), (.028, '#d99a2a'), (.036, D_), (.042, '#e3d9bd'), (.050, D_), (.054, SLATE)): c.drawRect(skia.Rect(q, q, a - q, a - q), fill(c, k))
+        ins = lambda x, y: min(min(x, y, a - x, a - y) - .062, math.hypot(x - m, y - m) - .165)
+        meadow(c, ins, (m, .06, a - .06, a - .06), 71, 34, (.016, .040), [W_, Y_, '#c4553a', '#e2b06a', B_, '#b8392a'], leaves=('#5f8a4c', '#86a05f', '#3f6a48'), line='#86a05f', mirror=m)
+        for z, k, l in ((.160, '#8f221c', '#ecd9a6'), (.105, '#c9772c', D_), (.070, SLATE, '#ecd9a6')): P = star(m, m, z, 8); c.drawPath(path(P), fill(c, k)); c.drawPath(path(P), pen(.007, l))
+        [flower(c, m + .118 * math.cos(t), m + .118 * math.sin(t), .015, Y_, n=6) for t in (TAU * i / 8 for i in range(8))]; flower(c, m, m, .046, W_, n=10)
+    s.lay(s.ink(d, False)); e = s.mask(lambda c: c.drawRect(skia.Rect(.054, .054, a - .054, a - .054), fill(c)), False); s.z = blur(-e * .006, 2); return boards(s, 243, 4)
+
 @make
 def c_bouquet():
-    """the painted panels of doors and shutters: a bouquet on dark green"""
-    a = .46; h = .92; s = Sheet(a, h, 896 * K, '#26352f'); m = a / 2; r = np.random.default_rng(5)
+    """the panels of doors and shutters: an almond of flowers that fills a dark field, in a frame with notched corners"""
+    a = .50; h = .80; s = Sheet(a, h, 1024 * K, '#6e3a20'); m = a / 2; al = lambda y: .172 * max(0, math.sin(math.pi * min(1, max(0, (y - .13) / .60)))) ** .62
+    def fr(q): e = .045; return [(q + e, q), (a - q - e, q), (a - q - e, q + e * .5), (a - q, q + e), (a - q, h - q - e), (a - q - e, h - q - e * .5), (a - q - e, h - q), (q + e, h - q), (q + e, h - q - e * .5), (q, h - q - e), (q, q + e), (q + e, q + e * .5)]
     def d(c):
-        c.drawRect(skia.Rect(0, 0, a, h), fill(c, '#7a3218')); c.drawRoundRect(skia.Rect(.030, .030, a - .030, h - .030), .03, .03, fill(c, Y_)); c.drawRoundRect(skia.Rect(.037, .037, a - .037, h - .037), .03, .03, fill(c, '#26352f'))
-        for g in (-1, 1):
-            f = lambda P: np.array([(m + g * x, y) for x, y in P])
-            for P in (((0, .13), (.02, .3), (.13, .28), (.12, .44)), ((0, .2), (.03, .42), (.15, .46), (.10, .60)), ((0, .3), (.02, .55), (.09, .6), (.045, .73)), ((0, .16), (.05, .22), (.09, .22), (.105, .30))): stem(c, f(bez(*P)), .0030, '#a9893f')
-            for i in range(26): y = .24 + .56 * r.random(); w = .155 * math.sin(math.pi * min(1, (y - .20) / .62)) ** .8; x = w * (.12 + .88 * r.random()); foliage(c, m + g * x, y, .034, (r.random() * 2.4 - .5) if g > 0 else math.pi - (r.random() * 2.4 - .5), ['#5d7a3c', '#7f8a3c', '#3f6a48'][i % 3], .3 * g, .36)
-            for x, y, q, k, kd in ((.12, .44, .030, '#c4553a', 0), (.10, .60, .026, W_, 1), (.05, .72, .023, '#d98a3a', 0), (.07, .37, .024, B_, 0), (.105, .30, .020, W_, 0), (.065, .52, .026, Y_, 0), (.145, .52, .017, B_, 1), (.035, .64, .018, B_, 0), (.045, .25, .018, '#c4553a', 1)): flower(c, m + g * x, y, q, k, n=8, eye=R_ if k != '#c4553a' else Y_, kind=kd)
-        flower(c, m, .45, .036, W_, n=10, eye=R_); flower(c, m, .58, .027, '#c4553a', n=8, eye=Y_); flower(c, m, .32, .026, Y_, n=8); flower(c, m, .80, .022, B_, n=8, kind=1); P = np.vstack([bez((m - .022, .07), (m - .05, .10), (m - .04, .15), (m - .015, .165)), bez((m + .015, .165), (m + .04, .15), (m + .05, .10), (m + .022, .07))]); c.drawPath(path(P), fill(c, Y_)); c.drawPath(path(P), pen(.002, D_))
-    s.lay(s.ink(d, False)); return boards(s, 151, 2, 'y')
+        for q, k in ((.024, '#b98a3a'), (.032, '#6e3a20'), (.040, '#b98a3a'), (.045, '#22332c')): c.drawPath(path(fr(q)), fill(c, k))
+        ins = lambda x, y: al(y) - abs(x - m)
+        for g in (-1, 1): stem(c, np.array([(m + g * u, v) for u, v in bez((0, .11), (.02, .2), (.10, .24), (.13, .40))]), .0034, '#8a8a4c')
+        meadow(c, ins, (m, .15, a - .05, .73), 81, 30, (.013, .030), ['#d8cdb0', '#b9502f', '#c98f36', '#5f78ac', '#d9a27a', '#a83c2a'], leaves=('#5d7a4c', '#7f8a4c', '#3f6a50'), line='#8a8a4c', mirror=m)
+        flower(c, m, .43, .036, '#d8cdb0', n=10); flower(c, m, .32, .026, '#b9502f', n=9, eye=Y_); flower(c, m, .54, .028, '#c98f36', n=9); flower(c, m, .64, .021, '#5f78ac', n=8); flower(c, m, .715, .016, '#d8cdb0', n=7)
+        P = np.vstack([bez((m - .024, .068), (m - .055, .092), (m - .044, .135), (m - .018, .150)), bez((m + .018, .150), (m + .044, .135), (m + .055, .092), (m + .024, .068))]); c.drawPath(path(P), fill(c, '#c98f36')); c.drawPath(path(P), pen(.0022, D_))
+    s.lay(s.ink(d, False)); e = s.mask(lambda c: c.drawPath(path(fr(.045)), fill(c)), False); s.z = blur(-e * .006, 2); boards(s, 251, 2, 'y', 1.2); return s.age(252, .09, .03, 3)
+
+@make
+def m_glass():
+    """coloured panes that touch: rings of petals round an eye, held by dark joints"""
+    a = .30; b = a * math.sqrt(3) / 2 * 2; s = Sheet(a, b, 896 * K, '#241d18'); C = ['#c81e14', '#1746c8', '#128a3c', '#e8a80e']; P = []
+    for i in range(-1, 3):
+        for j in range(-1, 4):
+            x, y = (i + .5 * (j % 2)) * a, j * b / 2; k = (i * 2 + j) % 4 if False else (j % 2) * 2
+            P.append((ngon(x, y, .034, 16), C[3])); P += [([(x + q * math.cos(t + d), y + q * math.sin(t + d)) for q, d in ((.038, -.47), (.084, -.50), (.112, -.26), (.120, 0), (.112, .26), (.084, .50), (.038, .47))], C[k + n % 2]) for n in range(6) for t in (math.pi / 6 + n * math.pi / 3,)]
+            P += [(ngon(x + .1732 * math.cos(t), y + .1732 * math.sin(t), .054, 6, t), [C[1], '#e9dcc0', C[0]][(n + j) % 3]) for n in range(6) for t in (n * math.pi / 3 + math.pi / 6,) if n < 2] + [(ngon(x + a / 2 * math.cos(n * math.pi / 3), y + a / 2 * math.sin(n * math.pi / 3), .031, 4, n * math.pi / 3), C[(n + 2) % 3]) for n in range(3)]
+    s.lay(s.ink(lambda c: [c.drawPath(path(p), fill(c, k)) for p, k in P])); m = s.mask(lambda c: [c.drawPath(path(p), fill(c)) for p, k in P]); s.z = np.where(m > .5, 0, .010 * np.clip(s.dist(1 - m) / .004, 0, 1)); return s
+
+@make
+def c_stripe():
+    """the ceiling of the gallery: boards in stripes of white, blue and red, beams white with a red edge"""
+    a, h = .96, .30; s = Sheet(a, h, 1024 * K, '#e6e1d2')
+    def d(c):
+        for y, w, k in ((0, .012, '#a83224'), (.143, .012, '#a83224'), (.155, .024, '#2f5fb0'), (.191, .030, '#a83224'), (.233, .010, '#2f5338'), (.255, .030, '#2f5fb0')): c.drawRect(skia.Rect(-.1, y, a + .1, y + w), fill(c, k))
+        for i in range(-1, 9): x = (i + .5) * a / 8; flower(c, x, .078, .026, ['#a83224', '#2f5fb0'][i % 2], n=8, eye=Y_); [foliage(c, x + g * .026, .078, .036, (0 if g > 0 else math.pi) + .3 * g, G_, .3 * g, .4) for g in (-1, 1)]
+    s.lay(s.ink(d)); return boards(s, 261, 0)
 
 if __name__ == '__main__':
     import time; os.makedirs(OUT, exist_ok=True); f = OUT + '/sheets.json'; J = json.load(open(f)) if os.path.exists(f) else {}

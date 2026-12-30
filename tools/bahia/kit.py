@@ -63,9 +63,11 @@ class Kit:
         """poly in (x, z)"""
         s.flat(affinity.scale(poly, 1, -1, origin=(0, 0)), (0, y, 0), (1, 0, 0), (0, 0, -1), layer, uv, d)
     def ceiling(s, poly, y, layer, uv=None, d=None): s.flat(poly, (0, y, 0), (1, 0, 0), (0, 0, 1), layer, uv, d)
-    def lathe(s, x, y, z, prof, layer, n=20, d=None, uv=(1, 0), sq=0):
+    def lathe(s, x, y, z, prof, layer, n=20, d=None, uv=(1, 0), sq=0, flute=None):
         """prof: (radius, height) from below; sq > 0 squares the circle"""
-        a = np.linspace(0, TAU, n + 1); c, q = np.cos(a), np.sin(a); f = (np.abs(c) ** sq + np.abs(q) ** sq) ** (-1 / sq) if sq else 1; rows = np.array([[(x + r * cc * ff, y + h, z - r * qq * ff) for r, h in prof] for cc, qq, ff in zip(c, q, np.broadcast_to(f, a.shape))]); R = rows; n_, m = R.shape[:2]
+        a = np.linspace(0, TAU, n + 1); c, q = np.cos(a), np.sin(a); f = (np.abs(c) ** sq + np.abs(q) ** sq) ** (-1 / sq) if sq else 1; rows = np.array([[(x + r * cc * ff, y + h, z - r * qq * ff) for r, h in prof] for cc, qq, ff in zip(c, q, np.broadcast_to(f, a.shape))])
+        if flute: c0, c1, dp = flute; O_ = np.array((x, 0, z)); w = np.ones(rows.shape[:2]); w[1::2, c0:c1 + 1] -= dp; rows = O_ + (rows - O_) * np.stack([w, np.ones_like(w), w], -1)
+        R = rows; n_, m = R.shape[:2]
         du = np.roll(R[:-1], -1, 0) - np.roll(R[:-1], 1, 0); du = np.vstack([du, du[:1]]); dv = np.gradient(R, axis=1); N = np.cross(du, dv); N /= np.linalg.norm(N, axis=2, keepdims=True) + 1e-9
         sh = s.sheets[layer]; rm = max(p[0] for p in prof); lu = a * rm; lv = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(np.array(prof), axis=0).T))]); ch = s.chart(lu[-1], lv[-1], d); A, B = np.meshgrid(lu, lv, indexing='ij'); i, j = np.meshgrid(np.arange(n_ - 1), np.arange(m - 1), indexing='ij'); q = (i * m + j).ravel(); T = np.concatenate([np.stack([q, q + m, q + m + 1], 1), np.stack([q, q + m + 1, q + 1], 1)])
         s.push(R.reshape(-1, 3), N.reshape(-1, 3), np.stack([A.ravel(), B.ravel()], 1) / (np.array([sh['w'], sh['h']]) * uv[0]), np.stack([A.ravel() / lu[-1], B.ravel() / max(lv[-1], 1e-6)], 1), T, layer, ch)

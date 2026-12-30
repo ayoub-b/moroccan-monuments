@@ -2,12 +2,14 @@ import * as THREE from 'three'; import { mat, castIn } from '../core/shade.js'; 
 // What lies round the palace, for whoever flies up: the rose houses of the medina with their terraces, and the minaret of the Koutoubia eleven hundred metres off, where the other model begins. Outlines from the map, heights partly estimated.
 const surf2 = (g, S) => { g.setAttribute('aSurf', new THREE.BufferAttribute(S, 2)); return g; };
 export const KOUTOUBIA = [-992.8, -565.5], TURN = 21.4 - 16.2;
-export function land() {
+export function land(J) {
   const g = new THREE.Group(); g.name = 'land'; g.heightAt = () => 0; g.green = () => 0; g.dry = () => .5; g.tread = () => 'stone'; g.ready = Promise.resolve();
   const m = mat({}, /* glsl */`vec2 p = vWP.xz; vec4 a = nz(p * .017), b = nz(p * .23), c = nz(p * 1.9), d = nz(p * 7.3); float r = length(p); vec3 q = blocks(p.yx + (b.rg - .5) * .016, .20, .26, .2); float fine = clamp(1.25 - px * 26., 0., 1.), j = (1. - smoothstep(.004, .012 + px, q.x)) * fine;
     vec3 lane = mix(${rgb(.60, .49, .42)}, ${rgb(.68, .56, .475)}, q.y) * (.80 + .34 * b.r); lane = mix(lane, lane * .62, j); vec3 dust = mix(${rgb(.665, .505, .395)}, ${rgb(.755, .615, .495)}, smoothstep(.3, .7, a.r * .6 + b.g * .4)) * (.84 + .3 * c.g); vec3 field = mix(${rgb(.36, .38, .22)}, ${rgb(.62, .52, .38)}, smoothstep(.35, .62, nz(p * .0021).r * .6 + a.a * .4)); alb = mix(mix(lane, dust, smoothstep(.45, .75, a.g * .5 + b.a * .5)), field, smoothstep(1150., 1700., r)); rgh = .92; slp = rlf(vWP, 1.3, vec2(.0014, .006)) * exp(-dist * .01);`);
-  const G = new THREE.CircleGeometry(9000, 96).rotateX(-Math.PI / 2), o = new THREE.Mesh(surf2(G, new Float32Array(G.attributes.position.count * 2).fill(1)), m); o.position.y = -.07; o.receiveShadow = true; g.add(o); return g;
+  const G = J?.land ? around(J.land) : new THREE.CircleGeometry(9000, 96).rotateX(-Math.PI / 2), o = new THREE.Mesh(surf2(G, new Float32Array(G.attributes.position.count * 2).fill(1)), m); o.position.y = -.07; o.receiveShadow = true; g.add(o); return g;
 }
+// the plain with a palace's ground left out of it
+const around = ([a, b, c, d]) => { const s = new THREE.Shape().absarc(0, 0, 9000, 0, 6.2831853); s.holes.push(new THREE.Path([[a, b], [c, b], [c, d], [a, d]].map(([x, z]) => new THREE.Vector2(x, -z)))); return new THREE.ShapeGeometry(s, 48).rotateX(-Math.PI / 2); };
 const area = (R) => { let A = 0; for (let i = 0; i < R.length; i++) { const a = R[i], b = R[(i + 1) % R.length]; A += a[0] * b[1] - b[0] * a[1]; } return A / 2; };
 export function* houses(buf, { low = false } = {}) {
   const dv = new DataView(buf), T = { P: [], N: [], U: [], S: [], I: [] }, F = { P: [], N: [], U: [], S: [], I: [] }; let o = 0, k = 0;
@@ -27,8 +29,8 @@ export function* houses(buf, { low = false } = {}) {
   return g;
 }
 // the minaret as one sees it from here: its true size, its four faces only in outline; whoever flies to it lands in the model of the Koutoubia itself
-export function minaret() {
+export function minaret(at = KOUTOUBIA, turn = TURN) {
   const M = new Mesher(), b = (w, y0, y1, s) => { M.seed = s; M.box(-w, y0, -w, w, y1, w); }; b(6.38, -1, 51.4, 0); b(6.5, 47.2, 50.2, 1); for (let i = 0; i < 6; i++) for (const s of [-1, 1]) { const c = (i - 2.5) * 1.74; M.seed = 0; M.box(c - .5, 51.4, s > 0 ? 5.82 : -6.28, c + .5, 53.9, s > 0 ? 6.28 : -5.82); M.box(s > 0 ? 5.82 : -6.28, 51.4, c - .5, s > 0 ? 6.28 : -5.82, 53.9, c + .5); } b(3.4, 51.4, 62.2, 0); M.seed = 2; M.lathe([[2.9, 62.2], [2.7, 63.5], [1.9, 64.8], [.001, 65.6]], 14); for (const [r, y] of [[.95, 66.4], [.7, 67.7], [.45, 68.7]]) { M.seed = 3; M.lathe([[.001, y - r], [r * .8, y - r * .6], [r, y], [r * .8, y + r * .6], [.001, y + r]], 12); }
   const m = mat({ side: THREE.DoubleSide }, `float s = vSurf.y; vec4 a = tri(vWP, .13); alb = ${rgb(.70, .52, .40)} * (.80 + .36 * a.r); if (s > .5 && s < 1.5) alb = mix(${rgb(.16, .42, .38)}, ${rgb(.80, .80, .72)}, step(.5, fract((vWP.x + vWP.z) * .6))); if (s > 2.5) { alb = ${rgb(.83, .62, .26)}; metal = 1.; rgh = .3; } else if (s < .5) { vec2 f = vec2(fract((abs(vWN.x) > .5 ? vWP.z : vWP.x) * .16), fract(vWP.y * .085)); alb *= 1. - .30 * step(.28, f.x) * step(f.x, .72) * step(.2, f.y) * step(f.y, .72) * step(8., vWP.y); } glow = alb * vec3(1., .72, .45) * uLamp * 1.5 * exp(-max(0., 30. - vWP.y) * .01);`);
-  const o = new THREE.Mesh(M.geometry(), m), g = new THREE.Group(); o.position.set(KOUTOUBIA[0], 0, KOUTOUBIA[1]); o.rotation.y = TURN * Math.PI / 180; o.castShadow = false; g.add(o); g.name = 'koutoubia'; return g;
+  const o = new THREE.Mesh(M.geometry(), m), g = new THREE.Group(); o.position.set(at[0], 0, at[1]); o.rotation.y = turn * Math.PI / 180; o.castShadow = false; g.add(o); g.name = 'koutoubia'; return g;
 }

@@ -35,22 +35,23 @@ def light(pal, out):
         for i, k in enumerate(SETS): webp(f'{out}/light_{k}{tag}.webp', q8(rz(E[i][H - used:], s))[..., ::-1], q)
         webp(f'{out}/lean{tag}.webp', np.concatenate([np.hstack([q8(rz(U[i][(H - used) // 2:], s)), q8(rz(V[i][(H - used) // 2:], s))]) for i in range(len(SETS))]), 84)
     # the floors from above, a cell of half a metre
-    x0, z0, c = -136, -60, .5; w, h = 340, 224; F = np.concatenate([D[k] for k in D.files if k.startswith('z_')]); P, N, U2 = D['P'], D['N'], D['U2']; a, b, cc = (P[F[:, i]] for i in range(3)); f = (N[F[:, 0], 1] > .9) & (np.maximum(np.maximum(a[:, 1], b[:, 1]), cc[:, 1]) < 1.); F = F[f]; a, b, cc = a[f], b[f], cc[f]; u = b - a; v = cc - a; A = .5 * np.abs(u[:, 0] * v[:, 2] - u[:, 2] * v[:, 0]); n = np.clip(np.ceil(A / .02), 1, 200000).astype(int); idx = np.repeat(np.arange(len(F)), n); r1, r2 = rng.random(len(idx)), rng.random(len(idx)); s = np.sqrt(r1); W3 = np.stack([1 - s, s * (1 - r2), s * r2], 1); p = np.einsum('ij,ijk->ik', W3, P[F[idx]]); t = np.einsum('ij,ijk->ik', W3, U2[F[idx]]); i = ((p[:, 0] - x0) / c).astype(int); j = ((p[:, 2] - z0) / c).astype(int); ok = (i >= 0) & (j >= 0) & (i < w) & (j < h); i, j, t = i[ok], j[ok], t[ok]; R = []
-    cnt = np.zeros((h, w)); np.add.at(cnt, (j, i), 1); from scipy import ndimage as nd; near, (jj, ii) = nd.distance_transform_edt(cnt == 0, return_indices=True)
-    for k in range(len(SETS)):
+    x0, z0, c, w, h = J.get('grid', (-136, -60, .5, 340, 224)); deep = J.get('deep'); F = np.concatenate([D[k] for k in D.files if k.startswith('z_')]); P, N, U2 = D['P'], D['N'], D['U2']; a, b, cc = (P[F[:, i]] for i in range(3)); f = (N[F[:, 0], 1] > .9) & (np.maximum(np.maximum(a[:, 1], b[:, 1]), cc[:, 1]) < 1.); F = F[f]; a, b, cc = a[f], b[f], cc[f]; low = a[:, 1] < (deep if deep is not None else -1e9); u = b - a; v = cc - a; A = .5 * np.abs(u[:, 0] * v[:, 2] - u[:, 2] * v[:, 0]); n = np.clip(np.ceil(A / .02), 1, 200000).astype(int); idx = np.repeat(np.arange(len(F)), n); r1, r2 = rng.random(len(idx)), rng.random(len(idx)); s = np.sqrt(r1); W3 = np.stack([1 - s, s * (1 - r2), s * r2], 1); p = np.einsum('ij,ijk->ik', W3, P[F[idx]]); t = np.einsum('ij,ijk->ik', W3, U2[F[idx]]); i = ((p[:, 0] - x0) / c).astype(int); j = ((p[:, 2] - z0) / c).astype(int); ok = (i >= 0) & (j >= 0) & (i < w) & (j < h); low = low[idx][ok]; i_, j_, t_ = i[ok], j[ok], t[ok]; R = []; from scipy import ndimage as nd
+    for part, k in [(q, k) for q in range(1 if deep is None else 2) for k in range(len(SETS))]:   # a palace with rooms under the ground has two such maps, one below the other
+        s = low == bool(part); i, j, t = i_[s], j_[s], t_[s]; cnt = np.zeros((h, w)); np.add.at(cnt, (j, i), 1); near, (jj, ii) = nd.distance_transform_edt(cnt == 0, return_indices=True)
+       
         e = E[k]; q = e[np.clip(((1 - t[:, 1]) * H).astype(int), 0, H - 1), np.clip((t[:, 0] * W).astype(int), 0, W - 1)] ** G; g = np.zeros((h, w, 3)); np.add.at(g, (j, i), q); g = g / np.maximum(cnt, 1)[..., None]; R.append(np.clip(g[jj, ii], 0, 1) ** (1 / G))
     webp(out + '/floor.webp', q8(np.concatenate(R))[..., ::-1], 92); J['floor'] = dict(x=x0, z=z0, cell=c, w=w, h=h); K = json.load(open(out + '/palace.json')); K.update(light=J['light'], floor=J['floor']); json.dump(K, open(out + '/palace.json', 'w'), separators=(',', ':'))
-def town(out, R=1250):
-    from shapely.geometry import Polygon; import build; ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); b = base64.b64decode(json.load(open(ROOT + '/public/data/marrakech/city.json'))); KM = (-7.99359, 31.62412); kx = 111320 * math.cos(math.radians(KM[1])); ky = 110870; t = math.radians(21.4); C, S = math.cos(t), math.sin(t); q = math.radians(16.2); c, s = math.cos(q), math.sin(q); ox = (KM[0] + 7.9820) * 111320 * math.cos(math.radians(31.6216)); oy = (KM[1] - 31.6216) * ky
+def town(out, R=1250, pal=None):
+    from shapely.geometry import Polygon; J = json.load(open(pal + '/palace.json')) if pal else {}; ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); b = base64.b64decode(json.load(open(ROOT + '/public/data/marrakech/city.json'))); KM = (-7.99359, 31.62412); kx = 111320 * math.cos(math.radians(KM[1])); ky = 110870; t = math.radians(21.4); C, S = math.cos(t), math.sin(t); q = math.radians(J.get('turn', 16.2)); c, s = math.cos(q), math.sin(q); ox = (KM[0] + 7.9820) * 111320 * math.cos(math.radians(31.6216)); oy = (KM[1] - 31.6216) * ky; E0, N0 = J.get('at') or (41.8325 - ox, 9.59 - oy)
     def here(u, v):   # the Koutoubia's axes -> metres east and north of the palace's point -> the palace's axes
-        e = ox + 29.3 + u * C - v * S - 41.8325; n = oy - 3.7 + u * S + v * C - 9.59; return e * c + n * s, -e * s + n * c
-    o = 0; keep = bytearray(); n = 0; own = build.OUT.buffer(-1.0)
+        e = 29.3 + u * C - v * S - E0; n = -3.7 + u * S + v * C - N0; return e * c + n * s, -e * s + n * c
+    o = 0; keep = bytearray(); n = 0; OUT = Polygon([(a, b) for a, b in J['outline']]); own = OUT.buffer(-1.0)
     while o < len(b):
         k, tag = np.frombuffer(b, '<u2', 2, o); base = np.frombuffer(b, '<i2', 1, o + 4)[0]; ht = np.frombuffer(b, '<u2', 1, o + 6)[0]; p = np.frombuffer(b, '<i2', 2 * k, o + 8).reshape(-1, 2) / 10; o += 8 + 4 * int(k); x, y = here(p[:, 0], p[:, 1])
         if math.hypot(x.mean(), y.mean()) > R: continue
         g = Polygon(np.stack([x, -y], 1)).buffer(0)
         if g.is_empty or g.intersection(own).area > .12 * g.area: continue
-        g = g.difference(build.OUT)
+        g = g.difference(OUT)
         if g.is_empty: continue
         for g in (g.geoms if hasattr(g, 'geoms') else [g]):
             if g.area < 6: continue
@@ -61,4 +62,4 @@ if __name__ == '__main__':
     if 'mesh' in W: mesh(pal, out)
     if 'sheets' in W: sheets(orn, pal, out)
     if 'light' in W: light(pal, out)
-    if 'town' in W: town(out)
+    if 'town' in W: town(out, pal=pal)

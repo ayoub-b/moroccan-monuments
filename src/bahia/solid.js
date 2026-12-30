@@ -11,7 +11,7 @@ export class Solid extends Firm {
   // an eight-sided basin: its edge stands up, its floor lies low
   rim({ ring, y0, y, hollow }) { const n = ring.length, c = ring.reduce((a, p) => [a[0] + p[0] / n, a[1] + p[1] / n], [0, 0]), R = Math.max(...ring.map((p) => Math.hypot(p[0] - c[0], p[1] - c[1]))), k = Math.max(.6, (hollow * 1.08) / R), q = ring.map(([a, b]) => [c[0] + (a - c[0]) * k, c[1] + (b - c[1]) * k]); for (let i = 0; i < n; i++) { const j = (i + 1) % n; this.shape([ring[i], ring[j], q[j], q[i]], y0, y); } this.shape(q, y0, .03); }
   // the room a point is in, or null under the sky and in the galleries
-  roomAt(p, m = 0) { for (const r of this.rooms) if (p.x > r.x0 - m && p.x < r.x1 + m && p.z > r.z0 - m && p.z < r.z1 + m && p.y < r.y1 && p.y > -.5) return r; return null; }
+  roomAt(p, m = 0) { for (const r of this.rooms) if (p.x > r.x0 - m && p.x < r.x1 + m && p.z > r.z0 - m && p.z < r.z1 + m && p.y < r.y1 && p.y > (r.y ?? 0) - .5) return r; return null; }
   calm(p) { return !!this.roomAt(p); }
   bed(x, z) { for (const R of this.beds || []) if (within(R, x, z)) return true; return false; }
   closed(x, z) { return (Math.abs(x) < 25 && Math.abs(z) < 15) || (x > -91 && x < -77.5 && z > -4 && z < 12) || (x > -34 && x < 11 && z > -53 && z < -22); }   // a court with walls all round

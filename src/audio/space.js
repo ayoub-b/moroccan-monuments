@@ -70,7 +70,7 @@ function atRampart(lines, eye) {
 export function zone(player, eye, bridge, walls) {
   if (player.hall?.(eye)) return 'hall';
   if (player.solid?.roomAt?.(eye)) return 'room';
-  if (HERE.rooms) return eye.y < 6 && player.solid.covered?.(eye.x, eye.z) ? 'pavilion' : eye.y < 7 && player.solid.closed?.(eye.x, eye.z) ? 'court' : 'open';
+  if (HERE.rooms) return eye.y < 6 && player.solid.covered?.(eye.x, eye.z, eye.y) ? 'pavilion' : eye.y < 7 && player.solid.closed?.(eye.x, eye.z) ? 'court' : 'open';
   if (!rabat) {
     const {x,y,z}=eye;
     const height=y-(player.solid?.land?.heightAt(x,z) ?? 0);
