@@ -1,9 +1,9 @@
 import '../site/esplanade.js'; import * as THREE from 'three'; import { World as Palace } from '../bahia/world.js'; import { land, houses, minaret } from '../bahia/town.js'; import { L } from '../bahia/palace.js'; import { life } from '../site/life.js'; import { flockAt } from '../site/rouah_life.js'; import { aeries } from '../marrakech/wild.js'; import { breath, rest } from '../core/steps.js';
-import { Solid } from './solid.js'; import { garden } from './garden.js'; import { sounds } from './sounds.js'; import { WAYS } from './ways.js'; import { Ruin } from './tour.js';
+import { Solid } from './solid.js'; import { garden } from './garden.js'; import { sounds } from './sounds.js'; import { WAYS, TRAILS } from './ways.js'; import { Ruin } from './tour.js';
 // El Badi: the same way of building as the Bahia (light traced beforehand, live sun, mirrors), turned inside out. Nearly all of it lies under the open sky; what is roofed lies under the ground, where the lamps burn by day.
 export const KOUTOUBIA = [-511.6, -808.7], TURN = 21.4 - 15.25, NESTS = [[-71, -48], [-71, 28], [-40, -56], [20.6, -56], [68.4, -20], [68.4, 24], [-50, 56], [-65.6, -6.6], [30, 56]];
 export class World extends Palace {
-  view = [[47, 1.6, -13.4], [0, 1.4, -4]]; kit = { Solid, garden, sounds, WAYS, Tour: Ruin, land, houses, minaret: () => minaret(KOUTOUBIA, TURN), dawn: 7.4 };
+  trails = TRAILS; view = [[47, 1.6, -13.4], [0, 1.4, -4]]; kit = { Solid, garden, sounds, WAYS, Tour: Ruin, land, houses, minaret: () => minaret(KOUTOUBIA, TURN), dawn: 7.4, exact: true };
   async start() {
     L.cave.value.set(18, 50.02, 52, 90); L.caveK.value = .55; await super.start(); const M = this.mirrors, S = this.solid; if (M) { M.plane = (p) => (p.y > -.4 && p.y < 60 && !S.covered(p.x, p.z, p.y) && !(p.y < 3 && S.under(p.x, p.z) && p.y < 0) ? -.62 : null); M.sheet = this.garden.water; }
   }

@@ -10,12 +10,12 @@ TQ, WT, BK, OC, BL = '#4f9d8c', '#ddd6c6', '#26262e', '#b98a34', '#3c5f92'
 @make
 def e_pise():
     """rammed earth: lifts of eighty-five centimetres, the holes of the scaffold in rows between them, sixty years of rain on every course"""
-    a, h = 6.6, 3.4; s = Sheet(a, h, 2048 * K, '#b98463'); r = np.random.default_rng(301); H, W = s.z.shape; y = ((H - 1 - np.arange(H)) / s.ppm)[:, None] * np.ones((1, W)); x = (np.arange(W) / s.ppm)[None] * np.ones((H, 1))
+    a, h = 6.6, 3.4; s = Sheet(a, h, 2048 * K, '#c79c7d'); r = np.random.default_rng(301); H, W = s.z.shape; y = ((H - 1 - np.arange(H)) / s.ppm)[:, None] * np.ones((1, W)); x = (np.arange(W) / s.ppm)[None] * np.ones((H, 1))
     n, m, f, g = noise((H, W), 3, 302, 6), noise((H, W), 16, 303, 5), noise((H, W), 90, 304, 3), noise((H, W), (4, 26), 305, 4); lift = np.floor(y / .85 + 1e-6); e = (y / .85) % 1; L = r.random(4)
     s.z = n * .012 + m * .007 + f * .0016 + g * .003; joint = np.exp(-(np.minimum(e, 1 - e) * .85 / .022) ** 2) * np.clip(.65 + .5 * m, 0, 1); s.z -= joint * .020; s.z -= np.clip(m - 1.1, 0, 1) * .022; layer = np.sin(y * TAU / .17 + n * 1.2) * .5 + .5; s.z += layer * .0025
     tone = np.take(L, lift.astype(int) % 4); s.c *= np.exp(.10 * (tone - .5) + .07 * n + .06 * m + .03 * f)[..., None] * np.exp(np.stack([.03 * n, 0 * n, -.05 * n], -1)); s.c *= np.exp(-.10 * joint)[..., None]
     peb = [(r.random() * a, r.random() * h, .006 + .016 * r.random() ** 3) for _ in range(1500)]; pm = s.mask(lambda c: [c.drawOval(skia.Rect(px - q, py - q * .7, px + q, py + q * .7), fill(c)) for px, py, q in peb]); s.raise_(pm, float(np.percentile(s.z, 88)), .006); pc = (pm * .55)[..., None]; s.c = s.c * (1 - pc) + np.float32(lin(hexa('#c9a688'))) * np.exp(.25 * m)[..., None] * pc
-    white = np.clip((noise((H, W), 5, 306, 5) - .9) * 1.6, 0, .55)[..., None]; s.c = s.c * (1 - white) + np.float32(lin(hexa('#d8b89c'))) * white   # lime that has come out, and the last of the render
+    white = np.clip((noise((H, W), 9, 306, 6) - .5) * .5, 0, .30)[..., None]; s.c = s.c * (1 - white) + np.float32(lin(hexa('#d8b89c'))) * white   # lime that has come out, and the last of the render
     holes = [((i + .5 + .14 * (r.random() - .5)) * a / 6, j * .85 + .045 + .02 * r.random(), .05 + .018 * r.random(), .055 + .02 * r.random()) for j in range(4) for i in range(6) if r.random() < .93]; hm = s.mask(lambda c: [c.drawRoundRect(skia.Rect(px - q, py, px + q, py + v * 1.7), q * .5, q * .5, fill(c)) for px, py, q, v in holes]); d = np.clip(s.dist(hm) / .022, 0, 1); lo = float(s.z.min()); s.z = np.where(hm > .5, s.z * (1 - d) + (lo - .055) * d, s.z)
     for px, py, q, v in holes:   # rain runs out of them
         k = np.exp(-((x - px) / (q * .9)) ** 2) * (y < py) * np.exp(-(py - y) / .28); s.c *= np.exp(-.14 * k)[..., None]
@@ -27,16 +27,16 @@ def e_brick():
     a, h = 1.32, .96; s = Sheet(a, h, 1536 * K, '#c3a88c'); r = np.random.default_rng(311); n, m, f = noise(s.z.shape, 6, 312, 5), noise(s.z.shape, 30, 313, 4), noise(s.z.shape, 110, 314, 2); s.z = m * .0012 + f * .0005; P = []
     for j in range(16):
         y = j * .06; x = -.3 + (j % 2) * .165
-        while x < a + .3: w = .27 + .05 * r.random(); P.append((x, y + .008, w, .036 + .008 * r.random(), r.random(3), r.random() < .06)); x += w + .012 + .01 * r.random()
+        while x < a + .3: w = .27 + .05 * r.random(); P.append((x, y + .008, w, .036 + .008 * r.random(), r.random(3), r.random() < .018)); x += w + .012 + .01 * r.random()
         x0 = x - a
-    cols = ['#a35f41', '#b57450', '#94523a', '#bd8460', '#a86a4c']; tn = np.ones_like(s.z)
+    cols = ['#a9694c', '#b57a58', '#9f6248', '#bb8765', '#ac7354']; tn = np.ones_like(s.z)
     for k in range(5): pm = s.mask(lambda c: [c.drawPath(path([(x + .004 * q[0], y + .003 * q[1]), (x + w, y + .004 * q[2]), (x + w - .004 * q[1], y + v), (x + .003, y + v - .003 * q[0])]), fill(c)) for x, y, w, v, q, gone in P if not gone and int(q[0] * 5) == k]); s.paint(pm, cols[k], .92); s.raise_(pm, .010 + .0022 * k, .007)
-    hol = s.mask(lambda c: [c.drawRect(skia.Rect(x, y, x + w, y + v), fill(c)) for x, y, w, v, q, gone in P if gone]); s.z -= hol * .02; s.c *= (1 - .55 * hol)[..., None]; s.z -= np.clip(n - .9, 0, 1) * .006; s.c *= np.exp(.09 * n + .08 * m + .04 * f)[..., None]; lime = np.clip((n - .8) * .9, 0, .6)[..., None]; s.c = s.c * (1 - lime) + np.float32(lin(hexa('#cfb498'))) * lime; s.hollow(.7); return s
+    hol = s.mask(lambda c: [c.drawRect(skia.Rect(x, y, x + w, y + v), fill(c)) for x, y, w, v, q, gone in P if gone]); s.z -= hol * .02; s.c *= (1 - .55 * hol)[..., None]; s.z -= np.clip(n - .9, 0, 1) * .006; s.c *= np.exp(.09 * n + .08 * m + .04 * f)[..., None]; lime = np.clip(.16 + .22 * n + .16 * m, 0, .55)[..., None]; s.c = s.c * (1 - lime) + np.float32(lin(hexa('#c9a98c'))) * lime; s.hollow(.7); return s
 
 @make
 def e_render():
     """the rough render of the lower rooms: thrown on by hand, rose, cracked"""
-    a = 2.2; s = Sheet(a, a, 1536 * K, '#c4957a'); n, m, f = noise(s.z.shape, 4, 321, 6), noise(s.z.shape, 34, 322, 5), noise(s.z.shape, 100, 323, 2); l = np.clip(m, -.5, 1.2); s.z = l * .0045 + n * .003 + f * .0006; s.c *= np.exp(.05 * n + .05 * m)[..., None] * np.exp(np.stack([.02 * n, 0 * n, -.04 * n], -1)); r = np.random.default_rng(324); cr = []
+    a = 2.2; s = Sheet(a, a, 1536 * K, '#cba78f'); n, m, f = noise(s.z.shape, 4, 321, 6), noise(s.z.shape, 34, 322, 5), noise(s.z.shape, 100, 323, 2); l = np.clip(m, -.5, 1.2); s.z = l * .0045 + n * .003 + f * .0006; s.c *= np.exp(.05 * n + .05 * m)[..., None] * np.exp(np.stack([.02 * n, 0 * n, -.04 * n], -1)); r = np.random.default_rng(324); cr = []
     for i in range(16):
         x, y = r.random(2) * a; t = r.random() * TAU; P = [(x, y)]
         for k in range(40): t += r.normal() * .45; x += math.cos(t) * .022; y += math.sin(t) * .022; P.append((x, y))
@@ -51,7 +51,7 @@ def f_pave():
         for i in range(-1, 5): x = i * l + (j % 4) * l / 4; P.append((x, j * b, r.random(3)))
     s.z[:] = 0; seen = {}
     for k in range(6):
-        pm = s.mask(lambda c: [c.drawRect(skia.Rect(x + .003, y + .003, x + l - .003, y + b - .003), fill(c)) for x, y, q in P if int(seen.setdefault((round(x % a, 3), round(y, 3)), q)[0] * 6) == k]); s.paint(pm, ['#cfae97', '#d6b9a3', '#c8a48c', '#d9c0ab', '#cba992', '#d3b49b'][k]); s.raise_(pm, .0035 + .0006 * k, .004)
+        pm = s.mask(lambda c: [c.drawRect(skia.Rect(x + .003, y + .003, x + l - .003, y + b - .003), fill(c)) for x, y, q in P if int(seen.setdefault((round(x % a, 3), round(y, 3)), q)[0] * 6) == k]); s.paint(pm, ['#c9ad9c', '#d1b8a9', '#c1a292', '#d5c0b2', '#c4a697', '#cdb2a3'][k]); s.raise_(pm, .0035 + .0006 * k, .004)
     n, m, f = noise(s.z.shape, 4, 332, 5), noise(s.z.shape, 24, 333, 4), noise(s.z.shape, 90, 334, 2); s.c *= np.exp(.06 * n + .04 * m + .02 * f)[..., None]; s.z += m * .0004; return s.hollow(.5)
 
 def lozenges(a, b, n, m, col, seed, px, gone=.0, **k):
@@ -102,7 +102,23 @@ def w_minbar():
     ch = []
     for p, q in L:
         p, q = np.array(p), np.array(q); l = np.linalg.norm(q - p); u = (q - p) / l; v = np.array([-u[1], u[0]]); k = max(1, int(l / .0056)); [ch.append([p + u * (i + .5) * l / k + u * .0019, p + u * (i + .5) * l / k + v * .0019, p + u * (i + .5) * l / k - u * .0019, p + u * (i + .5) * l / k - v * .0019]) for i in range(k)]
-    s.paint(s.mask(lambda c: [c.drawPath(path(p), fill(c)) for p in ch]), '#e6d6b0'); s.hollow(.7); return s.age(373, .08, .03)
+    s.paint(s.mask(lambda c: [c.drawPath(path(p), fill(c)) for p in ch]), '#e6d6b0'); s.hollow(.7); s.c = s.c; return s
+
+@make
+def w_riser():
+    """the face of a step: four horseshoe arches on slim columns, a plant with curling leaves in each"""
+    a, h = .78, .319; s = Sheet(a, h, 2048 * K, '#5a3019'); n = noise(s.z.shape, (3, 40), 391, 5); s.c *= np.exp(.10 * n)[..., None]; r = np.random.default_rng(392); w = a / 4; R = .066; B = '#d9c49a'; IN = []; COL = []; LV = []
+    for i in range(4):
+        x = w * (i + .5); q = Point(x, .178).buffer(R, 48).intersection(box(x - R, .140, x + R, .3)); IN.append(unary_union([q, box(x - .052, .030, x + .052, .145)])); COL += [box(x - .068, .030, x - .054, .140), box(x + .054, .030, x + .068, .140)]
+        for j in range(5):
+            y = .045 + .034 * j; k = .052 - .003 * j
+            for g in (-1, 1): LV.append(leaf(x, y, k, math.pi / 2 - g * (1.05 - .10 * j), .34, .5 * g))
+        LV.append(leaf(x, .20, .040, math.pi / 2, .40, 0))
+    m = s.mask(lambda c: [c.drawPath(path(ring(p)), fill(c)) for p in IN]); s.paint(m, '#2f1a10'); s.raise_(m, -.002, .002); e = s.mask(lambda c: [c.drawPath(path(ring(p)), pen(.0085)) for p in IN]); s.paint(e, B); s.raise_(e, .0018, .0015); s.paint(s.mask(lambda c: [c.drawPath(path(ring(p)), pen(.0030)) for p in IN]), '#2a1710')
+    cm = s.mask(lambda c: [c.drawPath(path(ring(p)), fill(c)) for p in COL]); s.paint(cm, '#a87445'); s.raise_(cm, .002, .002); lm = s.mask(lambda c: [c.drawPath(path(p), fill(c)) for p in LV] + [c.drawPath(path([(w * (i + .5), .032), (w * (i + .5), .205)], False), pen(.004)) for i in range(4)]) * (m > .5); s.paint(lm, '#c79a63'); s.raise_(lm, .003, .002)
+    def band(c):
+        for y in (.013, h - .013): c.drawPath(path([(0, y), (a, y)], False), pen(.014, cap='butt'))
+    b = s.mask(band); s.paint(b, B); s.raise_(b, .002, .002); s.paint(s.mask(lambda c: [c.drawPath(path([(x - .004, y), (x, y + .0045), (x + .004, y), (x, y - .0045)]), fill(c)) for y in (.013, h - .013) for x in np.arange(.006, a, .012)]), '#2a1710'); return s.hollow(.6)
 
 @make
 def x_plan():

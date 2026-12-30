@@ -3,11 +3,11 @@
 # tools/pages_koutoubia.sh makes a dry run and leaves the pages in $KEEP, if given; PUSH=1 puts them online.
 set -e; D=koutoubia; ROOT=$(git rev-parse --show-toplevel); cd "$ROOT"; [ -z "$(git status --porcelain)" ] || { echo "commit first: what is online must match a commit"; exit 1; }
 SRC=$(git rev-parse --short HEAD); OUT=$(mktemp -d); trap 'set +e; cd "$ROOT"; git worktree remove --force "$OUT/w" 2>/dev/null; rm -rf "$OUT"' EXIT
-ONLY=marrakech VITE_RABAT=../hassan/ VITE_BAHIA=../bahia/ npx vite build --outDir "$OUT/b" --emptyOutDir > /dev/null; mv "$OUT/b/marrakech.html" "$OUT/b/index.html"; sed -i 's#<head>#<head><meta name="robots" content="noindex">#' "$OUT/b/index.html"
-find "$OUT/b/data" -maxdepth 1 -type f ! -name life.json -delete; rm -rf "$OUT/b/still.webp" "$OUT/b/still_bahia.webp" "$OUT/b/data/bahia"   # the maps of Rabat are not needed here; the animals (life.json) are the same in both cities
+ONLY=marrakech VITE_RABAT=../hassan/ VITE_BAHIA=../bahia/ VITE_BADI=../badi/ npx vite build --outDir "$OUT/b" --emptyOutDir > /dev/null; mv "$OUT/b/marrakech.html" "$OUT/b/index.html"; sed -i 's#<head>#<head><meta name="robots" content="noindex">#' "$OUT/b/index.html"
+find "$OUT/b/data" -maxdepth 1 -type f ! -name life.json -delete; rm -rf "$OUT/b/still.webp" "$OUT/b/still_bahia.webp" "$OUT/b/data/bahia" "$OUT/b/still_badi.webp" "$OUT/b/data/badi"   # the maps of Rabat are not needed here; the animals (life.json) are the same in both cities
 [ -s "$OUT/b/data/life.json" ] || { echo "stopped: data/life.json is missing, the town would never be finished"; exit 1; }
 git worktree prune; git fetch -q origin gh-pages; git worktree add -q --detach "$OUT/w" FETCH_HEAD
-node tools/offline.mjs "$OUT/b" koutoubia ../ "$OUT/w/pack.json" "$OUT/w/hassan/pack.json" "$OUT/w/bahia/pack.json"   # last: part of the app of the front page, works without a network
+node tools/offline.mjs "$OUT/b" koutoubia ../ "$OUT/w/pack.json" "$OUT/w/hassan/pack.json" "$OUT/w/bahia/pack.json" "$OUT/w/badi/pack.json"   # last: part of the app of the front page, works without a network
 [ -s "$OUT/b/pack.json" ] || { echo "stopped: pack.json is missing, installed phones would never get a newer version"; exit 1; }
 cd "$OUT/w"; rm -rf "$D"; cp -r ../b "$D"; git add -A
 OTHER=$(git diff --cached --name-only | grep -v "^$D/" || true); [ -z "$OTHER" ] || { echo "stopped, this would change other pages:"; echo "$OTHER"; exit 1; }
