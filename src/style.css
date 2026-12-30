@@ -68,3 +68,7 @@ body { background: none; }   /* so that the still picture behind the title is se
 @media (prefers-reduced-motion: reduce) { #whisper { transition: opacity .2s; transform: translate(-50%, 0); } }
 /* the title: to be one of them on the first row, to watch them on the second */
 @media (min-width: 560px) { #go { display: grid; grid-template-columns: max-content max-content; } }
+/* upright phones, once there are two places or more to fly on to: the four ways to begin stand two by two, and the title stays clear of the buttons at the top. The third place is one step further, on the front page */
+@media (max-width: 520px) and (max-aspect-ratio: 1) { #intro:has(#twin2:not([hidden])) { #twin3 { display: none; } .twin { margin-top: 2px; } #go { display: grid; grid-template-columns: 1fr 1fr; margin-top: 16px; } #go button { padding: 8px 12px; font-size: .9375rem; line-height: 1.2; } } }
+@media (max-width: 520px) and (max-aspect-ratio: 1) and (max-height: 600px) { #intro:has(#twin2:not([hidden])) #other { display: none; } }
+@media (max-height: 480px) and (min-aspect-ratio: 1) { #intro:has(#twin2:not([hidden])) { #twin3 { display: none; } .twin, #sub { margin-top: 0; } #go { flex-wrap: nowrap; } #go button { padding: 8px 14px; font-size: .9375rem; white-space: nowrap; } } }

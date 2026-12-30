@@ -21,6 +21,8 @@
 
 The Bahia Palace is drawn by rule in the manner of the palace, without copying any panel; its rooms are estimates and its light is traced from the model alone: [sources/bahia/SOURCES.md](sources/bahia/SOURCES.md), [PHOTOS.md](sources/bahia/PHOTOS.md).
 
+El Badi is drawn the same way: what is measured, what is read from photographs and what is our own supposition is listed in [sources/badi/SOURCES.md](sources/badi/SOURCES.md).
+
 Marrakech rests on the same kinds of sources, with other files and photographs: [sources/marrakech/SOURCES.md](sources/marrakech/SOURCES.md), [PHOTOS.md](sources/marrakech/PHOTOS.md) and [the data](sources/data/SOURCES.md#marrakech). Its ground colours contain modified Copernicus Sentinel-2 data of 16 March 2024.
 
 ## Facts in the texts

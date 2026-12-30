@@ -74,7 +74,7 @@ Deux mesures, à ne pas confondre. Notre conseil, qui connaît le projet, note e
 1. Cinq licences de photos à confirmer, et l'auteur de la photo p8 de l'intérieur du mausolée.
 2. Un défaut connu : sur 167 vols d'essai vers des murs, un seul entre dans une maison, pendant 1/60 de seconde (x −655, z −714 ; `bump.mjs chellah`). C'est le seul contrôle qui ne passe pas.
 3. Fait le 30 décembre : la Koutoubia est dans `main`. Les fichiers communs n'existent plus qu'une fois ; tout nouveau chantier part de `main`, et les deux villes se publient depuis là.
-4. Fait le 30 décembre : le palais de la Bahia (`/bahia/`) et le palais El Badi (`/badi/`, avec ses salles souterraines), reliés à la Koutoubia. Quatre rondes de conseil chacun, dans `sources/council/bahia/` et `sources/council/badi/`. Pas encore en ligne. À essayer sur un vrai iPhone d'abord : ce sont nos premiers intérieurs.
+4. Fait le 30 décembre : le palais de la Bahia (`/bahia/`) et le palais El Badi (`/badi/`, avec ses salles souterraines), reliés à la Koutoubia. Quatre rondes de conseil chacun, dans `sources/council/bahia/` et `sources/council/badi/`. Pas encore en ligne. À essayer sur un vrai iPhone d'abord : ce sont nos premiers intérieurs. Une fois en ligne, l'application installée passera de 64 à environ 160 Mo.
 5. Les autres monuments possibles sont comparés dans [MONUMENTS.md](MONUMENTS.md).
 
 ## Leçons pour la suite
