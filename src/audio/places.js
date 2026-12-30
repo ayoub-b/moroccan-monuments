@@ -22,8 +22,9 @@ export function underground(solid,ear) {
 // room sends. Short calls answer on their own clocks, independent of loops.
 export function surroundings(director,P,here,room,env,guests) {
   const s=director.s, m=s.mix, e=s.ear;
+  const garden=director.gardenDepth || 0;
   const place=P.mode==='cat' && room!=='hall' && !P.hall?.(P.c.p)
-    ? groundPlace(HERE.id,e,here) : null;
+    ? (garden>0 ? 'gardens' : groundPlace(HERE.id,e,here)) : null;
   if (place!==director.place) {
     director.place=place;
     director.nextCall=director.time+between(.85,1.60);
@@ -88,6 +89,11 @@ export function surroundings(director,P,here,room,env,guests) {
       const depth=((x+1768.5)*6+z-581.6)/Math.sqrt(37);
       const bend=clamp((depth+1)/14)*(ceiling ? 1 : cover);
       layer('arch',.266-.026*bend,.57*bearing(-1773,581),11200/(1+5.4*bend),'world',1,4.8);
+      break;
+    }
+    case 'gardens': {
+      // The fountain, palm crowns and birds already have positions on the map.
+      layer('citrus',Math.sqrt(garden)*(.164+.058*wind),.16*drift,7600,'world',.94+.08*wind);
       break;
     }
     case 'souks': {

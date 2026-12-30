@@ -1749,5 +1749,14 @@
       "in": 9.46,
       "out": 11.94
     }
+  ],
+  "citrus": [
+    {
+      "file": "citrus-1",
+      "take": "citrus",
+      "in": 0.35,
+      "out": 29.8,
+      "overlap": 2.25
+    }
   ]
 }

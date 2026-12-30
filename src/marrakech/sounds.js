@@ -1,3 +1,4 @@
+import { gardenDepth } from './garden-depth.js';
 import { strideOf } from '../site/people.js'; import { evening } from './jemaa.js';
 // What there is to hear in Marrakech, and where: only positions, movement and moments. The sounds themselves are chosen in src/audio; a kind that has no recording yet is silent. The list for the sound work is docs/audio/MARRAKECH.md.
 export function sounds(W) {
@@ -20,6 +21,9 @@ export function sounds(W) {
     // The west end is out of earshot of the old wall.
     put('buntings',-228,61,5,30,.14,'buntings by the canal');
     put('buntings',-301,77,5,30,.13,'buntings above the pool');
+    // One bird in the orange trees beside the fountain path, well above the cat.
+    const orange = g.trees.find(([kind,x,z])=>kind==='orange' && Math.hypot(x+36,z-160)<17);
+    if (orange) put('buntings',orange[1],orange[2],orange[3]*.75,16,.13,'orange trees by the fountain');
     // One crown per grove. Keep the rustle above the cat and below a high flight.
     const groves = [];
     for (const [kind,x,z,h] of g.trees) {
@@ -53,7 +57,12 @@ export function sounds(W) {
       if (!cafe.tables.some(t => Math.hypot(t.x-x,t.z-z)<.1)) cafe.tables.push({ x,y:y+.82,z });
     }
   }
-  const places = { here, spots: [], has: () => false, floor: () => null, carriages, mopeds, cars: () => cars,
+  const parks = (W.site?.plots || []).filter(([kind])=>kind==='garden' || kind==='park').map(([,ring])=>ring);
+  const places = { here,
+    gardenAt(ear) {
+      return W.gardens ? gardenDepth(parks,ear,W.land.heightAt(ear.x,ear.z)) : 0;
+    },
+    spots: [], has: () => false, floor: () => null, carriages, mopeds, cars: () => cars,
     // Keep even passing voices away from the prayer hall and Lalla Zohra.
     // Above the roofs the distant square carries to the lantern.
     quietAt({ x, y, z }) {

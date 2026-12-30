@@ -291,7 +291,13 @@ export class Director {
     } else this.skimming=false;
     if (!this.skimming) this.skimHit=false;
     s.environment = env;
+    // Sample once per director tick. The same shelter applies to the street,
+    // moving traffic and leaves, including across camera turns.
+    this.gardenDepth = P.mode==='cat' && !P.ferry ? s.places?.gardenAt?.(ear) || 0 : 0;
     const room = zone(P,ear,s.places?.bridge,s.walls);
+    if (this.gardenDepth>.75) {
+      for (const v of m.active) if (/^(road|hoof|snort|click|jingle|horn)-/.test(v.file)) m.stop(v,.06);
+    }
     const indoors = room === 'hall';
     const guests = w?.guests !== false && !s.places?.quietAt?.(ear);
     if (m.loop) surroundings(this,P,here,room,env,guests);
@@ -347,7 +353,8 @@ export class Director {
           if (k === 'avenue') {
             if ((s.places?.quietAt?.(ear) && !p.beyond) || ear.y>40) continue;   // beyond: placed outside the walls of a quiet place
             level *= env.traffic*clamp((40-ear.y)/20);
-            tone = Math.min(tone,2200);
+            level *= 1-.68*this.gardenDepth;
+            tone = Math.min(tone,2200-1370*this.gardenDepth);
             if (g*level < .007) continue;
           }
           if (k === 'nightfall') level *= clamp((night-.23)/.63);
@@ -400,7 +407,13 @@ export class Director {
         };
         switch (k) {
           case 'boats': event(k,'hull',5,17,.83); break;
-          case 'traffic': event(k,'road',12,35,env.traffic); break;
+          case 'traffic': {
+            // The close passing engine belongs at the crossing. Farther into
+            // the park only the diffuse avenue should carry.
+            const pass = HERE.id==='marrakech' ? clamp((42-d)/21)*(1-this.gardenDepth)**2 : 1;
+            event(k,'road',12,35,env.traffic*pass);
+            break;
+          }
           case 'storks': {
             const birds = here?.g?.life?.storks;
             if (!birds?.length) event(k,'nest',22,62,1-night);

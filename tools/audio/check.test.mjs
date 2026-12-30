@@ -1,3 +1,5 @@
+import { carriageSounds, mopedSounds } from '../../src/audio/carriage.js';
+import { gardenDepth } from '../../src/marrakech/garden-depth.js';
 import { groundPlace, underground } from '../../src/audio/places.js';
 import { ferrySounds, leadBlade } from '../../src/audio/ferry.js';
 import { head, incidence, shelter } from '../../src/audio/depth.js';
@@ -577,4 +579,49 @@ test('a continuing bed turns in place, then releases on the first unused sweep',
   mix.sweep();
   assert(stop>1.5 && stop<2);
   assert.equal(mix.slots.size,0);
+});
+
+test('Koutoubia garden paths recede from the kerb and open up above the canopy',()=>{
+  const plots=json('public/data/marrakech/site.json').plots;
+  const parks=plots.filter(([k])=>k==='park'||k==='garden').map(([,ring])=>ring);
+  const depth=(x,y=.2)=>gardenDepth(parks,{x,y,z:160},0);
+  assert.equal(depth(-85),0);
+  assert(depth(-73)>0 && depth(-73)<depth(-69) && depth(-69)<depth(-65));
+  assert.equal(depth(-36),1);
+  assert.equal(depth(-36,7),0);
+  assert.equal(gardenDepth(parks,{x:107.6,y:.2,z:12.4},0),0);
+});
+
+test('street contacts fade into the park, follow an opening and remain audible on board',()=>{
+  function pass({depth=0,d=9,wall=false,route,riding=false}={}) {
+    const heard=[], s=new Sound({player:{solid:{inside:x=>wall && x>3 && x<5}}});
+    s.ear={x:0,y:.2,z:0,rx:1,rz:0};
+    s.paths={screened:()=>wall,route:()=>route};
+    s.mix={library:{load(){}},
+      bed:(key,kind,gain,pan,cutoff,group,rate,at,route)=>heard.push({kind,gain,cutoff,route}),
+      play:(kind,gain,pan,opts)=>heard.push({kind,gain,...opts})};
+    const director=new Director(s);
+    director.gardenDepth=depth;
+    director.due=()=>true;
+    const c={x:d,y:.7,z:0,speed:2.6,length:2,stride:.2,id:'tour',riding,horses:{x:d,y:.5,z:3}};
+    carriageSounds(director,c);
+    c.stride+=.5;
+    carriageSounds(director,c);
+    mopedSounds(director,[{x:d,y:.5,z:1,speed:6}]);
+    c.speed=0;
+    carriageSounds(director,c);
+    return heard;
+  }
+  const kerb=pass(), edge=pass({depth:.5});
+  for (const kind of ['hoof','wheels','snort','jingle','moped']) {
+    const close=kerb.find(v=>v.kind===kind), far=edge.find(v=>v.kind===kind);
+    assert(close && far && far.gain<close.gain && far.cutoff<close.cutoff,kind);
+  }
+  assert.deepEqual(pass({depth:1}),[]);
+  assert.deepEqual(pass({d:46}),[]);
+  assert.deepEqual(pass({wall:true}),[]);
+  const route={level:.28,cutoff:1400,via:{x:2,y:.2,z:6}};
+  const around=pass({wall:true,route});
+  assert(around.length && around.every(v=>v.route===route && v.cutoff<=route.cutoff));
+  assert(pass({depth:1,riding:true}).some(v=>v.kind==='hoof'));
 });

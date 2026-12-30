@@ -85,5 +85,6 @@ export const counts = {
   "passage": 1,
   "rampart": 1,
   "cistern": 1,
-  "billroll": 2
+  "billroll": 2,
+  "citrus": 1
 };

@@ -87,6 +87,8 @@ export function zone(player, eye, bridge, walls) {
     const {x,y,z}=eye;
     const height=y-(player.solid?.land?.heightAt(x,z) ?? 0);
     if (height<8 && atRampart(player.sound?.world?.site?.ramparts,eye)) return 'rampart';
+    // Tree trunks and low planting beds can trip both side probes.
+    if (player.sound?.director?.gardenDepth>.1 && !walls?.ceiling) return 'open';
     if (height<12 && walls?.left>.17 && walls.right>.17) return 'lane';
     if (height<19 && x>374 && x<580 && z<14 && z>Math.max(-124,(x-488)*.80-124,(398-x)*3-105)) return 'square';
     return 'open';

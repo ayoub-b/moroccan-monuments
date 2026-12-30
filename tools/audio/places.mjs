@@ -8,7 +8,7 @@ import { spawnSync } from 'node:child_process';
 import { mkdirSync,writeFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 const {chromium}=createRequire(import.meta.url)('playwright');
-const scenes={rabat:['tower','chellah','kasbah','rouah'],marrakech:['souks'],bahia:['great','west'],badi:['court','vault']};
+const scenes={rabat:['tower','chellah','kasbah','rouah'],marrakech:['souks','gardens'],bahia:['great','west'],badi:['court','vault']};
 const out=process.argv[2] || 'shots/sound', selected=process.argv.slice(3);
 mkdirSync(out,{recursive:true});
 const server=await createServer({server:{host:'127.0.0.1',hmr:false},logLevel:'error'});
@@ -33,13 +33,15 @@ async function render({stops,seconds}) {
     w.frame(.05);
     await settle();
     const ear=s.ear;
-    log.push({id,ear:[ear.x,ear.y,ear.z].map(v=>+v.toFixed(2)),height:+(ear.y-p.c.p.y).toFixed(2),zone:s.lastRoom,heard:new Set()});
+    log.push({id,ear:[ear.x,ear.y,ear.z].map(v=>+v.toFixed(2)),height:+(ear.y-p.c.p.y).toFixed(2),heard:new Set()});
   };
   await arrive(stops[0]);
   const tick=async i=>{
     if(i && i%(seconds*20)===0) await arrive(stops[i/(seconds*20)]);
     w.frame(.05);
     if(lib.running) await settle();
+    // Let the 10 Hz acoustic probes catch up after a travel between stops.
+    if (i%(seconds*20)===20) log.at(-1).zone=s.lastRoom;
     for(const v of m.active) if(!v.stopped) log.at(-1).heard.add(v.file);
   };
   await tick(0);
@@ -80,12 +82,17 @@ async function render({stops,seconds}) {
 function checkLevels(report) {
   const layers={
     tower:['colonnade','estuary'], chellah:['grove','canopy'], kasbah:['tide','voices','alley'],
-    rouah:['arch'], souks:['copper','bazaar','alley'], great:['riad'], west:['passage'],
+    rouah:['arch'], gardens:['citrus','jet'], souks:['copper','bazaar','alley'], great:['riad'], west:['passage'],
     court:['rampart'], vault:['cistern']
   };
   for(const row of report.log) {
     const heard=new Set(row.heard.map(file=>file.split('-')[0]));
     for(const layer of layers[row.id]) assert(heard.has(layer),row.id+' missing '+layer);
+    if (row.id==='gardens') {
+      for (const k of ['road','hoof','wheels','jingle','moped','snort','horn'])
+        assert(!heard.has(k),'street sound in the garden: '+k);
+      assert.equal(row.zone,'open');
+    }
     assert(row.height>0 && row.height<.35,row.id+' ear position');
     assert(Math.abs(row.mean+28)<3.5,row.id+' mean '+row.mean);
     assert(Math.abs(row.first5+28)<4,row.id+' opening '+row.first5);
