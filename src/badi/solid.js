@@ -5,7 +5,7 @@ export class Solid extends Rooms {
   flights = true; lag = .085;   // long flights of steps: the eye stays above them; and it does not fall far behind a running cat
   // along the tops of the great walls
   roost() { for (const s of this.walls || []) this.perches.push(s); }
-  covered(x, z, y = 0) { for (const r of this.roofed) if (x > r.x0 - .3 && x < r.x1 + .3 && z > r.z0 - .3 && z < r.z1 + .3 && y > r.y - .6 && y < r.h + .6) return r; return null; }
+  covered(x, z, y = 0) { for (const r of this.roofed) if (x > r.x0 - .3 && x < r.x1 + .3 && z > r.z0 - .3 && z < r.z1 + .3 && y > r.y - .6 && y < (r.y < -1 ? Math.min(-.06, r.h + .6) : r.h + .6)) return r; return null; }
   closed(x, z) { return Math.abs(x) < 70 && Math.abs(z) < 55; }
   inside(x, y, z, r = 0) { if (r >= .5 && y < .6 && this.under(x, z)) return true; return super.inside(x, y, z, r); }   // the stork does not go down there
   deep(x, z) { return this.pools.some((p) => x > p.x0 && x < p.x1 && z > p.z0 && z < p.z1) && this.top(x, z, .4) < -.5; }   // no cat walks or jumps into the great pool

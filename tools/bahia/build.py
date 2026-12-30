@@ -12,8 +12,8 @@ def plan(k):
     for z in ((-3.7, -3.0), (10.8, 11.5)):
         s = 'a' if z[0] < 0 else 'b'; D('z', *z, -84.15, 2.1, 3.0, 'lobe', leaves=(s, 168, 'c_bouquet'), frame='s_painted', glass=True)
         for x in (-88.0, -80.3): D('z', *z, x, 1.5, 2.3, 'flat', y0=.5, iron=True, leaves=('b' if z[0] < 0 else 'a', 172, 'c_door'), frame=None)
-    k.zone = 'council'; D('x', -77.5, -76.8, 6.2, 2.0, 3.3, leaves=('b', 168, 'c_door'), glass=False); D('x', -58.5, -57.8, 9.0, 1.7, 3.0, leaves=('a', 168, 'c_door')); D('z', 1.3, 2.0, -67.65, 3.0, 2.75, 'flat', frame=None, sill=None)['cedar'] = .36
-    k.zone = 'pass'; D('x', -41.3, -40.6, 9.8, 1.3, 2.25, frame=None); D('x', -25.55, -24.85, 9.8, 1.3, 2.25, frame=None)
+    k.zone = 'council'; D('x', -77.5, -76.8, 6.2, 2.0, 3.3, leaves=('b', 168, 'c_door'), glass=False); D('x', -58.5, -58.16, 9.42, 1.4, 2.7, leaves=('a', 168, 'c_door')); D('z', 1.3, 2.0, -67.65, 3.0, 2.75, 'flat', frame=None, sill=None)['cedar'] = .36
+    k.zone = 'pass'; D('x', -40.94, -40.6, 9.8, 1.3, 2.25, frame=None); D('x', -25.55, -24.85, 9.8, 1.3, 2.25, frame=None)
     k.zone = 'west'; D('x', -25.55, -24.85, 0, 2.3, 3.45, leaves=('a', 168, 'c_door')); [D('x', -25.55, -24.85, z, 1.7, 2.6, 'flat', y0=.42, iron=True, leaves=('b', 165, 'c_bouquet'), frame=None) for z in (-4.4, 4.4)]
     k.zone = 'east'; D('x', 24.85, 25.55, 0, 2.3, 3.45, leaves=('b', 168, 'c_door')); [D('x', 24.85, 25.55, z, 1.7, 2.6, 'flat', y0=.42, iron=True, leaves=('a', 165, 'c_bouquet'), frame=None) for z in (-4.4, 4.4)]
     k.zone = 'south'; D('z', 14.9, 15.6, 0, 2.3, 3.45, leaves=('b', 168, 'c_door')); [D('z', 14.9, 15.6, x, 1.7, 2.6, 'flat', y0=.42, iron=True, leaves=('a', 165, 'c_bouquet'), frame=None) for x in (-5.2, 5.2)]
@@ -77,11 +77,12 @@ def bracket_(k, fx, g):
         for i in range(n * M + 1):
             t = i / (n * M); x = 2 * ((t * n) % 1 if i < n * M else 1) - 1; r = math.sqrt(max(0, 1 - x * x)); rows.append([p + (e - p) * t + out * (min(1, y) ** 1.5 * (1 - .80 * r * (y < 1))) + (0, y0 + H * (y + (.10 * r if .5 < y < 1 else 0)), 0) for y in (0, .25, .5, .72, .9, 1.)])
         R_ = np.array(rows); nn = np.cross(R_[1, 0] - R_[0, 0], R_[0, 5] - R_[0, 0]); k.strip(R_, 'c_muq', (H / (q['h'] / 3), 0), soft=True, flip=np.dot(nn, out) < 0, d=22)
-    s0 = .05
+    s0 = .05; k.tint = (.50, .30, .21)   # old dark cedar
     for j, (y0, H, st) in enumerate(((2.02, .36, .21), (2.38, .37, .23))):
         s1 = s0 + st; cells((X - g * s0, 0, z0), (X - g * s0, 0, z1), (-g * st, 0, 0), y0, H, 4)
         for z, f in ((z1, 1), (z0, -1)): P = [(X, y0), (X - g * s0, y0), (X - g * (s0 + st * .12), y0 + H * .4), (X - g * (s0 + st * .45), y0 + H * .74), (X - g * s1, y0 + H * .93), (X - g * s1, y0 + H), (X, y0 + H)]; k.flat(Polygon([((x - X) * f, y) for x, y in P]).buffer(0), (X, 0, z), (f, 0, 0), (0, 1, 0), 'c_cornice', (0, y0, .8, 0), 14)
         a, b = sorted((X, X - g * s1)); k.ceiling(box(a, z0 - .02, b, z1 + .02).difference(box(a + (.0 if g < 0 else 0), z0, b, z1)), y0 + H, 'w_cedar', d=8); s0 = s1
+    k.tint = (1, 1, 1)
 
 DT = dict(small_s=1.245, west=1.155, south=1.095, riade=1.045, vestibule=1.095)   # where the band over the tiles begins, room by room
 def blind(k, axis, p, face, c, w=1.5, h=2.9, layer='c_bouquet', tint=(1, 1, 1), frame=True, ajar=0, fan=None, rim=None, rw=.07):
@@ -143,13 +144,13 @@ def cross(k, axis, c, a, b):
     for sg in (1, -1): f = (lambda p: p) if sg > 0 else (lambda p: affinity.scale(p, -1, 1, origin=(0, 0))); k.flat(f(at(0).difference(at(.05))), O, U * sg, (0, 1, 0), 'w_paint', d=6); k.flat(f(at(.05)), O, U * sg, (0, 1, 0), 'w_lattice', (m * sg, y1, 1.8, 0), 6)
     k.tint = (1, 1, 1)
 
-def eaves(k, x0, z0, x1, z1, y, out=.62, up=.42):
+def eaves(k, x0, z0, x1, z1, y, out=.62, up=.42, joists=True):
     """a cedar eave and three rows of green tile round the inside of a court"""
     a, b, c, d = x0 + out, z0 + out, x1 - out, z1 - out
     for P in (((a, y, b), (c, y, b), (x1, y + up, z0), (x0, y + up, z0)), ((c, y, d), (a, y, d), (x0, y + up, z1), (x1, y + up, z1)), ((a, y, d), (a, y, b), (x0, y + up, z0), (x0, y + up, z1)), ((c, y, b), (c, y, d), (x1, y + up, z1), (x1, y + up, z0))): k.slope(P)
     for p, q in (((c, b), (a, b)), ((a, d), (c, d)), ((a, b), (a, d)), ((c, d), (c, b))): k.eave(p, q, y - .01)
     k.ceiling(box(x0, z0, x1, z1).difference(box(a, b, c, d)), y - .05, 'w_cedar'); o = out - .06
-    for n, L, f in ((int((x1 - x0) / .42), x1 - x0, lambda t: ((x0 + t, z0), (0, 1))), (int((x1 - x0) / .42), x1 - x0, lambda t: ((x0 + t, z1), (0, -1))), (int((z1 - z0) / .42), z1 - z0, lambda t: ((x0, z0 + t), (1, 0))), (int((z1 - z0) / .42), z1 - z0, lambda t: ((x1, z0 + t), (-1, 0)))):
+    for n, L, f in () if not joists else ((int((x1 - x0) / .42), x1 - x0, lambda t: ((x0 + t, z0), (0, 1))), (int((x1 - x0) / .42), x1 - x0, lambda t: ((x0 + t, z1), (0, -1))), (int((z1 - z0) / .42), z1 - z0, lambda t: ((x0, z0 + t), (1, 0))), (int((z1 - z0) / .42), z1 - z0, lambda t: ((x1, z0 + t), (-1, 0)))):
         for i in range(1, n): (px, pz), (dx, dz) = f(L * i / n); k.bar((px, y - .13, pz), (px + dx * o, y - .13, pz + dz * o), .10, .15, 'w_cedar', faces='lbre', d=4); k.bar((px, y - .28, pz), (px + dx * o * .55, y - .28, pz + dz * o * .55), .10, .15, 'w_cedar', faces='lbre', d=4)
 
 def beds(k, x0, z0, x1, z1, walk, cross_, hub, y=.10, layer='z_floor'):
@@ -237,6 +238,8 @@ def arcade(k):
     """the white court: four deep arches down each long side, a line of blue hung round every one, zigzags of green and white underfoot"""
     k.zone = 'little'; k.hem = 0; k.d = 9.; x0, z0, x1, z1 = Q.bounds; W_ = (1.12, 1.12, 1.13); STONE = (.86, .74, .60); LINE = (.10, .30, .70); C = [x0 + (i + .5) * (x1 - x0) / 4 for i in range(4)]; dep, th = 1.25, .60; H = 4.95
     for a, b in ((z0 - th, z0), (z1, z1 + th)): [k.door('z', a, b, c, 2.75, 4.35, frame=None, sill=None) for c in C]
+    E_ = (z0 + z1) / 2; ends = ((x0 - .36, x0, x0 - .36, 1), (x1, x1 + .36, x1 + .36, -1)); [k.door('x', a, b, E_, 6.3, 5.25, frame=None, sill=None) for a, b, _, _ in ends]   # each end: one great arch, shallow, the small door tucked inside it
+    for a, b, p, f in ends: k.wall('x', p, f, E_ - 3.75, E_ + 3.75, 5.6, tint=W_, frames=False); k.floor(box(a, E_ - 3.15, b, E_ + 3.15), 0, 'f_chevron', (0, 0, 1, 0))
     for a in (('x', x0, 1, z0, z1), ('x', x1, -1, z0, z1), ('z', z0, 1, x0, x1), ('z', z1, -1, x0, x1)): k.wall(*a, 6.3, [(0, .34, 'p_tadelakt')], tint=W_)
     for y, zz0, zz1, f, back in (('n', z0 - th - dep, z0 - th, 1, z0 - th - dep), ('s', z1 + th, z1 + th + dep, -1, z1 + th + dep)):
         for a in (('x', x0, 1, zz0, zz1), ('x', x1, -1, zz0, zz1), ('z', zz0, 1, x0, x1), ('z', zz1, -1, x0, x1)): k.wall(*a, H, tint=W_)
@@ -244,10 +247,10 @@ def arcade(k):
         [k.floor(box(c - 1.375, min(a, b), c + 1.375, max(a, b)), 0, 'f_chevron', (0, 0, 1, 0)) for c in C for a, b in ((zz1, z0),) if f > 0]; [k.floor(box(c - 1.375, z1, c + 1.375, z1 + th), 0, 'f_chevron', (0, 0, 1, 0)) for c in C if f < 0]
         for i, c in enumerate(C): (i % 2 == (0 if f > 0 else 1)) and blind(k, 'z', back, f, c, 1.5, 2.6, 'w_paint', (.055, .20, .46), frame=False, ajar=64 if (f, i) == (1, 2) else 0)
         k.lantern((x0 + x1) / 2, 3.1, (zz0 + zz1) / 2, H, .8)
-    k.floor(Q, 0, 'f_chevron', (0, 0, 1, 0)); k.tint = (.09, .34, .25); [k.floor(box(x0, z - .07, x1, z + .07), .004, 'w_paint') for z in (z0 + .30, z1 - .30)]; k.tint = (1, 1, 1); eaves(k, x0, z0, x1, z1, 6.32, .34, .30)
+    k.floor(Q, 0, 'f_chevron', (0, 0, 1, 0)); k.tint = (.09, .34, .25); [k.floor(box(x0, z - .07, x1, z + .07), .004, 'w_paint') for z in (z0 + .30, z1 - .30)]; k.tint = (1, 1, 1); eaves(k, x0, z0, x1, z1, 6.32, .34, .30, False)
     for a in (('x', x0, 1, z0, z1), ('x', x1, -1, z0, z1), ('z', z0, 1, x0, x1), ('z', z1, -1, x0, x1)): k.wall(*a, TOP + .75, y0=6.6, tint=PINK, frames=False, d=5)
     k.tint = LINE
-    for axis, p, f, c, w, y0, y1 in [('z', z0, 1, c, 3.55, 2.35, 5.35) for c in C] + [('z', z1, -1, c, 3.55, 2.35, 5.35) for c in C] + [('x', x0, 1, 9.0, 2.7, 1.9, 5.0), ('x', x1, -1, 9.8, 2.5, 1.9, 4.6), ('x', x0, 1, 13.6, 3.6, .5, 5.0), ('x', x1, -1, 13.6, 3.6, .5, 5.0)]:
+    for axis, p, f, c, w, y0, y1 in [('z', z0, 1, c, 3.55, 2.35, 5.35) for c in C] + [('z', z1, -1, c, 3.55, 2.35, 5.35) for c in C] + [('x', x0, 1, E_, 7.7, 2.35, 5.62), ('x', x1, -1, E_, 7.7, 2.35, 5.62)]:
         U = np.array((0, 0, -f) if axis == 'x' else (f, 0, 0), float); N = np.cross(U, (0, 1, 0)); O = np.array((p, 0, c) if axis == 'x' else (c, 0, p), float); q = box(-w / 2, y0, w / 2, y1); k.flat(q.difference(q.buffer(-.075, join_style=2)).difference(box(-w / 2 + .55, y0 - .1, w / 2 - .55, y0 + .2) if y0 > 1 else Polygon()), O + N * .012, U, (0, 1, 0), 'w_paint', d=5)
     for O, U, L in (((x0 + .012, 0, z1), (0, 0, -1), z1 - z0), ((x1 - .012, 0, z0), (0, 0, 1), z1 - z0), ((x0, 0, z0 + .012), (1, 0, 0), x1 - x0), ((x1, 0, z1 - .012), (-1, 0, 0), x1 - x0)): k.flat(box(0, 6.02, L, 6.10), O, U, (0, 1, 0), 'w_paint', d=4)
     k.tint = STONE   # the foot of the piers: bare, damp, scraped by feet
@@ -255,7 +258,7 @@ def arcade(k):
     for z, f in ((z0, 1), (z1, -1)):
         for a, b in [(x0, C[0] - 1.375)] + [(C[i] + 1.375, C[i + 1] - 1.375) for i in range(3)] + [(C[3] + 1.375, x1)]: L = b - a; n = max(3, int(L / .12)); T_ = [(L * i / n, .20 + .16 * r.random()) for i in range(n + 1)]; k.flat(Polygon([(0, 0), (L, 0)] + T_[::-1]), (a if f > 0 else b, 0, z + f * .010), (f, 0, 0), (0, 1, 0), 'p_tadelakt', d=8)
     k.tint = (1, 1, 1); bracket(k, x0 + .02, 11.3, 1); bracket(k, x1 - .02, 11.9, -1)
-    for X, Z, big in ((-56.7, 11.6, 1), (-56.7, 15.7, 0), (-42.4, 11.3, 1), (-42.4, 14.9, 0)):
+    for X, Z, big in ((-57.0, 15.75, 1), (-55.6, 15.8, 0), (-42.1, 8.15, 1), (-42.1, 15.75, 1)):
         k.tint = (.045, .14, .52) if big else (.80, .77, .70); e = 1. if big else .72; k.lathe(X, 0, Z, [(.26 * e, 0), (.36 * e, .12), (.42 * e, .40), (.38 * e, .60), (.44 * e, .66), (.39 * e, .67), (.34 * e, .58), (.01, .58)], 'w_paint', 20, 10); k.solids.append(dict(x=X, z=Z, r=round(.42 * e, 3), y0=-.2, y=.6)); k.trees.append(['orange', X, Z, 3.3 if big else 2.5])
     k.tint = (1, 1, 1)
 

@@ -10,7 +10,7 @@ export class Ruin extends Rooms {
     // down the steps, through its eyes
     this.place(30.6, 58.35, PI / 2); this.look(this.beside(-.3, 1.7, .70, 60, .5, .6), 0); yield* this.path([[28.4, 58.35]]); P.sight = 1; P.camYaw = c.yaw; P.fp = 1; const own = this.own(); own.own = true; this.look(own, 0); yield* this.path([[23.4, 58.35], [21.2, 58.6], [21.2, 61.2], [25.0, 61.2]], { m: 1, time: 14 }); P.sight = 0; P.fp = P.ew = 0;
     // the vault with the daylight falling in
-    this.place(26.4, 66.0, atan2(-3, -5), -4.8); this.look(this.still([32.9, -3.6, 65.6], [27, -3.6, 71.4], 68, [-.10, .02, .04]), 0); yield* this.path([[27.0, 69.4], [27.2, 71.0]]); yield* this.wait(3.4);
+    this.place(26.4, 66.0, atan2(-3, -5), -4.8); this.look(this.still([32.2, -3.45, 66.3], [27, -3.6, 71.4], 68, [-.10, .02, .04]), 0); yield* this.path([[27.0, 69.4], [27.2, 71.0]]); yield* this.wait(3.4);
     // out into the sunken garden: here it runs, and the stork passes over
     this.place(34, 52.6, 0, -2.6); this.bird(9.5); this.look(this.still([31.6, -1.9, 43.4], [34, -1.7, 50], 58), 0); yield* this.go(33.4, 45.4, { run: true, time: 5 }); this.look(this.beside(2.6, 2.1, .55, 60, .35, .3), .9); yield* this.path([[30.2, 42.6], [27.6, 40.8]]); c.still = 7; yield* this.wait(4);
     say('walk.view', c.p); this.place(h.p[0] + 5, h.p[1] - 1.6, 1.8); this.look(this.still(h.eye, h.at, h.f), 0); say('walk.return', c.p); yield* this.go(h.p[0], h.p[1], { m: .6, near: .08, time: 7 }); yield* this.face(h.yaw); c.still = 7; yield* this.wait(3.2);

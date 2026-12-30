@@ -13,7 +13,7 @@ def grow(a, ok, I=None, S=()):
         a = a.copy(); ok = ok.copy()
         for k, (sy, sx) in enumerate(S):
             if sy is None: continue
-            m = I[sy, sx] == k; o = ok[sy, sx] & m; t = m & ~o
+            m = (I[sy, sx] == k) | (I[sy, sx] < 0); o = ok[sy, sx] & (I[sy, sx] == k); t = m & ~o   # the holes of doors and windows too: what lies in them bleeds into the wall when the grain is taken out
             if not o.any() or not t.any(): continue
             q = a[sy, sx].astype(np.float64); ax = tuple(1 for _ in range(a.ndim - 2)); w = o.astype(np.float64); r = q.copy(); left = t.copy()
             for g in (1.2, 2.5, 5, 10, 25, 60, 150):
@@ -34,7 +34,7 @@ def calm(a, ok, I, S, soft=0, top=8., spread=6):
         if soft: q = np.stack([g(q[..., i], soft) for i in range(q.shape[-1])], -1)
         a[sy, sx] = np.where(m[..., None] > 0, q, a[sy, sx])
     return a
-def seen(D, J, I, W, H, near=.045, deep=.5):
+def seen(D, J, I, W, H, near=.13, deep=.5):
     """which texels can be seen at all: not those buried behind a panel, a door leaf or a moulding. Their black would creep out from under the edge"""
     from mathutils.bvhtree import BVHTree
     kept = f'{sys.argv[1]}/seen_{W}.npy'
@@ -48,7 +48,7 @@ def seen(D, J, I, W, H, near=.045, deep=.5):
     thin = {J['layers'].index(k) for k in ('w_lattice', 'g_iron') if k in J['layers']}; T = BVHTree.FromPolygons(D['P'].tolist(), F[~np.isin(D['L'][F[:, 0]], list(thin))].tolist()); hid = np.zeros((H, W), bool); ys, xs = np.nonzero(got); p = (P + n * .003)[ys, xs].tolist(); d = n[ys, xs].tolist(); ray = T.ray_cast; o = np.zeros(len(p), bool)
     for i in range(len(p)):
         _, k, _, l = ray(p[i], d[i], deep)
-        if l is not None and (l < near or k[0] * d[i][0] + k[1] * d[i][1] + k[2] * d[i][2] > .05): o[i] = True
+        if l is not None and (l < (.34 if abs(d[i][1]) < .5 and -.2 < p[i][1] < 3.6 else near) or k[0] * d[i][0] + k[1] * d[i][1] + k[2] * d[i][2] > .05): o[i] = True
     hid[ys, xs] = o; print('hidden texels', int(o.sum()), 'of', len(o), flush=True); v = ~hid
     for k, sl in enumerate(nd.find_objects(I + 1)):   # one more texel round what is hidden, on the same chart, where there is room for it
         if sl is None: continue
@@ -64,6 +64,20 @@ def even(a, I, S, spread=3.5, tint=0):
             q = a[sy, sx]; m = (I[sy, sx] == k).astype(np.float32); y = q @ np.float32([.2126, .7152, .0722]); g = lambda v: nd.gaussian_filter(v * m, tint, mode='constant'); b = np.maximum(g(y), 1e-7); c = np.stack([g(q[..., i]) / b for i in range(3)], -1); a[sy, sx] = np.where(m[..., None] > 0, y[..., None] * c, q); continue
         if min(h, w) > 3 or max(h, w) < 2: continue
         q = a[sy, sx]; m = (I[sy, sx] == k)[..., None].astype(np.float32); v = (q * m).sum(ax) / np.maximum(m.sum(ax), 1e-3); v = nd.gaussian_filter1d(v, spread, axis=0, mode='nearest'); a[sy, sx] = np.where(m > 0, np.expand_dims(v, ax), q)
+    return a
+def rim(a, ok, I, S, reach=3, lo=.78, hi=1.25):
+    """along the edge of what stands before a wall (a frame, an open leaf, a band) half a point sees nothing: there the light may not fall far from that of the open wall a hand further on, or it looks like soot"""
+    for k, (sy, sx) in enumerate(S):
+        if sy is None or min(sy.stop - sy.start, sx.stop - sx.start) < 5: continue
+        m = I[sy, sx] == k; big = min(m.shape) >= 14; bad = (m & ~ok[sy, sx]) if not big else ~(m & ok[sy, sx]); bad = np.pad(bad, 1, constant_values=big)
+        if not bad.any(): continue
+        near = nd.binary_dilation(bad, iterations=reach)[1:-1, 1:-1] & m; far = m & ~near
+        if far.sum() < 12: continue
+        q = a[sy, sx]; w = far.astype(np.float32); y = q.max(-1); s = np.zeros_like(y); left = near.copy()
+        for g in (2.5, 6, 15, 40):
+            b = nd.gaussian_filter(w, g, mode='constant'); hit = left & (b > .03)
+            if hit.any(): s[hit] = (nd.gaussian_filter(y * w, g, mode='constant') / np.maximum(b, 1e-9))[hit]; left &= ~hit
+        s[left] = y[left]; f = np.clip(y, s * lo, s * hi) / np.maximum(y, 1e-7); a[sy, sx] = np.where(near[..., None], q * np.minimum(f, 6.)[..., None], q)
     return a
 class Denoise:
     def __init__(s, W, H, alb, nor):
@@ -93,7 +107,7 @@ if __name__ == '__main__':
                     if not (ok[sl] & q_).any(): ok[sl] |= q_ & cov[sl]
             J_ = grow(I, ok); R = []
             if dn is None: bpy.ops.wm.read_factory_settings(use_empty=True); dn = Denoise(*m, shade[J_], n[J_])
-            for a in raw: a = np.nan_to_num(a, posinf=0); lim = np.percentile(a[ok], 99.95); b_ = box_[tag]; a = np.maximum(dn(grow(calm(np.minimum(a, lim), ok, I, b_), ok, I, b_)), 0); a = calm(a, ok, I, b_, 0 if tag == 'e' else 2.2, 1e3); R.append(grow(even(grow(a, ok, I, b_), I, b_, tint=14 if tag == 'e' else 0), ok | (I >= 0)))
+            for a in raw: a = np.nan_to_num(a, posinf=0); lim = np.percentile(a[ok], 99.95); b_ = box_[tag]; a = np.maximum(dn(grow(calm(np.minimum(a, lim), ok, I, b_), ok, I, b_)), 0); a = calm(a, ok, I, b_, 0 if tag == 'e' else 2.2, 1e3); g_ = grow(a, ok, I, b_); g_ = rim(g_, ok, I, b_) if tag == 'e' else g_; R.append(grow(even(g_, I, b_, tint=14 if tag == 'e' else 0), ok | (I >= 0)))
             if tag == 'e': out['e'] = R[0].astype(np.float16)
             else:
                 u, v, e = (r[..., 0] for r in R); f = np.clip(e, 1e-4, None); d = np.stack([u, v], -1); d = (d - e[..., None] * .8536) / .7071 / f[..., None]; d[e < 2e-4] = 0; out['d'] = np.clip(d, -1, 1).astype(np.float16)

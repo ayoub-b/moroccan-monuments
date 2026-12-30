@@ -15,7 +15,7 @@ Photographs looked at: [PHOTOS.md](PHOTOS.md). Map data and their licences: [../
 | The sultan's place in the alcove; the work done in the vaults; four vaults on one pier, the ring, the low door, the opening to the sky | Our own supposition; the texts say so ("it is thought", "probably", "in our model", "how we imagine it") |
 | The scaffolds of the repairs that began after the earthquake of 2023 | Left out; the About page says so |
 | The nearer minaret beside the western pavilion, the green roofs, the big trees to the south | Sketched after photographs 000 and 003, from their direction and size in the picture; taken for the mosque of the Kasbah |
-| The pulpit of the Koutoubia: ordered in Córdoba in 1137, in use until 1962, now at El Badi; 3.46 by 0.89 m and 3.86 m high; horseshoe arches on its steps | Wikipedia, ["Minbar of the Kutubiyya Mosque"](https://en.wikipedia.org/wiki/Minbar_of_the_Kutubiyya_Mosque); [Aramco World](https://archive.aramcoworld.com/issue/199803/the.masterpiece.minbar.htm); [Art of the Middle Ages](https://artofthemiddleages.com/s/main/item/1082) |
+| The minbar of the Koutoubia: ordered in Córdoba in 1137 for the main mosque of the Almoravids in Marrakech, moved to the Koutoubia after 1147, in use there until 1962, now at El Badi; 3.46 by 0.89 m and 3.86 m high; horseshoe arches on its steps | Wikipedia, ["Minbar of the Kutubiyya Mosque"](https://en.wikipedia.org/wiki/Minbar_of_the_Kutubiyya_Mosque); [Aramco World](https://archive.aramcoworld.com/issue/199803/the.masterpiece.minbar.htm); [Art of the Middle Ages](https://artofthemiddleages.com/s/main/item/1082) |
 | Brick vaults, a net of passages and four cells below the ground; prisoners were kept there | [Journey Beyond Travel](https://www.journeybeyondtravel.com/blog/el-badi-palace-marrakech.html), [History Hit](https://www.historyhit.com/locations/el-badi-palace/), [Barceló](https://www.barcelo.com/guia-turismo/en/morocco/marrakech/things-to-do/el-badi-palace). Guides, not studies |
 | Brick channels under the eastern pavilion | Wikipedia, as above; seen on a photograph |
 | Under repair since the earthquake of September 2023 | [La Vie éco](https://www.lavieeco.com/au-royaume/rehabilitation-post-seisme-un-programme-de-317-mdh-pour-la-restauration-du-palais-badii/), [TelQuel](https://telquel.ma/instant-t/2025/09/08/marrakech-deux-ans-apres-le-seisme-les-travaux-de-reconstruction-des-palais-badii-et-bahia-acheves-a-40-et-30_1949201/) |
@@ -36,10 +36,11 @@ Not checked against the studies of the palace in print. No measured plan of the 
 - **The vaults.** The descriptions name brick vaults, passages and four cells, and give neither plan nor sizes. The ring of galleries, the two halls on one pier each, the steps and the way out to the garden are ours. The page says so.
 - **The southern hall inside**: brick floor, white walls, beams, and where the pulpit stands in it. No source gives them.
 - Below the ground, one hall furnished with jars and a grain bin and the other left dark, earth walls under brick vaults, bulbs on cables: ours, after what such rooms were built and used for.
-- The few patches of old tile, the marble base and the drum in the western pavilion: a guess at what fifty columns might leave behind.
+- The patches of old tile, the missing slabs, the marble base and the drum in the pavilions: a guess at what fifty columns might leave behind.
 - The pulpit: its size and its principle, straps and stars over the whole flank, follow the descriptions; the net and the leaves inside it are drawn by rule and are not those of Córdoba. No writing is shown on it.
 - Tiles: nets worked out from their geometry (`tools/badi/ornament.py`). No floor is a copy of a real one.
-- Cats, storks, pigeons and where they sit.
+- Cats, storks, pigeons, sparrows, weeds and where they are. The timber props in the eastern gallery and the brick gutter in the southern one.
+- That the storks return to the same nests and are held to bring luck is common knowledge in Marrakech, not taken from a study.
 
 ## Light
 

@@ -74,7 +74,8 @@ Deux mesures, à ne pas confondre. Notre conseil, qui connaît le projet, note e
 1. Cinq licences de photos à confirmer, et l'auteur de la photo p8 de l'intérieur du mausolée.
 2. Un défaut connu : sur 167 vols d'essai vers des murs, un seul entre dans une maison, pendant 1/60 de seconde (x −655, z −714 ; `bump.mjs chellah`). C'est le seul contrôle qui ne passe pas.
 3. Fait le 30 décembre : la Koutoubia est dans `main`. Les fichiers communs n'existent plus qu'une fois ; tout nouveau chantier part de `main`, et les deux villes se publient depuis là.
-4. Ensuite : le palais de la Bahia. Première étude dans [PLAYBOOK.md](PLAYBOOK.md) (partie 4) ; les autres monuments possibles sont comparés dans [MONUMENTS.md](MONUMENTS.md).
+4. Fait le 30 décembre : le palais de la Bahia (`/bahia/`) et le palais El Badi (`/badi/`, avec ses salles souterraines), reliés à la Koutoubia. Quatre rondes de conseil chacun, dans `sources/council/bahia/` et `sources/council/badi/`. Pas encore en ligne. À essayer sur un vrai iPhone d'abord : ce sont nos premiers intérieurs.
+5. Les autres monuments possibles sont comparés dans [MONUMENTS.md](MONUMENTS.md).
 
 ## Leçons pour la suite
 
@@ -88,6 +89,7 @@ Deux mesures, à ne pas confondre. Notre conseil, qui connaît le projet, note e
 8. **Peu de rondes, mieux ciblées.** De la ronde 14 à la ronde 15, les notes n'ont monté que de 0 à 0,2 point. Le prochain vrai saut viendra du jeu et du mouvement, pas de la pierre.
 9. **Regarder toutes les arrivées, pas un échantillon.** Le nouveau cadrage était beau dans les vues vérifiées, et raté au jardin et à la medersa de Chellah.
 10. **Un téléphone garde la page quittée.** Safari conserve la 3D de la page précédente et peut refuser la suivante. Chaque page rend donc sa mémoire graphique en partant, réessaie seule, et affiche la cause si elle échoue (`src/core/chip.js`).
+11. **Dedans, c'est la lumière qui fait le vrai.** Elle est calculée d'avance rayon par rayon, puis gardée sans perte dans les tons sombres : la moindre compression laisse des carrés gris sur un mur blanc. Et l'outil refuse une lumière plus ancienne que ses murs, car une étape ratée en silence nous a coûté une ronde.
 11. **Mesurer les arrêts sur image, pas seulement la vitesse.** `sources/tools/apple/smooth.mjs` les compte sur un Mac et dit ce qui les cause. Deux causes y étaient cachées, en ligne aussi : les shaders étaient préparés pour l'écran alors que la scène est dessinée dans une image intermédiaire, donc chacun était refait en pleine image (`prepare` dans `stage.js`) ; et three.js demandait à la puce, pour chaque shader, s'il avait des erreurs, ce qui bloque tout. À Marrakech, le plus long arrêt est passé de 2,5 s à 0,4 s.
 
 ## Pour reprendre
