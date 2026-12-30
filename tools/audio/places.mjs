@@ -2,6 +2,7 @@
 // Only drawing is skipped. All positions, walls, animation, and audio run in game.
 // CHROMIUM=/usr/bin/chromium node tools/audio/places.mjs /tmp/listen [rabat ...]
 import { createServer } from 'vite';
+import { withoutDrawing } from './without-drawing.mjs';
 import { createRequire } from 'node:module';
 import { spawnSync } from 'node:child_process';
 import { mkdirSync,writeFileSync } from 'node:fs';
@@ -98,15 +99,7 @@ async function run(city) {
   page.on('response',r=>{if(r.status()>=400) console.warn(city,r.status(),r.url());});
   page.on('pageerror',e=>errors.push(e.message));
   page.on('console',e=>{if(e.type()==='error') console.error(city,e.text().slice(0,200));});
-  // Skip GPU post-processing in headless Chromium, even on the startup frames.
-  await page.addInitScript(()=>{
-    let world;
-    Object.defineProperty(window,'__world',{get:()=>world,set:w=>{
-      world=w;
-      const rig=w.rig.bind(w);
-      w.rig=()=>{rig();w.post.render=()=>{};};
-    }});
-  });
+  await page.addInitScript(withoutDrawing);
   const stops=scenes[city], seconds=+(process.env.SECONDS_PER_STOP || 12);
   const path=city==='rabat'?'index':city;
   await page.goto(server.resolvedUrls.local[0]+path+'.html?shot&q=low&mode=cat&hour=12&headphones=off');
