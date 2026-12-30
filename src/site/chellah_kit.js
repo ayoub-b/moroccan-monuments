@@ -141,6 +141,7 @@ if (uLamp > .01) for (int i = 0; i < ${NFL}; i++) { vec4 F = uFl[i]; vec3 l_ = F
 `;
 export function stuff() { const u = { uPics: { value: null }, uWet: { value: new THREE.Vector4(0, -999, 0, 0) }, uFl: { value: Array.from({ length: NFL }, () => new THREE.Vector4(0, -999, 0, 0)) } }, m = mat({}, SURF, LIBC, u); m.userData.own = { uPics: u.uPics }; return { m, u }; }
 // ---- the builder: a mesher with a frame of its own, solids and perches in the site frame
+const MADE = { [K.PISE]: 'pise', [K.RUB]: 'rubble', [K.BRICK]: 'brick', [K.LIME]: 'render', [K.MARBLE]: 'marble', [K.CHECK]: 'tile', [K.WOOD]: 'wood', [K.IRON]: 'iron', [K.EARTH]: 'earth', [K.TWIG]: 'leaves', [K.GREEN]: 'tile', [K.TILE]: 'tile', [K.INNER]: 'plaster', [K.NET]: 'leaves', [K.LEAF]: 'leaves', [K.ZEL]: 'tile' };   // what a wall is made of, for the sound, read from its paint
 export class Build {
   constructor(g) { this.g = g; this.M = new Mesher(); this.st = []; this.F = new M4(); this.V = new V3(); this.solids = true; }
   frame(x, y, z, ry = 0) { this.F = new M4().makeRotationY(ry).setPosition(x, y, z); this.M.at(this.F); return this; }
@@ -149,7 +150,7 @@ export class Build {
   pop() { this.F = this.st.pop(); this.M.at(this.F); return this; }
   k(kind, old = 0) { this.M.seed = kind + Math.min(.88, old); return this; }
   P(x, y, z) { const v = this.V.set(x, y, z).applyMatrix4(this.F); return [v.x, v.y, v.z]; }
-  solid(r, y0, y1, o) { const a = r.map(([x, z]) => this.P(x, y0, z)); this.g.solids.push({ ring: a.map((v) => [v[0], v[2]]), y0: a[0][1], y1: a[0][1] + y1 - y0, ...o }); return this; }
+  solid(r, y0, y1, o) { const a = r.map(([x, z]) => this.P(x, y0, z)); this.g.solids.push({ ring: a.map((v) => [v[0], v[2]]), y0: a[0][1], y1: a[0][1] + y1 - y0, m: MADE[Math.floor(this.M.seed)] || 'stone', ...o }); return this; }
   rect(x0, z0, x1, z1, y0, y1, o) { return this.solid([[x0, z0], [x0, z1], [x1, z1], [x1, z0]], y0, y1, o); }
   box(x0, y0, z0, x1, y1, z1, skip = '', o) { this.M.box(x0, y0, z0, x1, y1, z1, skip); return this.rect(x0, z0, x1, z1, y0, y1, o); }
   perch(x, y, z, n = 'nest') { this.g.perches.push([...this.P(x, y, z), n]); return this; }

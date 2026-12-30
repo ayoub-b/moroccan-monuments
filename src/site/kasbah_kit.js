@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { Mesher, hash } from '../core/geo.js'; import { mat, castIn } from '../core/shade.js'; import { rgb } from './stone.js';
 // What the parts of the kasbah share: three surfaces (stone, lime wash, paving), each picked by a number in the seed of a point, and small builders.
 export const TAU = Math.PI * 2, M4 = THREE.Matrix4, V3 = THREE.Vector3, sm = THREE.MathUtils.smoothstep, lerp = THREE.MathUtils.lerp;
-export const code = (M, k, id = 0) => { M.seed = (k + .02 + id / 66) / 32; return M; };
+export const code = (M, k, id = 0) => { code.M = M; code.k = k; M.seed = (k + .02 + id / 66) / 32; return M; };
 export const move = (x, y, z) => new M4().makeTranslation(x, y, z), rotY = (a) => new M4().makeRotationY(a);
 export const turn = (x, y, z, tx, tz) => new M4().set(tx, 0, -tz, x, 0, 1, 0, y, tz, 0, tx, z, 0, 0, 0, 1);         // x axis along (tx, tz), z axis out of the wall
 const UP = new M4().makeRotationX(-Math.PI / 2);
@@ -162,3 +162,6 @@ vec2 flanks(vec2 w, vec4 k, float wd){ const float e = .004; return vec2(flank(w
 vec4 cobble(vec2 p, float s, float jt){ vec2 q = p / s, i = floor(q), f = fract(q), m1 = vec2(0.); float d1 = 9., d2 = 9.; vec2 id = i; for (int y = -1; y < 2; y++) for (int x = -1; x < 2; x++) { vec2 o = vec2(float(x), float(y)), r = o + .5 + (vec2(h21(i + o), h21(i + o + 57.)) - .5) * jt - f; float d = dot(r, r); if (d < d1) { d2 = d1; d1 = d; m1 = r; id = i + o; } else if (d < d2) d2 = d; } return vec4(m1 * s, (sqrt(d2) - sqrt(d1)) * s, h21(id + 9.)); }`;
 export const paving = () => mat({}, GROUND, GRAIN + PAVE, {});
 export { Mesher, hash, rgb, mat };
+// What a wall is made of, for the sound: it is whatever was last painted before it was made solid. Meshers with .lim carry the codes of the lime-washed houses, the others those of the stone
+const OF_STONE = ['pise', 'rubble', 'render', 'stone', 'stone', 'stone', 'plaster', 'brick', 'wood', 'tile', 'tile', 'iron', 'stone', 'stone', 'stone', 'stone', 'render', 'iron', 'plaster', 'stone', 'pise', 'stone'], OF_LIME = { [WALL]: 'render', [PAINT]: 'wood', [BROWN]: 'wood', [BLACK]: 'iron', [IRONP]: 'iron', [TILE]: 'tile', [ZELB]: 'tile', [ZELW]: 'tile', [STUD]: 'iron', [MARBLE]: 'marble', [CLOTH]: 'cloth', [SOILS]: 'earth' };
+export const stuff = () => (code.M?.lim ? OF_LIME[code.k] || 'render' : OF_STONE[code.k] || 'stone');

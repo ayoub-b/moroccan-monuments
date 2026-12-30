@@ -24,7 +24,7 @@ export function dress(D) {
   D.doors.push([S, 0, 700, -1206, 1, 2, 2], [S, 0, 2150, -1224, 1, 2, 2]); D.windows.push([S, 0, 1430, -1090, 1, 1]); D.doors.push([Q, 1, 900, -735, 1, 2, 2]); clearAlley(D); for (const s of [350, 1450]) D.windows.push([Q, 1, s, -480, 0, 1]);
 }
 export function* places(C) {
-  const { D, F, low, floor, solid, perch, g, mats: { stn, lim } } = C, fine = !low, MS = new Mesher(), ML = new Mesher(), MF = new Mesher(), MW = new Mesher(), items = {}, put = (n, m, c) => (items[n] ||= []).push([m, c]), sp = (k) => ringOf(D.houses.find((h) => h.k === k).p), pool = (o) => g.pools.push(o);
+  const { D, F, low, floor, solid, perch, g, mats: { stn, lim } } = C, fine = !low, MS = new Mesher(), ML = Object.assign(new Mesher(), { lim: true }), MF = new Mesher(), MW = new Mesher(), items = {}, put = (n, m, c) => (items[n] ||= []).push([m, c]), sp = (k) => ringOf(D.houses.find((h) => h.k === k).p), pool = (o) => g.pools.push(o);
   const seg = fine ? 24 : 12;
   yield* mosque(C, MS, ML); yield;
   // ---- the palace in the garden: its tower with quoins and tiled eaves, the porch of three arches

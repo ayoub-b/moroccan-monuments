@@ -8,12 +8,14 @@ export const EVENTS = {
   'hunt.see': 'it has its eye on a bird', 'hunt.creep': 'it goes low and slow', 'hunt.freeze': 'it stops dead', 'hunt.alert': 'the birds raise their heads', 'hunt.calm': 'they go back to feeding', 'hunt.close': 'it is nearer than an arm’s length and they have not noticed', 'hunt.charge': 'it breaks into the charge', 'hunt.lost': 'they are gone, or it has turned away',
   'birds.burst': 'a flock leaves the ground', 'birds.wing': 'one pair of wings passes close by', 'birds.settle': 'a flock is down again',
   'stork.wing': 'one beat of the stork', 'stork.land': 'the stork stands', 'stork.leave': 'the stork takes off', 'stork.over': 'the stork passes low overhead',
+  'room.enter': 'the ear goes from one room into another, or out of doors', 'door.state': 'a door is moved', 'fountain.state': 'a fountain starts or stops', 'work.state': 'a stall or a workshop opens or closes', 'animal.come': 'an animal is now within earshot', 'animal.go': 'it no longer is', 'animal.pose': 'an animal near the ear begins to do something else', 'horse.step': 'a horse sets down a hoof',
   'walk.begin': 'the guided walk starts', 'walk.calm': 'its quiet part', 'walk.hunt': 'the stalk', 'walk.fright': 'the fright', 'walk.view': 'the look from above', 'walk.return': 'the way back', 'walk.end': 'it ends on the picture it began with, or somebody took over (cut: true)'
 };
 const ears = new Map(); let clock = 0;
 export const past = [];                                                                     // the last forty, for ?events and for tests
 export const under = { at: null };                                                          // (p) => 'stone' | 'grass' | 'earth' | 'wood', set by the stage once there is ground
 export function on(name, fn) { if (!ears.has(name)) ears.set(name, new Set()); ears.get(name).add(fn); return () => ears.get(name)?.delete(fn); }
+export const heard = (name) => ['*', name, name.slice(0, name.indexOf('.')) + '.*'].some((k) => ears.get(k)?.size > 0);                     // is anybody listening? What costs something is only worked out then
 export function passing(dt) { clock += dt; }
 // name, then where: anything with x, y, z in metres, or null for what has no place of its own; then what else there is to say. k is always the strength, 0 to 1
 export function say(name, p, more) {

@@ -1,0 +1,20 @@
+// The living things of a place as the sound sees them (acoustics.js): id, kind, where, which way, how fast, and what it is doing. Read from the animals as they are drawn; nothing is kept here but the names.
+const names = new WeakMap(); let n = 0; const id = (o, kind) => { let s = names.get(o); if (!s) names.set(o, s = `${kind} ${++n}`); return s; };
+const CAT = { loaf: 'rest', down: 'rest', up: 'rise', stand: 'stand', sit: 'sit', wash: 'wash', sleep: 'sleep', walk: 'walk' };
+export function player(w) {
+  const P = w.player, c = P?.c, s = P?.s; if (!c) return []; const out = [], cat = c.hold ? 'climb' : c.leap ? 'jump' : c.prep ? 'crouch' : P.ferry || c.onboard ? 'ride' : !c.ground ? 'fall' : c.pose?.drink ? 'drink' : c.v > 1.9 ? 'run' : c.v > .12 ? 'walk' : c.still > 6 ? 'sit' : 'stand';
+  if (P.mode === 'cat') out.push({ id: 'the cat', kind: 'cat', own: true, x: c.p.x, y: c.p.y, z: c.p.z, yaw: c.yaw, speed: c.v, state: cat }); if (P.mode === 'stork') out.push({ id: 'the stork', kind: 'stork', own: true, x: s.p.x, y: s.p.y, z: s.p.z, yaw: s.yaw, speed: s.state === 'stand' ? 0 : s.v, state: s.state }); return out;
+}
+// cats and storks of src/site/life.js
+export const dwellers = (L) => (!L ? [] : [...(L.cats || []).map((a) => ({ id: id(a, 'cat'), kind: 'cat', x: a.p.x, y: a.p.y, z: a.p.z, yaw: a.yaw, speed: a.clip === 'walk' ? a.v : 0, state: CAT[a.clip] || a.clip })), ...(L.storks || []).filter((b) => !b.hid).map((b) => ({ id: id(b, 'stork'), kind: 'stork', x: b.p.x, y: b.p.y, z: b.p.z, yaw: b.yaw, speed: b.state === 'home' ? 0 : b.v || 0, state: b.state === 'home' ? (b.clip === 'clatter' ? 'clatter' : 'stand') : 'fly' }))]);
+// flocks of src/site/rouah_life.js: only those in the picture move, so only those are told
+export function flocks(F) { const out = []; for (const f of F || []) if (f.visible && f.me) for (const b of f.me) if ((b.size ?? 1) > .3) out.push({ id: id(b, f.name || 'bird'), kind: /sparrow/.test(f.name) ? 'sparrow' : 'pigeon', x: b.x, y: b.y, z: b.z, yaw: b.yaw, speed: b.to >= 0 ? 7 : b.act === 2 ? .2 : 0, state: b.to >= 0 ? 'fly' : f.dark ? 'sleep' : b.act === 1 ? 'peck' : b.act === 2 ? 'walk' : 'rest' }); return out; }
+// the pigeons and the pair of storks of the esplanade (src/site/birds.js)
+export const esplanade = (B) => (!B ? [] : [...(B.doves || []).map((b) => ({ id: id(b, 'pigeon'), kind: 'pigeon', x: b.x, y: b.y, z: b.z, yaw: b.yaw, speed: b.fold < .5 ? 8 : b.v || 0, state: b.fold < .5 ? 'fly' : b.m === 'feed' ? 'peck' : b.m === 'walk' ? 'walk' : 'rest' })), ...[...(B.wild || [])].map((s) => ({ id: id(s, 'stork'), kind: 'stork', x: s.p.x, y: s.p.y, z: s.p.z, yaw: s.yaw, speed: s.v || 0, state: s.say > 0 ? 'clatter' : /stand|turn|hop/.test(s.state) ? 'stand' : s.state }))]);
+// the pairs before the carriages; their stride runs with the picture
+export const horses = (T) => (T?.caleches || []).map((c) => ({ id: id(c, 'horses'), kind: 'horses', of: 2, x: c.hx ?? c.x + Math.sin(c.yaw) * 3.4, y: c.hyy ?? c.y ?? 0, z: c.hz ?? c.z + Math.cos(c.yaw) * 3.4, yaw: c.hy ?? c.yaw, speed: c.v || 0, stride: c.gait?.ph ?? 0, state: (c.v || 0) > 2 ? 'trot' : (c.v || 0) > .1 ? 'walk' : 'stand' }));
+// every hoof that comes down within 50 m of the ear: horse 0 or 1 of the pair, leg 0..3. The same beat as the picture (crowd.js) and as the hooves the engine makes for itself (audio/carriage.js)
+const beats = new WeakMap(); export function hooves(T, ear, say) {
+  for (const c of T?.caleches || []) { const x = c.hx, z = c.hz, ph = c.gait?.ph; if (ph === undefined || x === undefined || Math.hypot(x - ear.x, z - ear.z) > 50 || !(c.v > .05)) { beats.delete(c); continue; } const t = Math.max(0, Math.min(1, (c.v - 1.5) / .8)), w = t * t * (3 - 2 * t), off = [0, .5, .25 + .25 * w, .75 + .25 * w], now = [0, .43].flatMap((k) => off.map((o) => Math.floor(ph - o + k))), was = beats.get(c); beats.set(c, now); if (!was) continue;
+    now.forEach((n, i) => { if (n <= was[i]) return; const h = i >> 2, s = h ? .5 : -.5, a = c.hy ?? c.yaw; say('horse.step', { x: x + Math.cos(a) * s, y: c.hyy ?? 0, z: z - Math.sin(a) * s }, { id: id(c, 'horses'), horse: h, leg: i & 3, speed: c.v }); }); }
+}

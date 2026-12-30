@@ -48,6 +48,7 @@ Pour vérifier la transition, suivre la rue à l’ouest du jardin, puis rentrer
 - Conserver les contours de chaque espace calme, y compris les chemins, dans les coordonnées du plan. Le moteur convertit le nord du plan en `-z`.
 - Distinguer les murs pleins, les grilles ajourées et les haies. Donner le pied et le sommet des obstacles, avec des interruptions aux véritables ouvertures. Pour les portes mobiles, indiquer leur état.
 - Signaler les changements d’état des sources visibles, par exemple une fontaine arrêtée ou un atelier fermé. Les positions et la foulée des chevaux sont déjà disponibles.
+- Tout cela est maintenant donné par la scène, dans ses coordonnées : [ACOUSTICS.md](ACOUSTICS.md).
 
 ## Montage et implantation
 

@@ -1,8 +1,10 @@
 import { Stage } from '../core/stage.js'; import { bakeLamps, U } from '../core/shade.js'; import { takeLamps } from '../core/lamplight.js'; import { json, bytes, faces, feed } from '../core/data.js'; import { steps, whole, rest, breath } from '../core/steps.js';
 import { Player, Input } from '../player.js'; import { Sound } from '../sound.js'; import { Stork } from '../stork.js'; import { Cat } from '../cat.js';
 import { minaretSteps } from './minaret.js'; import { lightSteps } from './lights.js'; import { land } from './land.js'; import { Solid } from './solid.js'; import { turf } from '../site/turf.js'; import { mosqueSteps } from './mosque.js'; import { gardenSteps } from './gardens.js'; import { citySteps, sift } from './city.js'; import { atlas } from './atlas.js'; import { trafficSteps, kerbside } from './traffic.js'; import { castSteps, folkSteps } from './crowd.js'; import { Near } from './faces.js'; import { wild } from './wild.js'; import { jemaaSteps } from './jemaa.js'; import { sounds } from './sounds.js'; import { medinaSteps } from './medina.js'; import { WAYS } from './ways.js';
+import { Acoustics } from '../core/acoustics.js'; import { marrakech } from './hear.js';
 const STOOD = [[-.28, .28, .28, 0, 1.78]], SAT = [[-.35, .35, .35, -.45, .9]], FORM = { car: [[-2.15, 2.15, .85, 0, 1.5]], two: [[-.9, .9, .3, 0, 1.75]], bus: [[-5.8, 5.8, 1.3, 0, 3.1]], caleche: [[-1.1, 2.4, .95, 0, 2.6], [2.4, 5.1, .75, 0, 2.0]] };
 export class World extends Stage {
+  acoustics = new Acoustics(this, marrakech);   // what the sound engine may ask about the place
   view = [[46, 5, -58], [0, 27, 0]];
   async start() {
     const { scene, cam, r, q } = this; this.rig(); const live = !this.shot, ui = this.ui, only = q.get('only'), on = (k) => !only || only.split(',').includes(k), add = (o) => { if (o) { scene.add(o.group || o); if (o.tick) this.tick.push(o); } return o; }, tell = (k, n, slow) => ui?.progress(k, n, slow), run = (a, b, n, name) => (gen) => (live ? steps(gen, { slice: 40, on: (i) => tell(a + (b - a) * Math.min(1, i / n), name) }) : whole(gen)), beat = async (k, n) => { tell(k, n); if (live) await breath(); };
