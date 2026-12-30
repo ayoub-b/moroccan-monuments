@@ -1,6 +1,6 @@
-# Bilan après la ronde 16 (29 décembre 2026)
+# Bilan après la ronde 17 (30 décembre 2026)
 
-En ligne : <https://ayoub-b.github.io/moroccan-monuments/>, page d'accueil (dossier `home/`) avec le choix entre Rabat (`/hassan/`) et Marrakech (`/koutoubia/`). Code : branche `main`. Versions de secours : V2, `/v2/`, et V1, `/v1/` (voir `sources/VERSIONS.md`).
+En ligne : <https://ayoub-b.github.io/moroccan-monuments/>, page d'accueil (dossier `home/`) avec le choix entre Rabat (`/hassan/`) et Marrakech (`/koutoubia/`). Code de la ronde 17, les deux villes ensemble : branche `claude/serene-galileo-u4wwvm`, pas encore réunie à `main`. Versions de secours : V2, `/v2/`, et V1, `/v1/` (voir `sources/VERSIONS.md`).
 
 ## Ce qui est fait
 
@@ -14,22 +14,23 @@ En ligne : <https://ayoub-b.github.io/moroccan-monuments/>, page d'accueil (doss
   - Lumière et vent : l'œil s'habitue à l'ombre, les rafales passent sur l'herbe et l'eau.
   - Bab Rouah : sculpture plus profonde, bus et motos. Chellah : arbres variés, bassin qui reflète. Kasbah : avenue et toits habités, murs éclairés au crépuscule.
   - Téléphone : image plus nette, calcul environ 10 % plus rapide dans la plupart des vues.
-- **Une seule application** : la page d'accueil, Rabat et Marrakech s'installent ensemble sur téléphone et ordinateur, et s'ouvrent sans réseau (55 Mo). Voir le README.
+- **Une seule application** : la page d'accueil, Rabat et Marrakech s'installent ensemble sur téléphone et ordinateur, et s'ouvrent sans réseau (64 Mo). Voir le README.
 
-## En essai, pas en ligne : le chat (29 décembre)
+## Ronde 17 : le chat (30 décembre)
 
-Inspiré du film « House Cat ». Même code pour Rabat et Marrakech, sur la branche `claude/serene-galileo-u4wwvm`. **Rien n'est publié** : le propriétaire essaie d'abord.
+Inspiré du film « House Cat ». Même code pour Rabat et Marrakech, en ligne dans les deux villes. **Tant que `main` n'a pas reçu cette branche, une ronde publiée depuis `main` enlèverait le chat de Rabat.**
 
 - **Trois vues** (touche F, bouton « Vue ») : derrière le chat, entre ses oreilles, par ses yeux avec ses pattes.
 - **La chasse** : près des pigeons, il rampe tout seul. Ils lèvent la tête : on s'arrête. Puis on court, et tout s'envole. Qui ne s'arrête jamais les perd à 3 m ; qui sait attendre arrive à 1,15 m. Aucun oiseau n'est jamais pris.
 - **Le saut réfléchi** : il regarde, se ramasse, se détend, pose une patte puis l'autre.
 - **« Suivre un chat »** sur la page de titre : une promenade de 55 s à Rabat, 62 s à Marrakech. Calme, frayeur, vue, retour à la première image. Une touche suffit pour reprendre la main.
 - **Près du sol** : fourmis, traces de pattes mouillées, gouttes, plumes après l'envol, grains de poussière dans le soleil.
-- **Pour le son** : tout est annoncé dans `src/core/events.js`, la liste est dans [docs/audio/CAT_EVENTS.md](docs/audio/CAT_EVENTS.md). Rien de nouveau n'est sonorisé.
+- **Le son** : chaque geste est annoncé dans `src/core/events.js`, et 19 bruits courts y répondent (`src/audio/cat.js`) : pelage, gouttes, plumes, becs, ailes qui passent, cigogne au-dessus. L'entourage baisse pendant l'approche. Liste dans [docs/audio/CAT_EVENTS.md](docs/audio/CAT_EVENTS.md).
+- **Fluidité** : deux causes d'arrêt sur image corrigées, voir la leçon 11.
 - **Caché** : la poussière sous les pattes, invisible après deux essais. Retirée.
 - **Règles de travail** ajoutées à `sources/council/BUILDERS.md` et `RUBRIC.md` : le mouvement avant le détail ; deux essais, puis on cache ; ne pas toucher à ce qui est déjà juste.
 - **Contrôle** : `npm run check:cat`, une minute, les deux villes.
-- **Pas vérifié** : un vrai iPhone, une vraie puce Apple.
+- **Vérifié sur un Mac M1** : aucune surface refusée. Pendant que la ville se construit, il reste des arrêts de 0,3 à 0,5 s ; ensuite, plus rien de visible. **Pas vérifié** : un vrai iPhone.
 
 ## Notes du conseil (ronde 16, sur images fixes)
 
