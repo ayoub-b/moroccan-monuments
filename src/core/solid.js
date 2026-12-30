@@ -1,12 +1,15 @@
 import { COURT, surface, floorAt, stands, pools } from '../site/court.js'; import { EW, SEATS } from '../site/esplanade.js'; import { Firm } from './firm.js';
 // The walls, terraces and pillars of Rabat, on top of what holds for any place (firm.js).
 const TY = 3.4, SEA = -32;
+// The square capital of a pillar, as it is drawn (esplanade.js): how far it stands out over the shaft of radius r, y metres below its top, on the side that faces the angle a. Whoever climbs has to go round it
+const CAP = [[.455, 1, 0], [.419, 1, .05], [.356, 1.05, .3], [.302, 1.14, .8], [.288, 1.16, 1], [.275, 1.17, 1], [0, 1.17, 1]];
+export function overhang(r, y, a) { if (y >= CAP[0][0]) return 0; let k = 1; while (k < CAP.length - 1 && CAP[k][0] > y) k++; const p = CAP[k - 1], q = CAP[k], t = Math.min(1, (p[0] - Math.max(0, y)) / (p[0] - q[0])), sq = 1 / (Math.abs(Math.sin(a)) ** 16 + Math.abs(Math.cos(a)) ** 16) ** (1 / 16); return r * Math.max(0, (p[1] + (q[1] - p[1]) * t) * (1 + (sq - 1) * (p[2] + (q[2] - p[2]) * t)) - 1); }
 export class Solid extends Firm {
   constructor(site, land, tomb) {
     super(land); this.sea = SEA; this.pools = [...pools];
     const R = (x0, x1, z0, z1, y, y0 = -50, o = {}) => this.put({ x0, x1, z0, z1, y, y0, ...o }), C = COURT;
     R(-8, 8, -8, 8, 43.9); R(-2.7, 2.7, -2.7, 2.7, 44.35, 40); R(-11.4, -8, -2.6, 0, 3.2); R(-9.6, -8, -2.6, 0, 6.2);
-    for (const [u, v, r, h, cap] of site.pillars) { this.put({ x: u, z: -v, r: r * (cap ? 1.24 : 1), y: h, y0: -1, pillar: true, shaft: r }); if (h > 1.4) this.perches.push([u, h, -v, 'pillar']); }
+    for (const [u, v, r, h, cap] of site.pillars) { this.put({ x: u, z: -v, r: r * (cap ? 1.24 : 1), y: h, y0: -1, pillar: true, shaft: r, brim: cap ? (y, a) => overhang(r, h - y, a) : null }); if (h > 1.4) this.perches.push([u, h, -v, 'pillar']); }
     // enclosure walls as chains of small boxes
     const wall = (x, za, zb, h, t = .85) => { for (let z = za; z < zb; z += 2) R(x - t, x + t, z, Math.min(zb, z + 2), typeof h === 'function' ? h(z) : h, -10, { wall: true }); };
     wall(-69.2, 143.2, 182, 2.8); wall(-69.3, 111, 138.4, 7); wall(-69.5, 78.6, 107, 6.4); wall(-69.8, 47.2, 74.6, 3.9); wall(-70, -7.4, 43, 2.4); for (let z = EW[2]; z < EW[3]; z += 2) R(EW[0], EW[1], z, Math.min(EW[3], z + 2), 2.43, -10, { wall: true }); for (const [z, w, h] of SEATS) R(EW[0] - .46, EW[0], z - w / 2, z + w / 2, h, -1); for (const [a, b] of [[47.6, 74], [79.2, 106.4], [111.6, 137.8], [143.8, 181]]) { R(-72.66, -72.28, a, b, .32, -2); R(-72.28, -70, a, b, .20, -2); }   // the cut-stone wall of the east side with its seats; planters outside the west wall
