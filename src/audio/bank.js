@@ -71,5 +71,19 @@ export const counts = {
   "bead": 4,
   "peck": 4,
   "flyby": 3,
-  "glide": 1
+  "glide": 1,
+  "colonnade": 1,
+  "estuary": 1,
+  "grove": 1,
+  "canopy": 1,
+  "tide": 1,
+  "alley": 1,
+  "arch": 1,
+  "bazaar": 1,
+  "copper": 1,
+  "riad": 1,
+  "passage": 1,
+  "rampart": 1,
+  "cistern": 1,
+  "billroll": 2
 };

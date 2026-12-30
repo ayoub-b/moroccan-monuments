@@ -1,7 +1,8 @@
 import { THREE, V3, M4, castIn, rand, hash, mat, rgb, parts, own, many, turn, rect, bar, at, boxRing, horse, insideOf, lerp, clamp } from './kit.js'; import { grove } from '../site/plants.js'; import { moped, TWOWHEEL } from './traffic.js';
 // The lanes of the medina as a cat sees them, and the way up to its roofs. Lanes come from the map (lanes.json, tools/marrakech/bake_medina.py); doors, lamps, flowers, mats and the houses that bridge a lane stand where there is a wall for them (invented).
 // Where a bougainvillea climbs to the edge of a roof, a cat can climb too: flowers mean the way up. A bridge (sabat) leads from roof to roof.
-export const SOUK = [600, -290, 190, 190], inSouk = (x, z) => ((x - SOUK[0]) / SOUK[2]) ** 2 + ((z - SOUK[1]) / SOUK[3]) ** 2 < 1;
+import { inSouk } from './souk.js';
+export { SOUK, inSouk } from './souk.js';
 export const WARES = [[.93, .42, .04], [.95, .76, .14], [.70, .10, .09], [.36, .43, .12], [.27, .13, .06], [.92, .62, .05], [.66, .16, .05], [.47, .31, .14], [.42, .46, .16], [.86, .50, .52], [.15, .24, .46], [.88, .85, .76]];   // oranges, lemons, apples, olives, dates; turmeric, paprika, cumin, henna, rose, indigo, white
 export const HEAPS = [[0, 1, 2], [5, 6, 8], [3, 4, 7], [10, 11, 6], [1, 9, 11]], SLIP = [1, 11, 2, 10, 5, 9];   // what lies side by side on a stall; the colours of the slippers
 export const wares = `vec3 ware(float i) { ${WARES.map((c, i) => `if (i < ${i}.5) return ${rgb(...c)};`).join(' ')} return vec3(.5); } vec3 soft_(vec3 c){ return mix(vec3(dot(c, vec3(.3, .55, .15))), c, .80) * .86; }`;

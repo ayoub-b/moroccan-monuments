@@ -7,6 +7,7 @@ ONLY=bahia VITE_RABAT=../hassan/ VITE_KOUTOUBIA=../koutoubia/ VITE_BADI=../badi/
 find "$OUT/b/data" -maxdepth 1 -type f ! -name life.json -delete; find "$OUT/b/data/marrakech" -type f ! -name atlas.json -delete; rm -f "$OUT/b/still.webp" "$OUT/b/still_marrakech.webp" "$OUT/b/still_badi.webp"; rm -rf "$OUT/b/data/badi"   # of the other places only the animals and the mountains are needed here
 [ -s "$OUT/b/data/marrakech/atlas.json" ] || { echo "stopped: the mountains are missing"; exit 1; }
 [ -s "$OUT/b/data/life.json" ] || { echo "stopped: data/life.json is missing, the town would never be finished"; exit 1; }
+tools/own_audio.sh "$OUT/b" riad passage
 git worktree prune; git fetch -q origin gh-pages; git worktree add -q --detach "$OUT/w" FETCH_HEAD
 node tools/offline.mjs "$OUT/b" bahia ../ "$OUT/w/pack.json" "$OUT/w/hassan/pack.json" "$OUT/w/koutoubia/pack.json" "$OUT/w/badi/pack.json"   # last: part of the app of the front page, works without a network
 [ -s "$OUT/b/pack.json" ] || { echo "stopped: pack.json is missing, installed phones would never get a newer version"; exit 1; }

@@ -1,4 +1,5 @@
 import { terraceActivity, deckResponse, tableEvent } from './encounters.js';
+import { surroundings, underground } from './places.js';
 import { HERE } from '../core/here.js';
 import { ferrySounds } from './ferry.js';
 import { carriageSounds, mopedSounds } from './carriage.js';
@@ -267,10 +268,15 @@ export class Director {
       s.walls=shelter(P.solid,ear);
     }
     const env = environment(sceneTime ?? this.time,w?.hourNow ?? 8,night,ear);
-    if (marrakech) this.pigeons(env);
+    const vault = HERE.id==='badi' && underground(P.solid,ear);
+    if (vault && !this.inVault) {
+      for (const v of m.active) if (v.placeCall || /^(coo|swift|bunting|nest|billroll)-/.test(v.file)) m.stop(v);
+    }
+    this.inVault=vault;
+    if (marrakech && !vault) this.pigeons(env);
     m.track();
     this.reply(P,here);
-    if (marrakech) this.wildlife(P,here?.g?.life,env);
+    if (marrakech && !vault) this.wildlife(P,here?.g?.life,env);
     if(P.mode==='stork' && P.s.state==='fly' && P.s.p && P.s.v>7 && w?.land?.heightAt) {
       const a=P.s.p;
       // The camera trails the bird. Use the actual feet for a low pass.
@@ -288,6 +294,7 @@ export class Director {
     const room = zone(P,ear,s.places?.bridge,s.walls);
     const indoors = room === 'hall';
     const guests = w?.guests !== false && !s.places?.quietAt?.(ear);
+    if (m.loop) surroundings(this,P,here,room,env,guests);
     const crowd = s.places?.crowdLevel ?? env.traffic;
     if (!guests) for (const v of m.active) if (v.group === 'people') m.stop(v);
     if (P.mode === 'cat' && P.c.still > 6 && P.c.ground && !P.c.pose?.drink && !P.hush?.(P.c.p)) {
@@ -327,6 +334,7 @@ export class Director {
         // Leave headroom for the nearby contacts on a twelve-voice device.
         if (w?.low && (byDancer || focus>0) && (k==='avenue' || (k==='tales' && d>40) || (k==='grill' && d>24))) continue;
         if (crowds.includes(k) && !guests) continue;
+        if (vault && (k==='birds' || k==='buntings' || k==='storks' || k==='nightfall')) continue;
         this.previous.set(k,p);
         if (p === this.terrace) this.cafeGain = g/.18;
         if (s.basins.includes(p) || (marrakech && k==='fountain')) this.basinGain = Math.max(this.basinGain,g);

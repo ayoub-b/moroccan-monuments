@@ -8,8 +8,12 @@ export const attenuation = (d, radius) => 1 / (1 + (d / Math.max(.1, radius)) **
 // sources, and thresholds, go by the level before it.
 const LIFT = { world: 1.75, people: 1.6 }, FOLEY = 2.5, PAWS = new Set(['pad','dust','grass']);
 export const loudness = (gain, group, kind) => gain <= 0 ? 0 : group === 'interface' ? gain
-  : kind === 'purr' ? gain * 1.5 : group === 'animals' ? Math.min(gain * (PAWS.has(kind) ? 4 : FOLEY), Math.max(gain, .62))
+  : kind === 'purr' ? gain * .9 : group === 'animals' ? Math.min(gain * (PAWS.has(kind) ? 4 : FOLEY), Math.max(gain, .62))
   : LIFT[group] * gain ** .7 * Math.min(1, gain / .004);
+// The continuous layers of a place (places.js) and their calls were balanced by ear at the end of the graph, when its output stood at .8 and
+// not at 1.6. They keep that balance, a little lower because the other
+// voices are louder than they were then: own: true, in place of the curve.
+export const OWN = .4;
 export const between = (lo, hi) => lo + Math.random() * (hi - lo);
 export const point = ([x, y, z]) => ({ x, y, z });
 

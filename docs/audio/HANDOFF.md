@@ -27,6 +27,4 @@ Avant cette date, le jeu sortait entre −37 et −50 dB : presque du silence su
 - `loudness()` dans `src/audio/space.js` relève chaque voix, une seule fois, dans `Mixer.play` et `Mixer.bed`. Les `g` des sources ne changent pas de sens : ils servent toujours au choix et aux seuils. Ne pas compenser ailleurs.
 - La sortie passe à 1,6, avec un limiteur en fin de chaîne (`Sound.end`). Rabat a le même compresseur que Marrakech.
 - `npm run check:loud` écoute chaque lieu dans le vrai jeu, au bout de la chaîne. Au-dessus de 300 Hz, au moins −36 dB ; au total, au plus −16 dB. Viser −28 dB en plein air, −32 dans une cour abritée ou sous terre. Juger là, jamais sur un extrait relevé à part.
-- `beyond: true` sur une source de type `avenue` : la ville entendue par-dessus les murs d'un lieu calme. `HERE.sound.town` place la ville autour des lieux de Rabat. Les souks reprennent pour l'instant les voix existantes.
-
-Reste à faire : un fond continu propre à chaque lieu, reconnaissable en cinq secondes les yeux fermés.
+- `beyond: true` sur une source de type `avenue` : la ville entendue par-dessus les murs d'un lieu calme. `HERE.sound.town` place la ville autour des lieux de Rabat. - Le fond continu de chaque lieu : [PLACES.md](PLACES.md).

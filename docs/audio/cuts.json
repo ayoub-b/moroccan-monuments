@@ -1618,5 +1618,136 @@
       "in": 0.57,
       "out": 1.46
     }
+  ],
+  "colonnade": [
+    {
+      "file": "colonnade-1",
+      "take": "colonnade",
+      "in": 0.4,
+      "out": 18.9,
+      "overlap": 1.55
+    }
+  ],
+  "estuary": [
+    {
+      "file": "estuary-1",
+      "take": "estuary",
+      "in": 0.14,
+      "out": 19.86,
+      "overlap": 1.25
+    }
+  ],
+  "grove": [
+    {
+      "file": "grove-1",
+      "take": "grove",
+      "in": 0.16,
+      "out": 17.84,
+      "overlap": 1.6
+    }
+  ],
+  "canopy": [
+    {
+      "file": "canopy-1",
+      "take": "canopy",
+      "in": 0.35,
+      "out": 16.8,
+      "overlap": 1.25
+    }
+  ],
+  "tide": [
+    {
+      "file": "tide-1",
+      "take": "tide",
+      "in": 0.3,
+      "out": 21.93,
+      "overlap": 1.55
+    }
+  ],
+  "alley": [
+    {
+      "file": "alley-1",
+      "take": "alley",
+      "in": 0.32,
+      "out": 16.7,
+      "overlap": 0.72
+    }
+  ],
+  "arch": [
+    {
+      "file": "arch-1",
+      "take": "arch",
+      "in": 0.35,
+      "out": 21.95,
+      "overlap": 1.1
+    }
+  ],
+  "bazaar": [
+    {
+      "file": "bazaar-1",
+      "take": "bazaar",
+      "in": 0.15,
+      "out": 21.89,
+      "overlap": 1.33
+    }
+  ],
+  "copper": [
+    {
+      "file": "copper-1",
+      "take": "copper",
+      "in": 0.96,
+      "out": 16.74,
+      "overlap": 0.22
+    }
+  ],
+  "riad": [
+    {
+      "file": "riad-1",
+      "take": "riad",
+      "in": 0.05,
+      "out": 19.8,
+      "overlap": 1.04
+    }
+  ],
+  "passage": [
+    {
+      "file": "passage-1",
+      "take": "passage",
+      "in": 0.1,
+      "out": 15.25,
+      "overlap": 1.42
+    }
+  ],
+  "rampart": [
+    {
+      "file": "rampart-1",
+      "take": "rampart",
+      "in": 0.25,
+      "out": 19.9,
+      "overlap": 1.45
+    }
+  ],
+  "cistern": [
+    {
+      "file": "cistern-1",
+      "take": "cistern",
+      "in": 0.36,
+      "out": 17.88,
+      "overlap": 0.95
+    }
+  ],
+  "billroll": [
+    {
+      "file": "billroll-1",
+      "take": "billroll",
+      "in": 3.1,
+      "out": 3.61
+    },
+    {
+      "file": "billroll-2",
+      "take": "billroll",
+      "in": 9.46,
+      "out": 11.94
+    }
   ]
 }

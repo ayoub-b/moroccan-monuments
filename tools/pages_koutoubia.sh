@@ -6,6 +6,7 @@ SRC=$(git rev-parse --short HEAD); OUT=$(mktemp -d); trap 'set +e; cd "$ROOT"; g
 ONLY=marrakech VITE_RABAT=../hassan/ VITE_BAHIA=../bahia/ VITE_BADI=../badi/ npx vite build --outDir "$OUT/b" --emptyOutDir > /dev/null; mv "$OUT/b/marrakech.html" "$OUT/b/index.html"; sed -i 's#<head>#<head><meta name="robots" content="noindex">#' "$OUT/b/index.html"
 find "$OUT/b/data" -maxdepth 1 -type f ! -name life.json -delete; rm -rf "$OUT/b/still.webp" "$OUT/b/still_bahia.webp" "$OUT/b/data/bahia" "$OUT/b/still_badi.webp" "$OUT/b/data/badi"   # the maps of Rabat are not needed here; the animals (life.json) are the same in both cities
 [ -s "$OUT/b/data/life.json" ] || { echo "stopped: data/life.json is missing, the town would never be finished"; exit 1; }
+tools/own_audio.sh "$OUT/b" bazaar copper alley
 git worktree prune; git fetch -q origin gh-pages; git worktree add -q --detach "$OUT/w" FETCH_HEAD
 node tools/offline.mjs "$OUT/b" koutoubia ../ "$OUT/w/pack.json" "$OUT/w/hassan/pack.json" "$OUT/w/bahia/pack.json" "$OUT/w/badi/pack.json"   # last: part of the app of the front page, works without a network
 [ -s "$OUT/b/pack.json" ] || { echo "stopped: pack.json is missing, installed phones would never get a newer version"; exit 1; }
