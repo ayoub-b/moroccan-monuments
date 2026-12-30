@@ -48,11 +48,13 @@ Drag to look round, scroll to move the camera closer. On a phone, the left half 
 - `src/world.js` puts it together in the order the visitor needs it: the cat among the pillars first, then the tower and the rest.
 - `src/stork.js` and `src/cat.js` are the animals; `src/player.js` flies, walks and films them. `src/hunt.js` is the stalk, `src/stroll.js` the guided cat walk, `src/site/close.js` the small things near the cat's nose, and `src/core/events.js` the list of all it announces.
 
+The next monument: [PLAYBOOK.md](PLAYBOOK.md) is the method, step by step, and [MONUMENTS.md](MONUMENTS.md) compares 31 sites. `tools/survey/` measures what is mapped round a site.
+
 Rounds online: `PUSH=1 tools/pages.sh 3` builds the current commit and puts it at `/round-3/` on the `gh-pages` branch. It also becomes `/hassan/`. The front page is the folder `home/`: a choice between Rabat (`/hassan/`) and Marrakech (`/koutoubia/`), made of photographs taken in the two models (`sources/tools/home/`, see `sources/tools/README.md`). Earlier rounds keep their address but are not listed on the site (`sources/VERSIONS.md`).
 
 The Koutoubia online: `PUSH=1 tools/pages_koutoubia.sh` puts it at `/koutoubia/` on the same branch. It touches nothing outside that folder.
 
-One app: the front page, `/hassan/` and `/koutoubia/` are its three parts and share `home/monuments.webmanifest`. Installed on a phone or a computer, it keeps all three (about 55 MB) and opens without a network; a visitor who only looks gets nothing extra. `tools/offline.mjs` prepares a built page (links, `sw.js`, and `pack.json` with the fingerprint of every file), `src/core/pocket.js` fetches the files, `src/core/sw.js` answers from them. A new version is used only once it is whole, and the version before comes back if the new one does not start. `tools/front.sh` prepares the front page. The numbered rounds and `/v1/`, `/v2/` are not part of the app.
+One app: the front page, `/hassan/` and `/koutoubia/` are its three parts and share `home/monuments.webmanifest`. Installed on a phone or a computer, it keeps all three (about 64 MB) and opens without a network; a visitor who only looks gets nothing extra. `tools/offline.mjs` prepares a built page (links, `sw.js`, and `pack.json` with the fingerprint of every file), `src/core/pocket.js` fetches the files, `src/core/sw.js` answers from them. A new version is used only once it is whole, and the version before comes back if the new one does not start. `tools/front.sh` prepares the front page. The numbered rounds and `/v1/`, `/v2/` are not part of the app.
 
 `OUT=dir node tools/marrakech/pocket.mjs` tests the Koutoubia alone with the server switched off, `sources/tools/home/app.mjs` the whole app.
 
