@@ -7,7 +7,7 @@ import { impact } from './audio/depth.js';
 import { controls, headphoneSetting } from './audio/controls.js';
 import { underfoot } from './site/underfoot.js';
 import { HERE } from './core/here.js';
-const AT = HERE.sound, marrakech = HERE.id === 'marrakech';
+const AT = HERE.sound, marrakech = HERE.city === 'marrakech';
 const pawSound = { stone:'pad', earth:'dust', wood:'wood', grass:'grass' };
 export class Sound {
   constructor(world) { this.world = world; this.headphones=headphoneSetting(world); this.levels = defaults(); if (world?.ui) controls(this); this.on = false; this.gain = 1; this.basins = AT.basin ? [AT.basin] : []; }
@@ -100,7 +100,7 @@ export class Sound {
     try { localStorage.setItem(HERE.levels,JSON.stringify(this.levels)); } catch { /* private browsing */ }
   }
   // how long the sound takes from here to the ear: next to nothing by wire, up to a quarter of a second through the air. Gestures wait for it, planned sounds leave earlier by as much
-  get latency() { const l = HERE.id === 'marrakech' ? this.x?.outputLatency : 0; return l > .04 && l < 1 ? Math.min(.35,Math.round(l*50)/50) : 0; }
+  get latency() { const l = HERE.city === 'marrakech' ? this.x?.outputLatency : 0; return l > .04 && l < 1 ? Math.min(.35,Math.round(l*50)/50) : 0; }
   mute(v) { this.off = v; this.volume(); }
   curtain(dark) {
     if (this.dark === dark) return;
@@ -336,7 +336,7 @@ export class Sound {
     const room = zone(P,c,this.places?.bridge,walls), indoors = room === 'hall';
     const [wet,delay] = {open:[this.mix.wet ? .085 : .028,.018],
       square:[.14,.122],rampart:[.24,.052],lane:[.30,.017],
-      hall:[.55,.034],court:[.2,.059],pavilion:[.12,.021],bridge:[.28,.092]}[room];
+      hall:[.55,.034],room:[.30,.016],court:[.2,.059],pavilion:[.12,.021],bridge:[.28,.092]}[room];
     const enclosed=room==='open' ? walls.cover : 0;
     if (room !== this.lastRoom || walls !== this.lastWalls) {
       this.lastRoom = room;

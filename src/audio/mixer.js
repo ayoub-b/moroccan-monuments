@@ -37,7 +37,7 @@ export class Mixer {
     this.ambience.connect(sound.m);
     // Marrakech sends each voice to the room separately, with the same user
     // controls as its direct signal. Rabat keeps its post-master room.
-    if (HERE.id === 'marrakech') {
+    if (HERE.city === 'marrakech') {
       this.wet = this.x.createGain();
       this.wetAmbience = this.x.createGain();
       this.wetAmbience.connect(this.wet);

@@ -76,6 +76,7 @@ Pour écouter un montage de contrôle de 16 s, lancer `node tools/audio/cat-list
 | `cat.drop` | il lâche la colonne ou le tronc | |
 | `cat.sit`, `cat.rise` | il s'assied, il se lève | |
 | `cat.flinch` | il sursaute, le corps bas | |
+| `cat.indoors` | à la Bahia, on lui demande de courir dans une pièce : elle continue au pas. Une fois par visite | - |
 | `cat.view` | l'œil change de place. **Entre les oreilles et par les yeux, l'oreille de l'auditeur est à 25 cm du sol** : c'est le moment de rapprocher tout ce qui est petit | `view` : `behind`, `ears`, `eyes` |
 
 ## La chasse

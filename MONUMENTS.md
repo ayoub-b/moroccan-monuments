@@ -184,7 +184,7 @@ Asilah (1.7 km of wall, named gates and towers, 188 photographs of the town), Sa
 
 ## Group 3: inward-looking
 
-These need rooms, indoor light and flat ornament. None of that exists yet. They become reasonable once the cistern at El Jadida, or the passages of El Badi, have proved the engine indoors.
+These need rooms, indoor light and flat ornament. All three now exist: the Bahia and El Badi (above and below the ground) are built, and their tools in `tools/bahia/` serve the next palace or madrasa.
 
 - **16. Bahia Palace.** One outline with six courts, no rooms mapped, 160 photographs sorted by part. The full check is in the playbook. Lead with the cat, courts first.
 - **17. Ben Youssef Madrasa, Marrakesh.** An outline of 46 by 45 m with nine openings (the court and the light wells). One court with a pool, a prayer hall and cells. Nearly every surface carries a band of writing in tile, plaster or cedar, and all of it would be blank. The Almoravid Koubba next door (7 by 5 m, 41 photographs) is a small carved dome that could be a jewel on its own.

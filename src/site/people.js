@@ -7,7 +7,7 @@ import { mat, U } from '../core/shade.js'; import { HERE } from '../core/here.js
 // Bodies are sculpted once, at load, as signed distance fields sampled by swept rings; every figure is posed by a small skeleton solved on the CPU
 // (feet are planted in the world, legs and arms by two-bone IK) and skinned in the vertex shader from one float texture. Everything is one BatchedMesh.
 // Bind pose: 1.75 m tall, facing +z, left = +x, arms 35 degrees off the body.
-const SLOPE = HERE.id === 'marrakech' ? .017 : 0;   // shoulders that fall away from the neck, and hair without furrows
+const SLOPE = HERE.city === 'marrakech' ? .017 : 0;   // shoulders that fall away from the neck, and hair without furrows
 const { min, max, abs, sin, cos, sqrt, PI, hypot, atan2, floor } = Math, TAU = PI * 2;
 const cl = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x), ss = (a, b, x) => { const t = cl((x - a) / (b - a)); return t * t * (3 - 2 * t); }, mix = (a, b, t) => a + (b - a) * t, bump = (x, w) => Math.exp(-x * x / (w * w));
 const wrap = (a) => a - TAU * Math.round(a / TAU);
