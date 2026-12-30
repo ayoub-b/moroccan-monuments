@@ -1,6 +1,6 @@
 # Bilan après la ronde 17 (30 décembre 2026)
 
-En ligne : <https://ayoub-b.github.io/moroccan-monuments/>, page d'accueil (dossier `home/`) avec le choix entre Rabat (`/hassan/`) et Marrakech (`/koutoubia/`). Code de la ronde 17, les deux villes ensemble : branche `claude/serene-galileo-u4wwvm`, pas encore réunie à `main`. Versions de secours : V2, `/v2/`, et V1, `/v1/` (voir `sources/VERSIONS.md`).
+En ligne : <https://ayoub-b.github.io/moroccan-monuments/>, page d'accueil (dossier `home/`) avec le choix entre Rabat (`/hassan/`) et Marrakech (`/koutoubia/`). Code : branche `main`, les deux villes ensemble depuis la ronde 17. Versions de secours : V2, `/v2/`, et V1, `/v1/` (voir `sources/VERSIONS.md`).
 
 ## Ce qui est fait
 
@@ -18,7 +18,7 @@ En ligne : <https://ayoub-b.github.io/moroccan-monuments/>, page d'accueil (doss
 
 ## Ronde 17 : le chat (30 décembre)
 
-Inspiré du film « House Cat ». Même code pour Rabat et Marrakech, en ligne dans les deux villes. **Tant que `main` n'a pas reçu cette branche, une ronde publiée depuis `main` enlèverait le chat de Rabat.**
+Inspiré du film « House Cat ». Même code pour Rabat et Marrakech, en ligne dans les deux villes.
 
 - **Trois vues** (touche F, bouton « Vue ») : derrière le chat, entre ses oreilles, par ses yeux avec ses pattes.
 - **La chasse** : près des pigeons, il rampe tout seul. Ils lèvent la tête : on s'arrête. Puis on court, et tout s'envole. Qui ne s'arrête jamais les perd à 3 m ; qui sait attendre arrive à 1,15 m. Aucun oiseau n'est jamais pris.
@@ -42,7 +42,7 @@ Le 10 n'est pas atteint. Chellah baissait à cause du nouveau cadrage à l'arriv
 
 ## Ce qui reste : les prochaines rondes de Rabat
 
-Deux mesures, à ne pas confondre. Notre conseil, qui connaît le projet, note environ 9. Des juges neufs, sans contexte, ont comparé Rabat et Marrakech pour l'autre chantier (`docs/BILAN_MARRAKECH.md` sur sa branche) : **Rabat 7,5** sur l'échelle du conseil, **6,6** face aux grands studios. La marge est donc réelle. C'est cette seconde mesure qu'il faut suivre.
+Deux mesures, à ne pas confondre. Notre conseil, qui connaît le projet, note environ 9. Des juges neufs, sans contexte, ont comparé Rabat et Marrakech pour l'autre chantier (`docs/BILAN_MARRAKECH.md`) : **Rabat 7,5** sur l'échelle du conseil, **6,6** face aux grands studios. La marge est donc réelle. C'est cette seconde mesure qu'il faut suivre.
 
 **Ronde 17 : l'arrivée et le jeu.** Là où il y a le plus à gagner.
 1. Quelque chose à faire toutes les 20 à 30 secondes : suivre un son, trouver un nid, chasser des pigeons, accompagner une barque. C'est le plus grand manque signalé par le conseil.
@@ -73,7 +73,7 @@ Deux mesures, à ne pas confondre. Notre conseil, qui connaît le projet, note e
 **Entretien**
 1. Cinq licences de photos à confirmer, et l'auteur de la photo p8 de l'intérieur du mausolée.
 2. Un défaut connu : sur 167 vols d'essai vers des murs, un seul entre dans une maison, pendant 1/60 de seconde (x −655, z −714 ; `bump.mjs chellah`). C'est le seul contrôle qui ne passe pas.
-3. La branche de la Koutoubia a reçu `main` le 29 décembre. Il reste à la verser dans `main`, pour ne plus entretenir deux copies des fichiers communs.
+3. Fait le 30 décembre : la Koutoubia est dans `main`. Les fichiers communs n'existent plus qu'une fois ; tout nouveau chantier part de `main`, et les deux villes se publient depuis là.
 4. Ensuite : le palais de la Bahia.
 
 ## Leçons pour la suite

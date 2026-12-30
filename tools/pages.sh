@@ -1,6 +1,6 @@
 #!/bin/bash
 # Put the current build on the gh-pages branch as one review round: tools/pages.sh <round>. /hassan/ is the latest round; earlier ones keep their address (/round-3/ ...) but are not listed anywhere on the site.
-# The front page, with the choice between Rabat and Marrakech, is the folder home/ made ready by tools/front.sh. It and /hassan/ are parts of one app that can be installed (tools/offline.mjs); the numbered rounds are not. koutoubia/ belongs to another script (tools/pages_koutoubia.sh on its own branch) and is never touched.
+# The front page, with the choice between Rabat and Marrakech, is the folder home/ made ready by tools/front.sh. It and /hassan/ are parts of one app that can be installed (tools/offline.mjs); the numbered rounds are not. koutoubia/ belongs to another script (tools/pages_koutoubia.sh) and is never touched.
 # tools/pages.sh <round> v1 keeps the same build a second time under v1/ as well. A version that is online is never written over.
 set -e; N=$1; [[ $N =~ ^[0-9]+$ ]] || { echo "usage: tools/pages.sh <round number> [v<number>]"; exit 1; }; V=$2; [[ -z $V || $V =~ ^v[0-9]+$ ]] || { echo "a version is called v1, v2 ..."; exit 1; }
 ROOT=$(git rev-parse --show-toplevel); cd "$ROOT"; [ -z "$(git status --porcelain)" ] || { echo "commit first: a round must match a commit"; exit 1; }
