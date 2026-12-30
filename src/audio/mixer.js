@@ -65,7 +65,17 @@ export class Mixer {
     this.buses[group].gain.setTargetAtTime(value, this.x.currentTime, .05);
     this.sends?.[group]?.gain.setTargetAtTime(value, this.x.currentTime, .05);
   }
+  stalk(active) {
+    if (!!this.stalking === active) return;
+    this.stalking = active;
+    const t = this.x.currentTime;
+    for (const g of [this.ambience.gain, this.wetAmbience?.gain]) if (g) {
+      g.cancelScheduledValues(t);
+      g.setTargetAtTime(active ? .68 : 1, t, active ? .24 : .36);
+    }
+  }
   focus(duration) {
+    if (this.stalking) return;
     // Leave room for a nearby call without moving any of the four user faders.
     const t = this.x.currentTime;
     for (const g of [this.ambience.gain, this.wetAmbience?.gain]) if (g) {
@@ -144,6 +154,7 @@ export class Mixer {
   }
   play(kind, gain, pan = 0, opts = {}) {
     if (this.sound.off || this.sound.dark || gain < .001) return;
+    if (kind === 'coo' && this.sound.catAudio?.alert) return;
     // Ambient slots and their associated cues have already been routed.
     const {ear,paths}=this.sound;
     if (opts.at && ear && !opts.slot && !('route' in opts) && paths?.screened(ear,opts.at)) {

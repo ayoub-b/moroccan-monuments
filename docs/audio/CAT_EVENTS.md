@@ -1,6 +1,6 @@
 # Le chat, événement par événement
 
-Tout ce que fait le chat, et ce qui se passe autour de lui, est annoncé une fois, dans l'image où cela se voit, avec sa place et sa force. **Rien n'est sonorisé ici** : ce document est la structure à remplir. Le code est dans `src/core/events.js`. Il vaut pour Rabat et pour Marrakech, sans différence.
+Tout ce que fait le chat, et ce qui se passe autour de lui, est annoncé une fois, dans l'image où cela se voit, avec sa place et sa force. Le module `src/core/events.js` annonce les gestes. Le moteur de Rabat et de Marrakech les écoute dans [cat.js](../../src/audio/cat.js).
 
 ## Écouter
 
@@ -40,7 +40,27 @@ Le moteur actuel est appelé directement au même instant pour les gestes suivan
 | `birds.burst` à Rabat | `sound.claps(…)` |
 | `stork.wing`, `stork.leave`, `stork.land` | `sound.wing`, `sound.whoosh`, `sound.thump` |
 
-Tous les autres sont muets aujourd'hui.
+À Marrakech, `Director.pigeons` suit déjà le départ et le retour de la volée sur le mouvement des ailes.
+
+## À hauteur de chat
+
+Ces 19 extraits mono proviennent de six prises créées avec OpenAI Sound. Le mélangeur place chaque son dans l’espace et le règle avec le curseur Animaux.
+
+| Événement | Fichiers | Ce que l’on entend |
+|---|---|---|
+| `cat.sink`, `cat.sit`, `cat.rise`, `cat.brink`, `cat.flinch` | `fur` × 3 | Le pelage frotte la pierre. Avant le saut, le froissement tient dans le temps de préparation `T`. |
+| `hunt.calm`, `hunt.close` | `peck` × 4 | Le bec reprend quelques grains. À l’alerte, les coups de bec et les roucoulements s’arrêtent. |
+| `birds.wing`, `birds.settle` | `flyby` × 3 | Les rémiges d’un pigeon passent près de l’oreille. À Rabat, le retour au sol est plus sourd. |
+| `stork.over` | `glide` × 1 | L’air déplacé suit la cigogne au-dessus du chat. |
+| `drop.land` | `bead` × 4 | Une goutte touche la pierre. |
+| `feather.land` | `down` × 2 | Un effleurement, découpé dans les passages les plus légers du pelage. |
+| `ants.near` | `grain` × 2 | Quelques grains de sable se déplacent. |
+
+Les trois dernières lignes se partagent deux voix. La chute des gouttes et des plumes reste silencieuse. Les bruits infimes portent à 1,55 m au maximum et s’entendent mieux entre les oreilles, à travers les yeux ou pendant la promenade. Le chat, l’oreille et la source doivent tous se trouver hors des zones protégées par `player.hush`, qui inclut `player.hall`.
+
+À l’approche, l’environnement et les visiteurs passent à 68 % de leur niveau. Les pas et les oiseaux gardent le leur. L’envol, la charge, l’abandon de la chasse ou une interruption de la promenade rétablissent le niveau habituel. La promenade suit les événements du jeu, sans bande-son minutée.
+
+Pour écouter un montage de contrôle de 16 s, lancer `node tools/audio/cat-listen.mjs essai.wav` avec Playwright, Chromium et FFmpeg. Le test vérifie les deux villes et écrit le rendu de Rabat. Les prises de travail restent séparées du jeu. La commande `python3 tools/audio/prepare.py DOSSIER_WAV cat` recoupe uniquement ces six prises à partir des bornes du script.
 
 ## Les pas et les sauts
 
