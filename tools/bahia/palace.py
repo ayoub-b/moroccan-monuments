@@ -34,11 +34,16 @@ class Palace(Kit):
         t = o[side]; out = -1 if side == 'a' else 1; w = o['w'] / 2; hh = h or (o['h'] if o['kind'] == 'flat' else o['h'] + .12); th = .055; an = math.radians(ang)
         for g in (-1, 1):
             along = np.array([-g * math.cos(an), 0, out * math.sin(an)]); H = np.array([o['c'] + g * (w + (.05 if o['kind'] != 'flat' else -.02)), o['y0'] + .015, t + out * .035]); s.leaf(H, along, w - .01, hh - .03, th, o['axis'], layer, tint)
+            if o['kind'] != 'flat':   # the carved block in which the post of the leaf turns
+                y, c_, t0, t1 = o['y0'] + hh, H[0], *sorted((t, t + out * .20)); keep = s.tint; s.tint = (.8, .74, .7); [s.block(*((t0, a_, c_ - q_, t1 - k_, b_, c_ + q_) if o['axis'] == 'x' and out > 0 else (t0 + k_, a_, c_ - q_, t1, b_, c_ + q_) if o['axis'] == 'x' else (c_ - q_, a_, t0, c_ + q_, b_, t1 - k_) if out > 0 else (c_ - q_, a_, t0 + k_, c_ + q_, b_, t1)), 'c_cornice' if q_ > .12 else 'w_cedar', 'xXzZyY', 12) for a_, b_, q_, k_ in ((y - .005, y + .07, .09, .04), (y + .07, y + .20, .13, 0.), (y + .20, y + .25, .15, 0.))]; s.tint = keep
     def leaf(s, H, al, w, h, th, axis, layer, tint=(1, 1, 1)):
         m = (lambda v: np.array([v[2], v[1], v[0]])) if axis == 'x' else (lambda v: np.array(v)); U = m(al); O = m(H); V = np.array([0, 1., 0]); keep = s.tint; b = .085; n = 3 if h > 2.6 else 2; n = max(2, round(h / (w - 2 * b) / 1.55)) if layer == 'c_bouquet' else n; inner = [box(b, b + (h - b) * i / n, w - b, (h - b) * (i + 1) / n) for i in range(n)]; frame = box(0, 0, w, h).difference(unary_union(inner))
         for sg in (1, -1):
             u = U * sg; N = np.cross(u, V); o = O + N * th / 2 + (0 if sg > 0 else U * w); F = frame if sg > 0 else affinity.scale(frame, -1, 1, origin=(w / 2, 0)); s.tint = tuple(np.array(tint) * 1.0); s.flat(F, o, u, V, 'w_cedar' if layer != 'w_paint' else 'w_paint', (0, 0, 1, 0), 10)
             for q in inner: x0, y0, x1, y1 = q.bounds; s.flat(q.buffer(.03, join_style=2), o - N * .016, u, V, layer, s.fit(q, layer), 10)
+        if layer == 'c_door' and h > 2.4:   # two bands of brass with round nails across the great leaves
+            s.tint = (1, 1, 1)
+            for sg in (1, -1): u = U * sg; N = np.cross(u, V); o = O + N * (th / 2 + .005) + (0 if sg > 0 else U * w); [s.flat(box(.012, y - .055, w - .012, y + .055), o, u, V, 'm_studs', (0, y - .055, .92, 0), 16) for y in (b * .5 + .02 + .055, h * (2 / 3 if n == 3 else .5) + .02)]
         s.tint = tint; s.bar(O + V * h, O + U * w + V * h, th, .02, 'w_paint' if layer == 'w_paint' else 'w_cedar', faces='t', d=4); [s.bar(O + U * x, O + U * x + V * h, th, .004, 'w_paint' if layer == 'w_paint' else 'w_cedar', up=U * g, faces='t', d=4) for x, g in ((0, -1), (w, 1))]; s.tint = keep
         e = O + U * w; c = (O + e) / 2; hx, hz = abs(e[0] - O[0]) / 2 + .03, abs(e[2] - O[2]) / 2 + .03
         if min(hx, hz) < .25: s.solid(c[0] - hx, c[0] + hx, c[2] - hz, c[2] + hz, O[1] - .02, O[1] + h)
@@ -62,16 +67,17 @@ class Palace(Kit):
         F = lambda poly, layer, uv, off=0., tn=(1, 1, 1): (setattr(s, 'tint', tn), s.flat(poly, np.array(O, float) + np.cross(U, (0, 1, 0)) * off, U, (0, 1, 0), layer, uv, d))
         if frames: keep = d; d = 1; F(reg.buffer(-.004), plain, (0, 0, 1, 0), -.012, tuple(np.array(tint) * .8)); d = keep   # a second skin just behind, so that no joint lets the daylight through
         dt = bands[-1][1] if bands else 0; hw = s.hem if frames and bands else 0; rims = []
-        for q, cc, o in doors if hw else ():   # the band over the tiles climbs round the door
+        for q, cc, o in doors if hw or any(v[2].get('cedar') for v in doors) else ():   # the band over the tiles climbs round the door
             m = next((R0.bounds for R0, _, c_, _ in al if c_ == cc), None); w = o['w'] / 2 + .02; x0, x1, t = (m[0], m[2], m[3]) if m else (cc - w - o.get('cedar', .06), cc + w + o.get('cedar', .06), o['h'] + o.get('cedar', .06)); inn = box(x0, 0, x1, t); rims.append((inn, box(x0 - hw, 0, x1 + hw, t + hw), o, cc))
         for R0, q, cc, o in al:   # the carved field round an arch: a border of lace along the curve, painted palmettes in the corners, a frame
             ring = q.buffer(.075, join_style=1).difference(q).intersection(R0); fr = R0.difference(R0.buffer(-.07, join_style=2)).difference(q.buffer(.075)); sp = R0.difference(q.buffer(.075)).difference(fr); sh = s.sheets[o['frame']]
-            F(ring, 's_lace', (cc, 0, .8, 0)); F(fr, 's_lace', (cc, 0, .58, 0), .012); F(sp, o['frame'], (cc - sh['w'] / 2, R0.bounds[3] - sh['h'] * 3, 1, 0)); reg = reg.difference(R0)
+            keep = d; d = 26; F(ring, 's_lace', (cc, 0, .8, 0)); F(fr, 's_lace', (cc, 0, .58, 0), .012); d = keep; F(sp, o['frame'], (cc - sh['w'] / 2, R0.bounds[3] - sh['h'] * 3, 1, 0)); reg = reg.difference(R0)
             x0, y_0, x1, y1 = R0.bounds; [s.bar(np.array(O) + np.array(U) * p_[0] + np.array((0, p_[1], 0)), np.array(O) + np.array(U) * q_[0] + np.array((0, q_[1], 0)), .05, .03, 'p_tadelakt', up=np.cross(U, (0, 1, 0)), faces='lrt', d=6) for p_, q_ in (((x0, y_0), (x0, y1)), ((x0, y1), (x1, y1)), ((x1, y1), (x1, y_0)))]
             if o['glass']: s.glazed(axis, p, face, o, t + .02 + hw)
         k = hw / .24; sh = s.sheets['s_hem']
         for inn, out, o, cc in rims:
-            x0, _, x1, t = inn.bounds; X0, _, X1, T = out.bounds; F(box(X0, dt, x0, t).intersection(reg), 's_hem', (x0, dt, k, 1), .010); F(box(x1, dt, X1, t).intersection(reg), 's_hem', (X1, dt, k, 1), .010); F(box(X0, t, X1, T).intersection(reg), 's_hem', (cc, t, k, 0), .010); reg = reg.difference(out.difference(inn).intersection(box(a, dt, b, H)))
+            x0, _, x1, t = inn.bounds; X0, _, X1, T = out.bounds
+            if hw: F(box(X0, dt, x0, t).intersection(reg), 's_hem', (x0, dt, k, 1), .010); F(box(x1, dt, X1, t).intersection(reg), 's_hem', (X1, dt, k, 1), .010); F(box(X0, t, X1, T).intersection(reg), 's_hem', (cc, t, k, 0), .010); reg = reg.difference(out.difference(inn).intersection(box(a, dt, b, H)))
             if o.get('cedar'): c_ = o['cedar']; [s.framed(F, cc, o['w'] / 2 + q0, o['h'] + q0, q1 - q0, l, off) for q0, q1, l, off in ((0, .09, 'c_vine', .05), (.09, .27, 'c_arches', .062), (.27, c_, 'c_vine', .05))]; reg = reg.difference(inn); [s.bar(np.array(O) + np.array(U) * p_[0] + (0, p_[1], 0), np.array(O) + np.array(U) * q_[0] + (0, q_[1], 0), .06, .10, 'w_cedar', up=np.cross(U, (0, 1, 0)), faces='lrt', d=6) for p_, q_ in (((x0, 0), (x0, t)), ((x0, t), (x1, t)), ((x1, t), (x1, 0)))]
         if hw: F(reg.intersection(box(a, dt, b, dt + hw)), 's_hem', (mid, dt, k, 0), .010); low = reg.intersection(box(a, 0, b, dt)); reg = unary_union([low, reg.intersection(box(a, dt + hw, b, H))])
         if hw and len(bands) > 3:   # rosettes stand only on the piers beside a door
@@ -89,7 +95,7 @@ class Palace(Kit):
         """three small windows of coloured glass over a door"""
         U = np.array((0, 0, -face) if axis == 'x' else (face, 0, 0), float); N = np.cross(U, (0, 1, 0)); O = np.array((p, y, o['c']) if axis == 'x' else (o['c'], y, p), float); arch = lambda e: Polygon([(-.20 - e, -e), (.20 + e, -e), (.20 + e, .42)] + [((.20 + e) * math.cos(v), .42 + (.24 + e) * math.sin(v)) for v in np.linspace(.12, math.pi - .12, 15)] + [(-.20 - e, .42)]); L = [affinity.translate(arch(0), i * .62, .10) for i in (-1, 0, 1)]; B = box(-.98, -.02, .98, .90)
         s.flat(B.difference(unary_union([q.buffer(.045, join_style=2) for q in L])), O + N * .030, U, (0, 1, 0), 's_sebka', (0, 0, .62, 0)); [s.flat(q.buffer(.045, join_style=2).difference(q), O + N * .040, U, (0, 1, 0), 'p_tadelakt') for q in L]
-        for i, q in zip((-1, 0, 1), L): s.flat(q.buffer(.01), O + N * .024, U, (0, 1, 0), 'm_glass', (i * .62 - .15, .12, 1., 0))
+        for i, q in zip((-1, 0, 1), L): s.flat(q.buffer(.01), O + N * .024, U, (0, 1, 0), 'm_glass', (i * .62 - .15, .12, .62, 0))
         c = np.array(B.exterior.coords); [s.bar(O + U * a[0] + (0, a[1], 0) + N * .015, O + U * b[0] + (0, b[1], 0) + N * .015, .03, .012, 'p_tadelakt', up=N, faces='lrt', d=5) for a, b in zip(c[:-1], c[1:])]; s.glass.append([axis, p, face, o['a'], o['b'], o['c'], y])
     # ---- a room
     def room(s, name, x0, x1, z0, z1, h, floor='f_lozenge', bands=DADO, frieze=True, ceil='beams', d=None, border=True, lamps=None, k=1., fuv=1., nook=False, hem=.22):
@@ -163,7 +169,7 @@ class Palace(Kit):
         for a, f in ((a0, 1), (a1, -1)): po = Polygon([(b, y) for b, y in arc]); U = np.array((0, 0, -f) if lx else (f, 0, 0), float); s.flat(affinity.scale(po, (-f if lx else f), 1, origin=(0, 0)), (a, 0, 0) if lx else (0, 0, a), U, (0, 1, 0), 'p_tadelakt')
     def ceil_mansard(s, x0, x1, z0, z1, h, run=2.35, rise=2.0, lights=(-.30, 0, .30)):
         """the council chamber: four slopes of red cedar in lobed panels, to a flat spine with three skylights"""
-        a0, a1, b0, b1 = x0 + run, x1 - run, z0 + run, z1 - run; y1 = h + rise; sl = math.hypot(run, rise); cx, cz = (x0 + x1) / 2, (z0 + z1) / 2; e = .24; q = s.sheets['c_cart']; ky = (sl - 2 * e) / 2 / q['h']
+        a0, a1, b0, b1 = x0 + run, x1 - run, z0 + run, z1 - run; y1 = h + rise; sl = math.hypot(run, rise); cx, cz = (x0 + x1) / 2, (z0 + z1) / 2; e = .24; q = s.sheets['c_cart']; ky = (sl - 2 * e) / q['h']
         for m0, U, V, w0, w1 in (((cx, h, z1), (1, 0, 0), (0, rise, -run), x1 - x0, a1 - a0), ((cx, h, z0), (-1, 0, 0), (0, rise, run), x1 - x0, a1 - a0), ((x1, h, cz), (0, 0, -1), (-run, rise, 0), z1 - z0, b1 - b0), ((x0, h, cz), (0, 0, 1), (run, rise, 0), z1 - z0, b1 - b0)):
             V = np.array(V, float) / sl; U = -np.array(U, float); f = lambda t: w0 / 2 + (w1 - w0) / 2 * t / sl; n = round(w0 / 1.42); n += 1 - n % 2; kx = w0 / n / q['w']; s.flat(Polygon([(-f(e), e), (f(e), e), (f(sl - e), sl - e), (-f(sl - e), sl - e)]), m0, U, V, 'c_cart', (-w0 / 2, e, np.array((kx, ky)), 0), 14)
             for t0, t1, l in ((0, e, 'c_vine'), (sl - e, sl, 'c_vine')): s.flat(Polygon([(-f(t0), t0), (f(t0), t0), (f(t1), t1), (-f(t1), t1)]), m0, U, V, l, (0, t0, e / .22, 0))

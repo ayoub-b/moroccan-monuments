@@ -34,18 +34,20 @@ class Badi(PA.Palace):
     def cap(s, axis, a, b, T, r, layer, d):
         """the top of a wall, rounded by rain and lumpy"""
         w = b - a; e = min(.12, w * .16); X = [(a, -r), (a + e * .35, -r * .35), (a + e, 0), (a + w * .36, r * .30), (b - w * .36, r * .30), (b - e, 0), (b - e * .35, -r * .35), (b, -r)] if r else [(a, 0), (b, 0)]
-        rows = np.array([[s.W(axis, x + (R_.normal() * .02 if 0 < i < len(X) - 1 and r else 0), u, y + q + (R_.normal() * r * .28 if 0 < i < len(X) - 1 and r else 0)) for i, (x, q) in enumerate(X)] for u, y in T]); s.strip(rows, layer, soft=bool(r), flip=axis == 'z', d=d and min(d, 4.6))
+        if r:   # broken into small steps, as earth breaks: what is loose lies where it fell
+            U, Y = np.array(T).T; k = np.concatenate([np.linspace(p, q, max(1, round((q - p) / .42)), endpoint=False) for p, q in zip(U[:-1], U[1:])] + [U[-1:]]); T = list(zip(k, np.interp(k, U, Y)))
+        jag = lambda i: 0 < i < len(X) - 1 and r; rows = np.array([[s.W(axis, x + (R_.normal() * .035 if jag(i) else 0), u, y + q + (np.round(R_.normal() * r * .55 / .035) * .035 if jag(i) else 0)) for i, (x, q) in enumerate(X)] for u, y in T]); s.strip(rows, layer, soft=layer != 'e_pise', flip=axis == 'z', d=d and min(d, 4.6)); return rows
     def recess(s, axis, p, f, poly, deep, layer, back=None, d=None):
         """a hollow in the face of a wall; the face itself has to be cut by the caller"""
         P = np.array(poly.exterior.coords); q = p - f * deep; s.face(axis, q, f, poly, back or layer, None, d); mid = np.array(s.W(axis, (p + q) / 2, poly.centroid.x, poly.centroid.y))
         A = np.array(s.W(axis, p, *P[0])); B = np.array(s.W(axis, p, *P[1])); C = np.array(s.W(axis, q, *P[0])); n = np.cross(C - A, B - A); c = (A + B) / 2; inw = np.array(s.W(axis, 0, *((lambda e: (-e[1], e[0]))(P[1] - P[0]) if poly.exterior.is_ccw else (lambda e: (e[1], -e[0]))(P[1] - P[0])))); m = np.cross((B - A), (C - A)); s.strip(np.array([[s.W(axis, p, *x), s.W(axis, q, *x)] for x in P]), layer, uv=(1, 0), soft=False, flip=np.dot(m, inw) < 0, d=d)
     def gullies(s, T, u0, u1, y0, keep, dens=6.):
-        """what rain has cut and what has dropped out: long upright scars, seldom two alike"""
+        """what rain has cut: runnels that begin in the broken crest, widest there, and lose themselves two or three metres down"""
         out = []; n = int((u1 - u0) / dens + R_.random()); top = lambda u: float(np.interp(u, [p[0] for p in T], [p[1] for p in T]))
         for _ in range(n):
-            u = u0 + .8 + (u1 - u0 - 1.6) * R_.random(); hi = top(u) - .35 - 1.6 * R_.random() ** 2; L = .9 + 4.2 * R_.random() ** 1.6; lo = max(y0 + .25, hi - L); w = .10 + .26 * R_.random()
+            u = u0 + .8 + (u1 - u0 - 1.6) * R_.random(); hi = top(u) + .5; L = 1.4 + 2.2 * R_.random(); lo = max(y0 + .25, hi - .5 - L); w = .13 + .22 * R_.random()
             if hi - lo < .6: continue
-            Y = np.linspace(lo, hi, 7); g = np.cumsum(R_.normal(size=7) * .05); W = w * (.35 + .65 * np.sin(np.linspace(.35, 2.6, 7))) * (1 + .5 * R_.normal(size=(2, 7)).clip(-1, 1)); q = Polygon([(u + g[i] + W[0, i], Y[i]) for i in range(7)] + [(u + g[i] - W[1, i], Y[i]) for i in range(6, -1, -1)]).buffer(0)
+            Y = np.linspace(lo, hi, 9); g = np.cumsum(R_.normal(size=9) * .035); W = w * (.10 + .90 * np.linspace(0, 1, 9) ** .8) * (1 + .28 * R_.normal(size=(2, 9)).clip(-1, 1)); q = Polygon([(u + g[i] + W[0, i], Y[i]) for i in range(9)] + [(u + g[i] - W[1, i], Y[i]) for i in range(8, -1, -1)]).buffer(0).intersection(Polygon([(u0, y0), (u1, y0)] + [(p, q_ - s.rim) for p, q_ in T][::-1]))
             if q.geom_type == 'Polygon' and q.is_valid and q.area > .1 and not any(q.buffer(.25).intersects(o) for o in keep + [z for z, _ in out]): out.append((q, .05 + .13 * R_.random()))
         return out
     def hole(s, axis, a, b, o, layer='e_brick', y0=0.):
@@ -55,15 +57,15 @@ class Badi(PA.Palace):
         for i, j in zip(seg[:-1], seg[1:]): q = P[i:j + 1]; rows = np.array([[s.W(axis, a, c + x, foot + y), s.W(axis, b, c + x, foot + y)] for x, y in q]); n = np.cross(rows[1, 0] - rows[0, 0], rows[0, 1] - rows[0, 0]); s.strip(rows, layer, uv=(1, 1), soft=len(q) > 2, flip=np.dot(n, mid - rows[0, 0]) < 0)
     def wall(s, axis, a, b, u0, u1, H, holes=(), amp=.45, layer='e_pise', y0=0., ends=(1, 1), faces=(1, 1), jamb='e_brick', in_layer=None, d=None, solid=True, frame=.0, scars=0., cuts=((), ())):
         """a standing wall of rammed earth, a..b thick, with openings [(middle, width, height, kind, foot)]; scars: metres of wall for each gully; cuts: (shape, depth[, layer of its back]) in the first and in the second face"""
-        T = s.rag(u0, u1, H, amp); r = min(.17, amp * .5, (b - a) * .2) if amp else 0.; body = Polygon([(u0, y0), (u1, y0)] + [(u, y - r) for u, y in T][::-1]); assert body.is_valid; cut = [affinity.translate(SH[o[3]](o[1], o[2]), o[0], o[4] if len(o) > 4 else 0) for o in holes]; v = body.difference(unary_union(cut)) if cut else body
+        T = s.rag(u0, u1, H, amp); r = s.rim = min(.17, amp * .5, (b - a) * .2) if amp else 0.; body = Polygon([(u0, y0), (u1, y0)] + [(u, y - r) for u, y in T][::-1]); assert body.is_valid; cut = [affinity.translate(SH[o[3]](o[1], o[2]), o[0], o[4] if len(o) > 4 else 0) for o in holes]; v = body.difference(unary_union(cut)) if cut else body
         for p, f, on, l, C in ((a, -1, faces[0], layer, cuts[0]), (b, 1, faces[1], in_layer or layer, cuts[1])):
             if not on: continue
             C = [c for c in C]; C += s.gullies(T, u0, u1, y0, [c.buffer(.12) for c in cut] + [c[0] for c in C], scars) if scars else []
             s.face(axis, p, f, v.difference(unary_union([c[0] for c in C])) if C else v, l, (3.7 * R_.random(), 0, 1, 0), d); [s.recess(axis, p, f, c[0], c[1], l, c[2] if len(c) > 2 else None, d and min(d, 5)) for c in C]
             if frame:   # a ring of brick on edge round the arches, standing a little proud
                 for c in cut: q = c.buffer(frame).difference(c).intersection(box(u0, y0 + .02, u1, body.bounds[3] - r)); s.face(axis, p, f, q, 'e_brick', None, d, .02)
-        s.cap(axis, a, b, T, r, 'e_lime' if layer == 'p_tadelakt' else 'e_pise' if layer == 'e_brick' and r else layer, d)
-        for u, f, on in ((u0, -1, ends[0]), (u1, 1, ends[1])): on and s.face('z' if axis == 'x' else 'x', u, f, box(a, y0, b, (T[0][1] if f < 0 else T[-1][1]) - r), layer, None, d)
+        crest = s.cap(axis, a, b, T, r, 'e_lime' if layer == 'p_tadelakt' else 'e_pise' if layer == 'e_brick' and r else layer, d)
+        for u, f, on in ((u0, -1, ends[0]), (u1, 1, ends[1])): on and s.face('z' if axis == 'x' else 'x', u, f, Polygon([(b, y0), (a, y0)] + [(p[0 if axis == 'x' else 2], p[1]) for p in crest[0 if f < 0 else -1]]).buffer(0).intersection(box(a, on if on > 1.01 else y0, b, 99)), layer, None, d)
         for o in holes: s.hole(axis, a, b, o, jamb)
         if solid:
             q = lambda p0, p1, l, h: p1 - p0 > .01 and s.solid(*((a, b, p0, p1) if axis == 'x' else (p0, p1, a, b)), l, h); u = u0; mean = float(np.mean([y for _, y in T]))
@@ -81,7 +83,7 @@ class Badi(PA.Palace):
     def arc(s, r, n=25, a=0., b=math.pi): return [(r * math.cos(t), r * math.sin(t)) for t in np.linspace(a, b, n)]
     def barrel(s, axis, s0, s1, c, r, sp, eyes=(), e=.36, layer='e_brick', top=0.):
         """axis: the way it runs; eyes: openings in its crown, square shafts up to the daylight"""
-        P = lambda u, x, y: (u, sp + y, c + x) if axis == 'x' else (c + x, sp + y, u); mk = lambda u0, u1, A: s.strip([[P(u, x, y) for x, y in A] for u in np.linspace(u0, u1, max(2, int((u1 - u0) / 3) + 1))], layer, soft=True, flip=axis == 'x')
+        P = lambda u, x, y: (u, sp + y, c + x) if axis == 'x' else (c + x, sp + y, u); mk = lambda u0, u1, A: s.strip([[P(u, x, y) for x, y in A] for u in np.linspace(u0, u1, max(2, int((u1 - u0) / 3) + 1))], layer, uv=(1, 1), soft=True, flip=axis == 'x')
         u = s0; b = math.acos(e / r)
         for q in sorted(eyes): mk(u, q - e, s.arc(r)); mk(q - e, q + e, s.arc(r, 9, 0, b)); mk(q - e, q + e, s.arc(r, 9, math.pi - b, math.pi)); s.shaft_(*((q, c) if axis == 'x' else (c, q)), e, sp + r * math.sin(b), r, sp, axis, top); u = q + e
         mk(u, s1, s.arc(r))
@@ -91,15 +93,17 @@ class Badi(PA.Palace):
         for a, p, c, f, bow in (('x', x - e, z, 1, axis == 'x'), ('x', x + e, z, -1, axis == 'x'), ('z', z - e, x, 1, axis == 'z'), ('z', z + e, x, -1, axis == 'z')): s.face(a, p, f, affinity.translate(cap, c, 0) if bow else box(c - e, y, c + e, top), 'e_render')
         s.bars(x, z, e, top + .01)
     def bars(s, x, z, e, y):
+        s.tint = (.80, .74, .70)
         for i in range(1, 5): t = -e + 2 * e * i / 5; s.bar((x + t, y, z - e), (x + t, y, z + e), .022, .022, 'm_brass', faces='lbrt', d=4)
         for t in (-e * .4, e * .4): s.bar((x - e, y + .02, z + t), (x + e, y + .02, z + t), .022, .012, 'm_brass', faces='lbrt', d=4)
-        for a, b, c, d in ((-e - .16, -e - .16, e + .16, -e), (-e - .16, e, e + .16, e + .16), (-e - .16, -e, -e, e), (e, -e, e + .16, e)): s.block(x + a, 0, z + b, x + c, y + .035, z + d, 'f_marble', 'xXzZY', 6)
+        for a, b, c, d in ((-e - .16, -e - .16, e + .16, -e), (-e - .16, e, e + .16, e + .16), (-e - .16, -e, -e, e), (e, -e, e + .16, e)): s.block(x + a, 0, z + b, x + c, y + .035, z + d, 'e_brick', 'xXzZY', 6)
+        s.tint = EARTH
     def groin(s, x0, x1, z0, z1, sp, hole=0., layer='e_brick', top=0.):
         """where two barrels cross: four webs, each from the ridge to its side"""
         r = (x1 - x0) / 2; cx, cz = (x0 + x1) / 2, (z0 + z1) / 2
         for ax in 'xz':
             for g in (-1, 1):
-                rows = [[((cx + g * u, sp + y, cz + v) if ax == 'x' else (cx + v, sp + y, cz + g * u)) for v, y in s.arc(r)] for u in ()]; A = s.arc(r, 25); st = [max(abs(v), hole) for v, y in A]; row = np.array([[(cx + g * u, sp + y, cz + v) if ax == 'x' else (cx + v, sp + y, cz + g * u) for (v, y), u in zip(A, q)] for q in (st, [r] * len(A))])
+                rows = [[((cx + g * u, sp + y, cz + v) if ax == 'x' else (cx + v, sp + y, cz + g * u)) for v, y in s.arc(r)] for u in ()]; A = s.arc(r, 25) if not hole else sorted(s.arc(r, 25) + [(g_ * hole, math.sqrt(r * r - hole * hole)) for g_ in (-1, 1)], key=lambda p: -p[0]); st = [max(abs(v), hole) for v, y in A]; row = np.array([[(cx + g * u, sp + y, cz + v) if ax == 'x' else (cx + v, sp + y, cz + g * u) for (v, y), u in zip(A, q)] for q in (st, [r] * len(A))])
                 n = np.cross(row[1, 12] - row[0, 12], row[0, 13] - row[0, 11]); s.web(row, r, layer, n[1] > 0)
         if hole:
             cap = Polygon([(-hole, top)] + [(a, sp + math.sqrt(r * r - a * a)) for a in np.linspace(-hole, hole, 9)] + [(hole, top)])
@@ -107,15 +111,34 @@ class Badi(PA.Palace):
             s.bars(cx, cz, hole, top + .01)
     def web(s, R, r, layer, flip):
         """one web: smooth round the arc, bricks laid along it"""
-        n, m = R.shape[:2]; a = np.linspace(0, math.pi, m); N = np.cross(np.broadcast_to(R[1] - R[0] + 1e-9, R.shape[1:]) * 0 + (R[1, m // 2] - R[0, m // 2]), np.gradient(R[1], axis=0)); N /= np.linalg.norm(N, axis=1, keepdims=True); N = -N if flip else N; P = R.reshape(-1, 3); lu = np.linalg.norm(R[1] - R[0], axis=1).max(); u = np.concatenate([r - np.linalg.norm(R[1] - R[0], axis=1), np.full(m, r)]); v = np.tile(a * r, 2); j = np.arange(m - 1); T = np.concatenate([np.stack([j, j + m, j + m + 1], 1), np.stack([j, j + m + 1, j + 1], 1)]); g = np.cross(P[T[8, 1]] - P[T[8, 0]], P[T[8, 2]] - P[T[8, 0]]); T = T if np.dot(g, N[8]) > 0 else T[:, ::-1]
-        sh = s.sheets[layer]; ch = s.chart(r, math.pi * r); s.push(P, np.vstack([N, N]), np.stack([u / sh['w'], v / sh['h']], 1), np.stack([u / r, v / (math.pi * r)], 1), T, layer, ch)
-    def vwall(s, axis, p, f, u0, u1, y0, sp, doors=(), caps=(), layer='e_brick'):
+        n, m = R.shape[:2]; a = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(R[1], axis=0), axis=1))]) / r; N = np.cross(np.broadcast_to(R[1] - R[0] + 1e-9, R.shape[1:]) * 0 + (R[1, m // 2] - R[0, m // 2]), np.gradient(R[1], axis=0)); N /= np.linalg.norm(N, axis=1, keepdims=True); N = -N if flip else N; P = R.reshape(-1, 3); lu = np.linalg.norm(R[1] - R[0], axis=1).max(); u = np.concatenate([r - np.linalg.norm(R[1] - R[0], axis=1), np.full(m, r)]); v = np.tile(a * r, 2); j = np.arange(m - 1); T = np.concatenate([np.stack([j, j + m, j + m + 1], 1), np.stack([j, j + m + 1, j + 1], 1)]); g = np.cross(P[T[8, 1]] - P[T[8, 0]], P[T[8, 2]] - P[T[8, 0]]); T = T if np.dot(g, N[8]) > 0 else T[:, ::-1]
+        sh = s.sheets[layer]; ch = s.chart(r, math.pi * r); s.push(P, np.vstack([N, N]), np.stack([v / sh['w'], u / sh['h']], 1), np.stack([u / r, v / (math.pi * r)], 1), T, layer, ch)
+    def vwall(s, axis, p, f, u0, u1, y0, sp, doors=(), caps=(), layer='e_brick', low=None):
         """the wall of a vaulted room: straight up to the springing, half circles over it where a vault ends, doors [(middle, width, height)]"""
-        q = unary_union([box(u0, y0, u1, sp)] + [Polygon([(c + x, sp + y) for x, y in s.arc(r, 25)]) for c, r in caps]); cut = [affinity.translate(segment(w, h), c, y0) for c, w, h in doors]; s.face(axis, p, f, q.difference(unary_union(cut)) if cut else q, layer)
+        q = unary_union([box(u0, y0, u1, sp)] + [Polygon([(c + x, sp + y) for x, y in s.arc(r, 25)]) for c, r in caps]); cut = [affinity.translate(segment(w, h), c, y0) for c, w, h in doors]; q = q.difference(unary_union(cut)) if cut else q
+        if low: jamb = unary_union([box(c - w / 2 - .24, y0, c + w / 2 + .24, y0 + h - .1) for c, w, h in doors]) if doors else Polygon(); L = q.intersection(box(-99, y0, 99, sp - .06)).difference(jamb); s.face(axis, p, f, L, low, (3.7 * R_.random(), 0, 1, 0)); s.face(axis, p, f, q.difference(L), layer)
+        else: s.face(axis, p, f, q, layer)
+        [s.vouss(axis, p, f, c, w, y0 + h) for c, w, h in doors]
+    def vouss(s, axis, p, f, c, w, top, up=.18, t=.24):
+        """the ring of an arch, brick on edge, every joint towards the middle of the circle"""
+        R = (w * w / 4 + up * up) / (2 * up); a = math.asin(w / 2 / R); q = p + f * .025; A = np.linspace(-a, a, 13); P = lambda t_, r, d: s.W(axis, d, c + r * math.sin(t_), top - R + r * math.cos(t_)); N_ = np.array(s.W(axis, float(f), 0, 0)); s.out([[P(t_, R + t, q), P(t_, R, q)] for t_ in A], N_, 'e_brick', uv=(1, 1), soft=False); s.out([[P(t_, R, q), P(t_, R, p - f * .01)] for t_ in A], (0, -1, 0), 'e_brick', uv=(1, 1), soft=False); s.out([[P(t_, R + t, p), P(t_, R + t, q)] for t_ in A], (0, 1, 0), 'e_brick', uv=(1, 1), soft=False)
+        for g in (-1, 1): e = [(R * math.sin(g * a), R * math.cos(g * a)), ((R + t) * math.sin(g * a), (R + t) * math.cos(g * a))]; s.out([[s.W(axis, d, c + x, top - R + y) for d in (p, q)] for x, y in e], s.W(axis, 0., float(g), -.3), 'e_brick', soft=False)
     def door_(s, axis, a, b, c, w, h, y0): s.hole(axis, a, b, (c, w, h, 'segment', y0), 'e_brick'); q = box(a, c - w / 2, b, c + w / 2) if axis == 'x' else box(c - w / 2, a, c + w / 2, b); s.floor(q, y0, 'f_bejmat'); s.void.append((q, y0 + h))
     def floor(s, poly, y, layer, uv=None, d=None):
         keep = s.tint; s.tint = (.74, .80, .86) if layer == 'f_bejmat' and keep == EARTH else keep; super().floor(poly, y, layer, uv, d); s.tint = keep   # old floors have lost their red
-    def lamp(s, x, y, z, k=.5, g=1.): s.lantern(x, y, z, y + .9, k, g / (k * k))
+    def lamp(s, x, y, z, k=.5, g=1.):
+        """a bare bulb under a tin shade, on its cable"""
+        s.tint = (1, 1, 1); s.lathe(x, y + .06, z, [(.001, 0), (.030, .012), (.042, .042), (.034, .078), (.018, .105)], 'm_lamp', 10, 6); s.tint = (.16, .15, .15); s.lathe(x, y + .13, z, [(.13, 0), (.125, .012), (.05, .085), (.022, .10), (.020, .16)], 'p_tadelakt', 14, 6); s.bar((x, y + .28, z), (x, y + .9, z), .010, .010, 'p_tadelakt', up=(1, 0, 0), faces='lbrt', d=2); s.tint = EARTH; s.lamps.append((x, y + .10, z, g))
+    def out(s, rows, want, layer, **o):
+        """a strip that looks towards `want`"""
+        R = np.asarray(rows, float); n = np.cross(R[1:, 1:] - R[:-1, :-1], R[:-1, 1:] - R[1:, :-1]).reshape(-1, 3).sum(0); s.strip(R, layer, flip=bool(np.dot(n, want) < 0), **o)
+    def drift(s, axis, p, f, u0, u1, y=0., layer='e_soil', w=(.06, .42), tint=None, d=2.5, fill=1.):
+        """what the wind, the broom and the rain leave at the foot of a wall: a strip with a ragged edge"""
+        n = max(4, int((u1 - u0) / .32)); U = np.linspace(u0, u1, n); W = w[0] + (w[1] - w[0]) * np.clip(.5 + .42 * np.convolve(R_.normal(size=n + 4), [.25, .5, .8, .5, .25], 'valid') * 1.1, 0, 1) ** 1.6; W[0] = W[-1] = w[0] * .5; keep = s.tint; s.tint = tint or (1.30, 1.42, 1.50)
+        for i in range(0, n - 1, 14):
+            if R_.random() > fill: continue
+            j = min(n - 1, i + 14); q = Polygon([(u, p + f * v) for u, v in zip(U[i:j + 1], W[i:j + 1])] + [(U[j], p - f * .02), (U[i], p - f * .02)]); q = affinity.affine_transform(q, (0, 1, 1, 0, 0, 0)) if axis == 'x' else q; q = q.buffer(0).difference(s.nodrift); q.is_empty or s.floor(q, y + .011, layer, None, d)
+        s.tint = keep
 
 def soil(k, f): k.tint = (1.42, 1.53, 1.58); f(); k.tint = EARTH
 
@@ -128,6 +151,9 @@ def ground(k):
     for x in (-5.2, 4.7):   # with a round mouth at each end for the water
         for a, b, m in ((-10.85, -5.2, -10.2), (5.2, 10.85, 10.2)):
             c = Point(m, -.52).buffer(.27, 12); [k.face('x', p, f, box(a, -1.35, b, -.16).difference(c), 'e_lime') for p, f in ((x, -1), (x + .5, 1))]; [k.recess('x', p, f, c, .25, 'e_lime', 'e_brick') for p, f in ((x, -1), (x + .5, 1))]; k.floor(box(x, a, x + .5, b), -.16, 'e_lime'); k.solid(x, x + .5, a, b, -2, -.16)
+    for c, w in ((-60, 1.8), (-44, 1.9), (-27, 1.8), (58, 1.8)): k.floor(box(c - w / 2, 55, c + w / 2, 57), -.012, 'f_pave')   # thresholds
+    for c, w in ((-52, 2.1), (-31, 1.8), (-12, 1.7), (12, 1.7), (31, 1.8)): k.floor(box(c - w / 2, -57, c + w / 2, -55), -.012, 'f_pave')
+    k.floor(box(-72, -35, -70, -33), -.012, 'f_pave'); k.floor(box(67.5, 37, 69.5, 39), -.012, 'f_pave')
     k.pools.append(dict(x0=-45.2, x1=45.2, z0=-10.85, z1=10.85, y=-.62)); k.solid(-5.2, 5.2, -5.2, 5.2, -2, -.10)
     # four deep gardens, each with a flight of steps in the corner nearest to the pool
     for i, g in enumerate(GARD):
@@ -138,7 +164,7 @@ def ground(k):
             for b in range(7):
                 x, z = x0 + 3.2 + a * 4.55 + r.normal() * .35, z0 + 2.9 + b * 4.4 + r.normal() * .35
                 if r.random() < .10 or (abs(x - s0) < 6.5 and c[0] - 1.5 < z < c[1] + 1.5) or (door and abs(x - door[0][0]) < 1.6 and z > z1 - 4): continue
-                k.trees.append(['orange', round(x, 2), round(z, 2), round(3.5 + 1.6 * r.random(), 2), round(GY - 1.25 + .5 * r.random(), 2)])
+                k.trees.append(['orange', round(x, 2), round(z, 2), *(lambda h, low: (round(h, 2), round(GY - (.42 if low else .24) * h, 2)))([2.3, 3.7, 4.9][int(r.choice(3, p=(.22, .46, .32)))] * (.88 + .26 * r.random()), r.random() < .72)])
     # dry basins at both ends: white walls, tiles nearly worn away, steps in a corner
     for i, g in enumerate(BAS):
         x0, z0, x1, z1 = g.bounds; k.zone = 'court'; k.d = 4.; k.floor(g, -.95, 'z_basin'); sides(k, g, -.95, 0, 1); n = z0 < 0; [k.block(x0, -.95, a, x0 + 1.5 - .34 * j, -.95 + .19 * (j + 1), b, 'z_small' if j % 2 else 'e_lime', 'XZzY', 8) or k.solid(x0, x0 + 1.5 - .34 * j, a, b, -2, -.95 + .19 * (j + 1)) for j in range(4) for a, b in ((z0, z0 + 1.6),)]
@@ -151,16 +177,20 @@ def smooth_(n, m, cell, seed):
 
 def dig(k):
     """the eastern pavilion: one worn mass of earth almost level with the paving, cut by the shallow trenches of the dig; in its middle the winding channels that carried the water, and one of brick that led it to the pool"""
-    k.zone = 'court'; x0, z0, x1, z1 = PIT.bounds; W, D = x1 - x0, z1 - z0; n, m = int(W / .15) + 1, int(D / .15) + 1; X, Z = np.meshgrid(np.linspace(0, W, n), np.linspace(0, D, m), indexing='ij'); st = lambda q, a, b: (lambda t: t * t * (3 - 2 * t))(np.clip((q - a) / (b - a), 0, 1)); big, mid, fine = smooth_(n, m, 17, 1), smooth_(n, m, 6, 2), smooth_(n, m, 2.2, 3)
-    Y = -.13 + .07 * big + .045 * mid + .018 * fine; wob = .10 * smooth_(n, m, 5, 4) + .05 * fine
-    for a, b, c, d, h in ((1.0, 1.5, 5.4, 2.3, .42), (8.0, 1.3, 12.7, 2.0, .38), (1.6, 3.5, 3.5, 5.2, .50), (4.5, 3.9, 5.9, 5.0, .34), (8.6, 3.3, 10.4, 4.6, .46), (11.2, 3.0, 12.8, 5.4, .55), (8.2, 6.0, 12.6, 6.7, .36), (1.2, 6.2, 5.3, 6.8, .33), (1.4, 9.6, 5.6, 10.2, .36), (8.4, 9.3, 10.3, 10.9, .44), (11.0, 8.6, 12.7, 10.2, .40), (2.0, 11.4, 4.2, 13.0, .52), (8.2, 12.1, 12.8, 12.8, .42), (1.0, 14.2, 5.8, 15.0, .40), (8.0, 14.1, 9.8, 15.4, .48), (10.9, 14.0, 12.8, 15.3, .35)):
-        q = np.minimum(np.minimum(X - a, c - X), np.minimum(Z - b, d - Z)) + wob; Y = np.minimum(Y, Y - h * st(q, -.06, .10) * (1 + .12 * mid))
+    k.zone = 'court'; x0, z0, x1, z1 = PIT.bounds; W, D = x1 - x0, z1 - z0; TR = ((1.0, 1.5, 5.4, 2.3, .42), (8.0, 1.3, 12.7, 2.0, .38), (1.6, 3.5, 3.5, 5.2, .50), (4.5, 3.9, 5.9, 5.0, .34), (8.6, 3.3, 10.4, 4.6, .46), (11.2, 3.0, 12.8, 5.4, .55), (8.2, 6.0, 12.6, 6.7, .36), (1.2, 6.2, 5.3, 6.8, .33), (1.4, 9.6, 5.6, 10.2, .36), (8.4, 9.3, 10.3, 10.9, .44), (11.0, 8.6, 12.7, 10.2, .40), (2.0, 11.4, 4.2, 13.0, .52), (8.2, 12.1, 12.8, 12.8, .42), (1.0, 14.2, 5.8, 15.0, .40), (8.0, 14.1, 9.8, 15.4, .48), (10.9, 14.0, 12.8, 15.3, .35))
+    def lines(L, cuts):   # a line of points on either side of every cut, so that its walls stand upright
+        q = sorted(set([0., L] + [round(c + e, 3) for c in cuts for e in (-.018, .018)])); out = []
+        for a, b in zip(q[:-1], q[1:]): out += list(np.linspace(a, b, max(1, round((b - a) / .17)), endpoint=False))
+        return np.array(out + [L])
+    xs, zs = lines(W, [t[i] for t in TR for i in (0, 2)]), lines(D, [t[i] for t in TR for i in (1, 3)] + [D / 2 - .27, D / 2 + .27]); n, m = len(xs), len(zs); X, Z = np.meshgrid(xs, zs, indexing='ij'); at_ = lambda c, sd: (lambda g: g[np.clip((X / .15).round().astype(int), 0, g.shape[0] - 1), np.clip((Z / .15).round().astype(int), 0, g.shape[1] - 1)])(smooth_(int(W / .15) + 2, int(D / .15) + 2, c, sd)); st = lambda q, a, b: (lambda t: t * t * (3 - 2 * t))(np.clip((q - a) / (b - a), 0, 1)); big, mid, fine = at_(17, 1), at_(6, 2), at_(2.2, 3)
+    Y = -.10 + .028 * big + .018 * mid + .012 * fine
+    for a, b, c, d, h in TR: q = np.minimum(np.minimum(X - a, c - X), np.minimum(Z - b, d - Z)); Y = np.where(q > 0, -.10 - h + .022 * mid + .010 * fine + .05 * st(-q, -.14, -.02), Y)
     for c, a, w in ((6.45, .32, .17), (7.15, .26, .14)): q = np.abs(X - c - a * np.sin(Z * .74 + c) - .10 * np.sin(Z * 2.1)); Y = np.minimum(Y, Y - .20 * st(w + .06 - q, 0, .10))
-    q = np.minimum(.27 - np.abs(Z - D / 2), 6.5 - X); Y = np.where(q > -.05, np.minimum(Y, -.13 - .30 * st(q, -.05, .02)), Y); e = np.minimum(np.minimum(X, W - X), np.minimum(Z, D - Z)); Y *= st(e, -.02, .55); Y = np.where(e < 1e-6, -.004, Y)
-    k.d = 6.6; soil(k, lambda: k.strip(np.stack([X + x0, Y, Z + z0], -1), 'e_soil', soft=True, flip=True)); k.d = 5.
+    q = np.minimum(.27 - np.abs(Z - D / 2), 6.5 - X); Y = np.where(q > -.05, np.minimum(Y, -.13 - .30 * st(q, -.05, .02)), Y); e = np.minimum(np.minimum(X, W - X), np.minimum(Z, D - Z)); Y *= st(e, -.02, .18); Y = np.where(e < 1e-6, -.004, Y); wx, wz = .07 * at_(9, 14) * st(e, 0, .5), .07 * at_(9, 15) * st(e, 0, .5); XF, ZF, YF = X, Z, Y; X, Z = X + wx, Z + wz
+    k.d = 6.6; k.tint = (1.22, 1.22, 1.34); k.strip(np.stack([X + x0, Y, Z + z0], -1), 'e_soil', soft=False, flip=True); k.tint = EARTH; k.d = 5.
     for g in (-1, 1): k.block(x0 + .1, -.43, z0 + D / 2 + g * .27 - .06, x0 + 6.5, -.09, z0 + D / 2 + g * .27 + .06, 'e_brick', 'xXzZY')
     # for the feet: strips of one height
-    s = 3; H = np.round(Y[1::s, 1::s] / .06) * .06; cx, cz = X[1::s, 0], Z[0, 1::s]; h = .15 * s * W / ((n - 1) * .15) / 2
+    cx, cz = np.arange(.225, W, .45), np.arange(.225, D, .45); h = .225; H = np.round(YF[np.searchsorted(xs, cx).clip(0, n - 1)][:, np.searchsorted(zs, cz).clip(0, m - 1)] / .06) * .06
     for i in range(len(cx)):
         j = 0
         while j < len(cz):
@@ -198,14 +228,19 @@ def rail(k, P):
 
 def stretch(k, axis, a, b, f, S, holes, scars=5.5):
     """a long wall in stretches: (from, to, height, layer, how far its inner face stands back, what is on it: L a ledge of brick, N tall blind recesses, I a place patched with brick)"""
-    for u0, u1, H, layer, back, what in S:
+    for i_, (u0, u1, H, layer, back, what) in enumerate(S):
+        Hp, Hn = [S[j][2] if 0 <= j < len(S) else None for j in (i_ - 1, i_ + 1)]
+        if back: q_ = box(u0, 0, u1, back + .03).difference(unary_union([box(o[0] - o[1] / 2 - .1, -1, o[0] + o[1] / 2 + .1, 1) for o in holes])); p_ = b if f > 0 else a; k.floor(affinity.affine_transform(q_, (1, 0, 0, -f, 0, p_)) if axis == 'z' else affinity.affine_transform(q_, (0, -f, 1, 0, p_, 0)), 0, 'f_pave')
         A, B = (a, b - back) if f > 0 else (a + back, b); p = B if f > 0 else A; O = [o for o in holes if u0 <= o[0] < u1]; keep = [box(o[0] - o[1] / 2 - .5, 0, o[0] + o[1] / 2 + .5, o[2] + .6) for o in O]; C = []; free = lambda q: not any(q.intersects(z) for z in keep + [c[0].buffer(.3) for c in C])
         if 'N' in what:
             c = u0 + 1.6
-            while c < u1 - 1.6: q = box(c - .55, 1.3, c + .55, H * .62); (free(q) and C.append((q, .13))); c += 3.3 + .3 * R_.random()
+            while c < u1 - 1.6: q = box(c - .55, 1.3, c + .55, H * .62); (free(q) and C.append((q, .24))); c += 3.3 + .3 * R_.random()
         if 'I' in what:
             for _ in range(2): c = u0 + 1.5 + (u1 - u0 - 3) * R_.random(); y = .6 + 3.5 * R_.random(); w = .7 + 1.0 * R_.random(); h = .8 + 1.6 * R_.random(); q = Polygon([(c - w, y), (c - w * .6, y - .3), (c + w * .7, y - .15), (c + w, y + .3), (c + w * .8, y + h), (c + .1, y + h + .25), (c - w * .7, y + h - .1)]); (free(q) and C.append((q, .03, 'e_brick')))
-        k.wall(axis, A, B, u0, u1, H, O, amp=.42 if layer == 'e_pise' else .20, layer=layer, frame=.18, scars=scars if layer == 'e_pise' else 0, cuts=((), C) if f > 0 else (C, ()))
+        k.wall(axis, A, B, u0, u1, H, O, amp=.42 if layer == 'e_pise' else .20, layer=layer, frame=.18, scars=scars if layer == 'e_pise' else 0, cuts=((), C) if f > 0 else (C, ()), ends=(1 if Hp is None else max(1.02, Hp - 1.4), 1 if Hn is None else max(1.02, Hn - 1.4)))
+        if Hn is not None and abs(S[i_ + 1][4] - back) > .01:   # where two stretches meet: no saw-cut, a toothed fillet from the one face to the other
+            b2 = S[i_ + 1][4]; hi_, lo_ = (back, b2) if back < b2 else (b2, back); g = 1 if back < b2 else -1; P_ = b if f > 0 else a; ph, pl = P_ - f * hi_, P_ - f * lo_; Yj = np.append(np.arange(0, min(H, Hn) - .9, .38), min(H, Hn) - .75); J = [(.05 + .20 * R_.random() ** 1.5) for _ in Yj]; k.out([[k.W(axis, ph, u1 - g * .004, y), k.W(axis, pl - f * .004, u1 + g * j, y)] for y, j in zip(Yj, J)], k.W(axis, float(f), float(g), 0.), layer if layer == 'e_pise' else S[i_ + 1][3], uv=(1, 1), soft=False, d=7)
+        for q0, q1 in [(o0, o1) for o0, o1 in zip([u0] + [o[0] + o[1] / 2 for o in sorted(O)], [o[0] - o[1] / 2 for o in sorted(O)] + [u1])]: q1 - q0 > 1 and k.drift(axis, p, f, q0, q1)
         if 'L' in what:
             y = 6.5; u = u0 + .1
             while u < u1 - .5: w = min(u1 - u, 1.2 + 4 * R_.random()); q = sorted((p, p + f * .10)); (k.block(q[0], y, u, q[1], y + .16, u + w, 'e_brick', 'xXzZyY') if axis == 'x' else k.block(u, y, q[0], u + w, y + .16, q[1], 'e_brick', 'xXzZyY')); u += w + (.15 if R_.random() < .6 else 1.1 * R_.random())
@@ -227,23 +262,27 @@ def planks(k, ax, p, f, c, w, h, tint=(.62, .55, .50)):
 def ledge(k, ax, p, f, a, b, y, gaps=()):
     q = sorted((p, p + f * .10)); u = a
     while u < b - .1:
-        w = min(b - u, .7 + 2.2 * R_.random())
-        if not any(u + w > g0 and u < g1 for g0, g1 in gaps): (k.block(q[0], y, u, q[1], y + .13, u + w, 'e_brick', 'xXzZyY') if ax == 'x' else k.block(u, y, q[0], u + w, y + .13, q[1], 'e_brick', 'xXzZyY'))
+        w = min(b - u, .5 + 1.6 * R_.random() ** 1.5); h_ = .09 + .11 * R_.random(); q = sorted((p, p + f * (.05 + .11 * R_.random())))
+        if not any(u + w > g0 and u < g1 for g0, g1 in gaps): (k.block(q[0], y, u, q[1], y + h_, u + w, 'e_brick', 'xXzZyY') if ax == 'x' else k.block(u, y, q[0], u + w, y + h_, q[1], 'e_brick', 'xXzZyY'))
         u += w + (.12 if R_.random() < .7 else .6 * R_.random())
 
 def west(k):
     """the pavilion of the fifty columns: a square of rammed earth without its roof; towards the pool one arch in a pale field, a band of slots right across, a blind window; the throne's alcove in the wall behind"""
     k.zone = 'wall'; k.d = 7.; x0, x1, z0, z1 = -66.5, -51.5, -7.5, 7.5; t = 2.0; H = 12.5; a = (0, 2.6, 4.3, 'pointed'); up = [(c, .60, 1.0, 'flat', 8.6) for c in (-3.6, 0, 3.6)]
-    slot = lambda u0, u1, keep=9.: [(Polygon([(u - .09, y), (u + .09, y), (u + .08, y + h), (u - .10, y + h * .96)]), .14) for i in range(int((u1 - u0) / .62)) for u, y, h in [(u0 + (i + .5) * .62 + .10 * R_.normal(), 6.28 + .10 * R_.random(), .72 + .22 * R_.random())] if R_.random() < .92 and abs(u) > keep]; blind = (box(-.62, 8.1, .62, 9.75), .16)
+    slot = lambda u0, u1, keep=9.: [(Polygon([(u - .09, y), (u + .09, y), (u + .08, y + h), (u - .10, y + h * .96)]), .14) for i in range(int((u1 - u0) / 1.2)) for u, y, h in [(u0 + (i + .5) * 1.2 + .08 * R_.normal(), 6.28 + .10 * R_.random(), .72 + .22 * R_.random())] if R_.random() < .92 and abs(u) > keep]; blind = (box(-.62, 8.1, .62, 9.75), .16)
     k.wall('x', x1 - t, x1, z0, z1, H, [a], amp=.26, scars=4.5, cuts=((blind,), [blind] + slot(z0 + .3, z1 - .3, -1))); c = (x0 + x1) / 2
     field = Polygon([(-2.4, 0), (2.4, 0), (2.4, 5.0), (1.9, 6.0), (0, 7.05), (-1.9, 6.0), (-2.4, 5.0)]).difference(unary_union([SH['pointed'](2.6, 4.3)] + [box(-9, 6.05, 9, 9)])); k.tint = (1.10, 1.09, 1.06); k.face('x', x1, 1, field, 'e_render', None, None, .035); k.tint = EARTH; [k.face('x', x1, 1, pointed(3.0, 4.62).difference(pointed(2.6, 4.3)).intersection(box(-9, .02, 9, 9)), 'e_brick', None, None, .05), k.face('x', x1, 1, box(-.80, 9.75, .80, 9.93), 'w_cedar', None, None, .03)]
     k.face('x', x1 - t, -1, pointed(3.0, 4.62).difference(pointed(2.6, 4.3)).intersection(box(-9, .02, 9, 9)), 'e_brick', None, None, .03)
     for z, g in ((z0, 1), (z1, -1)): p = sorted((z, z + g * t)); s_ = [(affinity.translate(q, c, 0), d) for q, d in slot(-7.2, 7.2, -1)]; k.wall('z', *p, x0, x1 - t, H, [(c, 2.6, 4.6, 'pointed')] + [(c + q[0], *q[1:]) for q in up], amp=.3, frame=.22, ends=(1, 0), scars=5, cuts=(s_, ()) if g > 0 else ((), s_))
     k.wall('x', x0, x0 + t, z0 + t, z1 - t, H, [(q[0], *q[1:]) for q in up], amp=.3, ends=(0, 0), scars=5); xi, xo, zi, zo = x0 + t, x1 - t, z0 + t, z1 - t; al = affinity.translate(pointed(3.0, 5.0), 0, 0)
     # the alcove: its back lies in the thickness of the wall
-    k.tint = (.86, .84, .82); k.face('x', xi, 1, al, 'e_render', None, None, .03); k.tint = EARTH; k.face('x', xi, 1, al.buffer(.24).difference(al).intersection(box(-9, .02, 9, 9)), 'e_brick', None, None, .05); k.face('x', xi, 1, box(-1.5, 0, 1.5, .92), 'z_badi', None, 10, .05); k.face('x', xi, 1, box(-1.5, .92, 1.5, 1.04), 's_hem', None, 10, .05)
-    F = box(xi, zi, xo, zo); k.d = 6.; mid = box(c - 3.2, -3.2, c + 3.2, 3.2); k.floor(F.difference(mid.buffer(.18, join_style=2)), 0, 'f_pave'); k.floor(mid.buffer(.18, join_style=2).difference(mid), 0, 'z_line', (0, 0, 1, 0)); k.floor(mid, 0, 'z_badi', d=8)
-    for z, g in ((zi, 1), (zo, -1)): pass
+    k.tint = (.86, .84, .82); k.face('x', xi, 1, al, 'e_render', None, None, .03); k.tint = EARTH; k.face('x', xi, 1, al.buffer(.24).difference(al).intersection(box(-9, .02, 9, 9)), 'e_brick', None, None, .05); 0
+    F = box(xi, zi, xo, zo); k.d = 6.; g_ = np.random.default_rng(50); worn = unary_union([blob(xi + (xo - xi) * g_.random(), zi + (zo - zi) * g_.random(), .5 + 1.5 * g_.random(), g_) for _ in range(9)]).intersection(F.buffer(-.02)); left = unary_union([blob(x, z, r, g_) for x, z, r in ((xi + .5, 3.9, .55), (xi + .35, -2.9, .42), (-58.6, zo - .4, .50))]).intersection(F.buffer(-.02)); k.floor(F.difference(unary_union([worn, left])), 0, 'f_pave'); soil(k, lambda: k.floor(worn.buffer(.05).difference(left.buffer(-.03)), -.006, 'e_soil')); k.floor(left, -.004, 'z_badi', d=9)
+    [k.drift(ax, p, f, a_, b_, w=(.10, .60)) for ax, p, f, a_, b_ in (('x', xi, 1, zi, zo), ('z', zi, 1, xi, c - 1.4), ('z', zi, 1, c + 1.4, xo), ('z', zo, -1, xi, c - 1.4), ('z', zo, -1, c + 1.4, xo), ('x', xo, -1, zi, -1.4), ('x', xo, -1, 1.4, zo))]
+    # what is left of the fifty columns: a base still standing, a drum that has rolled against the wall, a lump of a capital
+    k.lathe(xi + 2.1, 0, -3.4, [(.40, 0), (.40, .10), (.34, .13), (.36, .19), (.30, .25), (.28, .30), (.27, .62), (.20, .66), (.001, .64)], 'f_marble', 22, 14); k.solid(xi + 1.8, xi + 2.4, -3.7, -3.1, 0, .62)
+    ring_ = [(math.cos(t) * .26, math.sin(t) * .26) for t in np.linspace(0, TAU, 19)]; k.strip(np.array([[(xi + 1.1 + a, .255 + b, 2.6 + l) for a, b in ring_] for l in (0, .45, .9)]), 'f_marble', soft=True, close=True, d=14); [k.face('z', 2.6 + l, f, Polygon([(xi + 1.1 + a, .255 + b) for a, b in ring_[:-1]]), 'f_marble', None, 14) for l, f in ((0, -1), (.9, 1))]; k.solid(xi + .84, xi + 1.36, 2.6, 3.5, 0, .5)
+    k.block(xo - 1.3, 0, 3.9, xo - .85, .30, 4.35, 'f_marble', 'xXzZY', 14); k.block(xo - 1.24, .30, 3.96, xo - .91, .42, 4.29, 'f_marble', 'xXzZY', 14); k.solid(xo - 1.3, xo - .85, 3.9, 4.35, 0, .42)
     for q, f in (((x1 - t, -1.3, x1, 1.3), 0), ((c - 1.3, z0, c + 1.3, z0 + t), 0), ((c - 1.3, z1 - t, c + 1.3, z1), 0)): k.floor(box(*q), 0, 'f_pave')
     for y in (1.95, 6.10, 7.32):   # ledges of brick right round it, broken here and there
         for ax, p, f, a_, b_ in (('x', x0, -1, z0, z1), ('x', x1, 1, z0, z1), ('z', z0, -1, x0, x1), ('z', z1, 1, x0, x1)): ledge(k, ax, p, f, a_, b_, y, [(-2.5, 2.5)] if y < 7 and ax == 'x' and f > 0 else [(c - 1.7, c + 1.7)] if y < 7 and ax == 'z' else [])
@@ -259,8 +298,16 @@ def north(k):
     for a in ((56, -74, 69.5, -73.55), (56, -73.55, 56.45, -61.4), (69.05, -73.55, 69.5, -61.4)): k.tint = ROSE; k.block(a[0], y, a[1], a[2], y + .95, a[3], 'e_render', 'xXzZY'); k.solid(a[0], a[2], a[1], a[3], y - .2, y + .95)
     k.tint = EARTH; k.floor(box(43.6, -57, 47.4, -57).buffer(0), 0, 'f_pave')
     # the hall of the north pavilion: bare walls round a court, seen through the great arch
-    k.wall('x', -9.4, -8.0, -71, -57, 8.6, amp=.5, in_layer='e_render'); k.wall('x', 8.0, 9.4, -71, -57, 8.2, amp=.6); k.wall('z', -72.4, -71, -9.4, 9.4, 8.9, [(0, 2.2, 3.8, 'pointed')], amp=.5, frame=.2); planks(k, 'z', -72.0, 1, 0, 2.2, 3.8); k.floor(box(-8, -71, 8, -57), 0, 'f_pave'); k.floor(box(-1.7, -57, 1.7, -55), 0, 'f_pave'); k.floor(box(44.7, -57, 46.1, -55), 0, 'f_pave')
-    for x in (-4.4, 4.4): k.floor(box(x - 1.6, -67, x + 1.6, -61), .012, 'z_badi', d=8); k.floor(box(x - 1.72, -67.12, x + 1.72, -60.88).difference(box(x - 1.6, -67, x + 1.6, -61)), .012, 'z_line')
+    k.wall('x', -9.4, -8.0, -71, -57, 8.6, amp=.5, in_layer='e_render'); k.wall('x', 8.0, 9.4, -71, -57, 8.2, amp=.6); k.wall('z', -72.4, -71, -9.4, 9.4, 8.9, [(0, 2.2, 3.8, 'pointed')], amp=.5, frame=.2); planks(k, 'z', -72.0, 1, 0, 2.2, 3.8); g_ = np.random.default_rng(51); Q = box(-8, -71, 8, -57); worn = unary_union([blob(-8 + 16 * g_.random(), -71 + 14 * g_.random(), .5 + 1.6 * g_.random(), g_) for _ in range(10)]).intersection(Q.buffer(-.02)); left = unary_union([blob(-7.3, -66, .5, g_), blob(6.9, -69.8, .45, g_)]).intersection(Q.buffer(-.02)); k.floor(Q.difference(unary_union([worn, left])), 0, 'f_pave'); soil(k, lambda: k.floor(worn.buffer(.05).difference(left.buffer(-.03)), -.006, 'e_soil')); k.floor(left, -.004, 'z_badi', d=9); [k.drift(ax, p, f, a_, b_, w=(.10, .55)) for ax, p, f, a_, b_ in (('x', -8, 1, -71, -57), ('x', 8, -1, -71, -57), ('z', -71, 1, -8, -1.2), ('z', -71, 1, 1.2, 8), ('z', -57, -1, -8, -1.8), ('z', -57, -1, 1.8, 8))]; k.floor(box(-1.7, -57, 1.7, -55), 0, 'f_pave'); k.floor(box(44.7, -57, 46.1, -55), 0, 'f_pave')
+    for x, z, w in ((-5.9, -58.2, 1.5), (5.8, -58.2, 1.5)): bench(k, x, z, w)
+
+def bench(k, x, z, w=1.5, ax='z'):
+    """a dark wooden bench for those who come to look"""
+    k.tint = (.42, .36, .33); q = (lambda a, y0, b, c, y1, d: (x + a, y0, z + b, x + c, y1, z + d)) if ax == 'z' else (lambda a, y0, b, c, y1, d: (x + b, y0, z + a, x + d, y1, z + c)); [k.block(*q(-w / 2, .40, b, w / 2, .44, b + .11), 'w_cedar', 'xXzZyY', 6) for b in (-.20, -.055, .09)]; [k.block(*q(a - .03, 0, -.18, a + .03, .40, .18), 'w_cedar', 'xXzZ', 6) for a in (-w / 2 + .16, w / 2 - .16)]; k.tint = EARTH; a, _, b, c, _, d = q(-w / 2, 0, -.2, w / 2, .44, .2); k.solid(a, c, b, d, 0, .44)
+
+def post(k, x, z, ax, f):
+    """a sheet of the exhibition on two legs: the plan, and where the steps go down"""
+    k.tint = (.36, .33, .32); L = (lambda u: (x + u, z)) if ax == 'z' else (lambda u: (x, z + u)); [k.block(L(u)[0] - .03, 0, L(u)[1] - .03, L(u)[0] + .03, 1.42, L(u)[1] + .03, 'w_cedar', 'xXzZY', 6) for u in (-.50, .50)]; k.tint = EARTH; c = x if ax == 'z' else z; p = z if ax == 'z' else x; board(k, ax, p + f * .035, f, c, .72, .96, .66); k.tint = (.36, .33, .32); k.face(ax, p - f * .0, -f, box(c - .53, .67, c + .53, 1.43), 'w_cedar'); k.tint = EARTH; k.solid(*((x - .53, x + .53, z - .05, z + .05) if ax == 'z' else (x - .05, x + .05, z - .53, z + .53)), 0, 1.42)
 
 def south(k):
     """the restored hall of the south side, where the old pulpit of the Koutoubia is shown"""
@@ -283,18 +330,23 @@ def minbar(k, x, z):
     prof = [(0, 0), (L, 0), (L, 3.45), (L - .14, H), (L - .60, H - .28), (L - .75, 2.55 + .62)]
     for i in range(n - 1, -1, -1): prof += [(r * (i + 1), h * (i + 1) + .30), (r * i, h * (i + 1) + .30)] if i % 1 == 0 else []
     q = Polygon(prof).buffer(0); y = .14
-    for f in (-1, 1): k.face('z', z + f * w / 2, f, affinity.translate(q, x, y), 'w_minbar', (x, y, 1, 0), 24); k.face('z', z + f * w / 2, -f, affinity.translate(q.difference(Polygon([(0, 0), (L, 0), (L, 2.55)] + [(r * i, h * i) for i in range(n, 0, -1)]).buffer(0)), x, y), 'w_cedar', None, 12, -.045)
+    t = .07; ring_ = np.array(q.exterior.coords); ring_ = ring_ if q.exterior.is_ccw else ring_[::-1]
+    for f in (-1, 1):   # two cheeks of seven centimetres, the net on both sides of each
+        k.face('z', z + f * w / 2, f, affinity.translate(q, x, y), 'w_minbar', (x, y, 1, 0), 24); k.face('z', z + f * (w / 2 - t), -f, affinity.translate(q.difference(Polygon([(0, 0), (L, 0), (L, 2.55)] + [(r * i, h * i) for i in range(n, 0, -1)]).buffer(0)), x, y), 'w_minbar', (x, y, 1, 0), 18); zs = sorted((z + f * w / 2, z + f * (w / 2 - t)))
+        for a_, b_ in zip(ring_[:-1], ring_[1:]):
+            if a_[1] < .01 and b_[1] < .01: continue
+            k.tint = (.62, .56, .52); k.out([[(x + p_[0], y + p_[1], zz) for zz in zs] for p_ in (a_, b_)], (b_[1] - a_[1], a_[0] - b_[0], 0), 'w_cedar', soft=False, d=14); k.tint = EARTH
     for i in range(n): a = x + r * i; k.floor(box(a, z - w / 2 + .045, a + (r if i < n - 1 else r + .7), z + w / 2 - .045), y + h * (i + 1), 'w_cedar', d=14); k.face('x', a, -1, box(z - w / 2 + .045, y + h * i, z + w / 2 - .045, y + h * (i + 1)), 'w_riser', (z - w / 2 + .045, y + h * i, 1, 0), 16)
     k.face('x', x + L, 1, box(z - w / 2, y, z + w / 2, y + 3.45), 'w_minbar', None, 14); k.face('x', x + L - .05, -1, box(z - w / 2 + .045, y + 2.55, z + w / 2 - .045, y + 3.45), 'w_minbar', None, 14)
     for g in (-1, 1): k.block(x - .06, y, z + g * (w / 2 - .035) - .045, x + .04, y + 1.15, z + g * (w / 2 - .035) + .045, 'w_minbar', 'xXzZY', 20); k.lathe(x - .01, y + 1.15, z + g * (w / 2 - .035), [(.03, 0), (.05, .03), (.035, .06), (.055, .10), (.001, .15)], 'w_cedar', 10, 10)
     e = .55; k.tint = (.42, .40, .38); k.block(x - e, 0, z - w / 2 - e, x + L + e, y, z + w / 2 + e, 'w_cedar', 'xXzZY', 10); k.tint = EARTH; k.solid(x - e, x + L + e, z - w / 2 - e, z + w / 2 + e, 0, y); [k.solid(x + r * i, x + (r * (i + 1) if i < n - 1 else L), z - w / 2, z + w / 2, 0, y + h * (i + 1)) for i in range(n)]
     for px, pz in ((x - e, z - w / 2 - e), (x + L + e, z - w / 2 - e), (x - e, z + w / 2 + e), (x + L + e, z + w / 2 + e)): k.lathe(px, 0, pz, [(.14, 0), (.14, .02), (.02, .04), (.02, .92), (.035, .95), (.001, .98)], 'm_brass', 10, 6)
-    k.lamps.append((x + 1.2, 4.9, z - 2.2, .9)); k.lamps.append((x + 2.4, 4.9, z + 1.7, .6))
+    k.lamps.append((x + 1.0, 5.2, z - 2.6, 1.7)); k.lamps.append((x + 2.6, 5.2, z + 1.8, 1.2)); k.lamps.append((x - 1.6, 5.2, z - .4, 1.0))
 
 EYES = dict(A=(27.5, 38.5), B=(68.2,), C=(26.5, 41.5), D=(66.4, 71.8)); U0, U1, V0, V1 = 20., 48., 60., 78.; CW = 2.4
 def ring(k, x, y, z, R=.058):
     """an iron ring hanging from a staple"""
-    k.tint = (.20, .17, .15); P = [(x + .012, y - R - R * math.cos(a), z + R * math.sin(a)) for a in np.linspace(0, TAU, 13)]; [k.bar(p, q, .013, .013, 'm_brass', up=(1, 0, 0), d=8) for p, q in zip(P[:-1], P[1:])]; k.block(x - .035, y - .012, z - .02, x + .02, y + .012, z + .02, 'm_brass', 'XyYzZ', 8); k.tint = EARTH
+    k.tint = (.13, .105, .09); A = np.linspace(0, TAU, 25); B = np.linspace(0, TAU, 7); k.strip(np.array([[(x + .014 + .008 * math.sin(b), y - R - (R + .008 * math.cos(b)) * math.cos(a), z + (R + .008 * math.cos(b)) * math.sin(a)) for b in B] for a in A]), 'p_tadelakt', soft=True, d=10); k.block(x - .035, y - .014, z - .02, x + .03, y + .014, z + .02, 'p_tadelakt', 'XyYzZ', 8); k.tint = EARTH
 
 def flightvault(k, x0, x1, za, zb, y, rise=.30):
     """a flat arch of brick over the steps, from x0 to x1; y: its crown"""
@@ -310,22 +362,22 @@ def under(k):
     for x in (U0, U1 - CW):
         for z in (V0, V1 - CW): k.groin(x, x + CW, z, z + CW, SP)
     w, h = 1.25, 1.72; dA = [(c, w, h) for c in ((a + b) / 2 for a, b in ch)]; capx = [(U0 + m, r), (U1 - m, r)]; capz = [(V0 + m, r), (V1 - m, r)]
-    k.vwall('z', V0, 1, U0, U1, UN, SP, [(34.0, 1.4, 1.75), (21.2, 1.4, 1.75)], capx); k.vwall('z', V1, -1, U0, U1, UN, SP, [(c, .85, 1.55) for c in cells], capx); k.vwall('x', U0, 1, V0, V1, UN, SP, [], capz); k.vwall('x', U1, -1, V0, V1, UN, SP, [], capz)
-    k.vwall('z', V0 + CW, -1, U0 + CW, U1 - CW, UN, SP, dA); k.vwall('z', V1 - CW, 1, U0 + CW, U1 - CW, UN, SP, dA); k.vwall('x', U0 + CW, -1, V0 + CW, V1 - CW, UN, SP, [(69, w, h)]); k.vwall('x', U1 - CW, 1, V0 + CW, V1 - CW, UN, SP, [(69, w, h)])
+    G_ = 'e_render'; k.vwall('z', V0, 1, U0, U1, UN, SP, [(34.0, 1.4, 1.75), (21.2, 1.4, 1.75)], capx, low=G_); k.vwall('z', V1, -1, U0, U1, UN, SP, [(c, .85, 1.55) for c in cells], capx, low=G_); k.vwall('x', U0, 1, V0, V1, UN, SP, [], capz, low=G_); k.vwall('x', U1, -1, V0, V1, UN, SP, [], capz, low=G_)
+    k.vwall('z', V0 + CW, -1, U0 + CW, U1 - CW, UN, SP, dA, low=G_); k.vwall('z', V1 - CW, 1, U0 + CW, U1 - CW, UN, SP, dA, low=G_); k.vwall('x', U0 + CW, -1, V0 + CW, V1 - CW, UN, SP, [(69, w, h)], low=G_); k.vwall('x', U1 - CW, 1, V0 + CW, V1 - CW, UN, SP, [(69, w, h)], low=G_)
     # two halls of four bays, each round one square pier
     q, b = 4.0, .6
     for i, (x0, x1) in enumerate(ch):
         z0, z1 = cz; c = (x0 + x1) / 2; H = box(x0, z0, x1, z1); P = box(x0 + q, z0 + q, x0 + q + b, z0 + q + b); k.floor(H.difference(P), UN, 'f_bejmat', (0, 0, 1.4, 0)); k.void.append((H.difference(P), SP + 2)); caps = lambda s: [(s + q / 2, q / 2), (s + q + b + q / 2, q / 2)]
         k.door_('z', V0 + CW, z0, c, w, h, UN); k.door_('z', z1, V1 - CW, c, w, h, UN)
-        k.vwall('z', z0, 1, x0, x1, UN, SP, [(c, w, h)], caps(x0)); k.vwall('z', z1, -1, x0, x1, UN, SP, [(c, w, h)], caps(x0)); dw, de = ([(69, w, h)], [(69, w, h)])
-        k.vwall('x', x0, 1, z0, z1, UN, SP, dw, caps(z0)); k.vwall('x', x1, -1, z0, z1, UN, SP, de, caps(z0))
+        lo_ = G_ if i else None; k.vwall('z', z0, 1, x0, x1, UN, SP, [(c, w, h)], caps(x0), low=lo_); k.vwall('z', z1, -1, x0, x1, UN, SP, [(c, w, h)], caps(x0), low=lo_); dw, de = ([(69, w, h)], [(69, w, h)])
+        k.vwall('x', x0, 1, z0, z1, UN, SP, dw, caps(z0), low=lo_); k.vwall('x', x1, -1, z0, z1, UN, SP, de, caps(z0), low=lo_)
         for ix in (0, 1):
-            for iz in (0, 1): a, e = x0 + ix * (q + b), z0 + iz * (q + b); k.groin(a, a + q, e, e + q, SP, .56 if iz else 0)
+            for iz in (0, 1): a, e = x0 + ix * (q + b), z0 + iz * (q + b); k.groin(a, a + q, e, e + q, SP, .56 if iz and not (i and ix) else 0)
         for s0, s1, g in ((z0, z0 + q, 0), (z0 + q + b, z1, 0)): k.barrel_band('z', x0 + q, x0 + q + b, s0, s1)
         for s0, s1 in ((x0, x0 + q), (x0 + q + b, x1)): k.barrel_band('x', z0 + q, z0 + q + b, s0, s1)
         for f, p in ((-1, x0 + q), (1, x0 + q + b)): k.face('x', p, f, box(z0 + q, UN, z0 + q + b, SP), 'e_brick')
         for f, p in ((-1, z0 + q), (1, z0 + q + b)): k.face('z', p, f, box(x0 + q, UN, x0 + q + b, SP), 'e_brick')
-        k.block(x0 + q - .06, UN, z0 + q - .06, x0 + q + b + .06, UN + .22, z0 + q + b + .06, 'f_marble', 'xXzZY'); k.lamp(x0 + 2.0, -2.9, z0 + 2.0, .7, .55); k.lamp(x1 - 2.0, -2.9, z1 - 2.0, .7, .55); k.rooms.append(dict(name=['vault1', 'vault2'][i], x0=x0, x1=x1, z0=z0, z1=z1, h=SP + 2, y=UN))
+        k.block(x0 + q - .06, UN, z0 + q - .06, x0 + q + b + .06, UN + .22, z0 + q + b + .06, 'e_brick', 'xXzZY'); i or [k.lamp(x0 + 2.0, -2.9, z0 + 2.0, .7, .55), k.lamp(x1 - 2.0, -2.9, z1 - 2.0, .7, .45)]; (stand_dark if i else store)(k, x0, x1, z0, z1, q, b); k.rooms.append(dict(name=['vault1', 'vault2'][i], x0=x0, x1=x1, z0=z0, z1=z1, h=SP + 2, y=UN))
     k.door_('x', U0 + CW, ch[0][0], 69, w, h, UN); k.door_('x', ch[0][1], ch[1][0], 69, w, h, UN); k.door_('x', ch[1][1], U1 - CW, 69, w, h, UN)
     # the cells: a door one has to stoop through, a ring in the wall, a hand of daylight
     for i, c in enumerate(cells):
@@ -342,12 +394,36 @@ def under(k):
     k.block(hx - .25, 0, za - .22, hx, .42, zb + .22, 'e_brick', 'xzZY'); k.solid(hx - .25, hx, za - .22, zb + .22, -.4, .42); k.opening = box(hx, za, x1, zb)
     # the passage to the garden on the south-east
     c, g = 34.0, .7; z0, z1, zc = 50., V0, 56.5; hi, lo = GY + 1.3, SP - .25; n = 11; st = 53.2; k.floor(box(c - g, z0, c + g, st), GY, 'f_bejmat', (0, 0, 1.4, 0)); q = k.stairs('z', st, 1, c - g, c + g, GY, UN, n, .32, 'e_brick', sides=hi); e = st + n * .32; k.floor(box(c - g, e, c + g, z1), UN, 'f_bejmat', (0, 0, 1.4, 0))
-    full = unary_union([box(z0, GY, st, hi), q, box(e, UN, z1, hi)]).difference(box(zc, lo, z1 + 1, hi + 1)).buffer(0); [k.face('x', c + f * g, -f, full, 'e_brick') for f in (-1, 1)]; k.barrel('z', z0, zc, c, g, hi); k.barrel('z', zc, z1, c, g, lo); cap = lambda s: Polygon([(c - g, UN), (c + g, UN)] + [(c + x, s + y) for x, y in k.arc(g, 25)]); k.face('z', zc, -1, cap(hi).difference(cap(lo)), 'e_brick'); k.face('z', z1, -1, cap(lo).difference(affinity.translate(segment(1.4, 1.75), c, UN)), 'e_brick')
+    full = unary_union([box(z0, GY, st, hi), q, box(e, UN, z1, hi)]).difference(box(zc, lo, z1 + 1, hi + 1)).buffer(0); [k.face('x', c + f * g, -f, full, 'e_brick') for f in (-1, 1)]; k.barrel('z', z0, zc, c, g, hi); k.barrel('z', zc, z1, c, g, lo, (58.75,), .3); cap = lambda s: Polygon([(c - g, UN), (c + g, UN)] + [(c + x, s + y) for x, y in k.arc(g, 25)]); k.face('z', zc, -1, cap(hi).difference(cap(lo)), 'e_brick'); k.face('z', z1, -1, cap(lo).difference(affinity.translate(segment(1.4, 1.75), c, UN)), 'e_brick')
     k.void += [(box(c - g, z0, c + g, zc), hi + g), (box(c - g, zc, c + g, z1), lo + g)]; k.lamp(c - .42, lo - .05, 59.55, .40, .22)
-    for x, z in ((U0 + m, V0 + m), (U1 - m, V0 + m), (U0 + m, V1 - m), (U1 - m, V1 - m), (27.7, V1 - m), (40.3, V1 - m), (30.5, V0 + m), (43, V0 + m)): k.lamp(x, SP + .15, z, .6, .42)
+    for x, z in ((U0 + m, V0 + m), (U1 - m, V0 + m), (U0 + m, V1 - m), (U1 - m, V1 - m), (28.4, V1 - m), (40.3, V1 - m), (30.5, V0 + m), (43, V0 + m)): k.lamp(x, SP + .15, z, .6, .42)
+    # what the water leaves: a dark edge along the wet walls, crumbs of brick and lime at their feet, a stain under every grating
+    WET = (.40, .41, .43); D_ = [(34.0, 1.4), (21.2, 1.4)]; free = lambda a, b, doors: [(p0, p1) for p0, p1 in zip([a] + [c + w_ / 2 + .1 for c, w_ in sorted(doors)], [c - w_ / 2 - .1 for c, w_ in sorted(doors)] + [b]) if p1 - p0 > .4]
+    for ax, p, f, a, b_, doors in [('z', V0, 1, U0, U1, D_), ('z', V1, -1, U0, U1, [(c_, .85) for c_ in cells]), ('x', U0, 1, V0, V1, []), ('x', U1, -1, V0, V1, []), ('z', V0 + CW, -1, U0 + CW, U1 - CW, [(c_, w) for c_, *_ in dA]), ('z', V1 - CW, 1, U0 + CW, U1 - CW, [(c_, w) for c_, *_ in dA]), ('x', U0 + CW, -1, V0 + CW, V1 - CW, [(69, w)]), ('x', U1 - CW, 1, V0 + CW, V1 - CW, [(69, w)])] + [t_ for x0, x1 in ch for t_ in (('z', cz[0], 1, x0, x1, [((x0 + x1) / 2, w)]), ('z', cz[1], -1, x0, x1, [((x0 + x1) / 2, w)]), ('x', x0, 1, *cz, [(69, w)]), ('x', x1, -1, *cz, [(69, w)]))]:
+        for a0, a1 in free(a, b_, doors): k.drift(ax, p, f, a0, a1, UN - .004, 'f_bejmat', (.10, .55), WET, 5); k.drift(ax, p, f, a0, a1, UN, 'e_soil', (.015, .20), (.86, .74, .62), 5, .7)
+    g_ = np.random.default_rng(61); k.tint = (.44, .47, .40)
+    for x, z, e in k.eyes:
+        if z < 76 or z > 78.5: k.floor(blob(x, z, e * 2.0, g_), UN + .004, 'f_bejmat', (0, 0, 1.4, 0), 8)
+    k.tint = EARTH; [k.block(x, UN, z, x + a, UN + .055, z + b_, 'e_brick', 'xXzZY', 8) for x, z, a, b_ in ((22.9, 72.0, .24, .11), (22.75, 71.7, .11, .24), (47.5, 66.1, .12, .24), (47.2, 66.5, .24, .12), (30.9, 77.6, .23, .11), (20.3, 66.2, .11, .23), (20.45, 66.6, .23, .12))]
     for name, q in (('galA', A), ('galB', B), ('galC', C), ('galD', D)): a, b_, c_, d_ = q.bounds; k.rooms.append(dict(name=name, x0=a, z0=b_, x1=c_, z1=d_, h=SP + r, y=UN))
     k.rooms += [dict(name='stair', x0=U0, x1=hx, z0=za, z1=zb, h=-.45, y=UN), dict(name='way', x0=33.3, x1=34.7, z0=50, z1=60, h=-.6, y=UN)]
     board(k, 'z', V0, 1, 25, UN + .55, 1.3, .9)
+
+def store(k, x0, x1, z0, z1, q, b):
+    """the first hall kept oil and grain: tall jars along the wall, two of them broken, a low bin of brick"""
+    J = [(0, .06), (.17, .0), (.25, .22), (.36, .50), (.385, .72), (.33, .94), (.20, 1.06), (.155, 1.13), (.19, 1.21), (.215, 1.24), (.185, 1.25), (.14, 1.16)]; J[0] = (.001, 0); r = np.random.default_rng(62); k.d = 12
+    for x, z, h, top in ((x1 - .62, z0 + .70, 1.0, 99), (x1 - .58, z0 + 1.62, .92, 99), (x1 - 1.42, z0 + .60, .86, 99), (x1 - .66, z0 + 2.62, .97, .74), (x0 + .62, z1 - .66, 1.0, 99), (x0 + 1.52, z1 - .60, .90, .52), (x0 + .60, z1 - 1.60, .94, 99)):
+        k.tint = tuple(np.array((1.02, .86, .74)) * (.80 + .3 * r.random())); P = [(a * h, min(y, top) * h) for a, y in J if y <= top or top > 90]; P = P + [(P[-1][0] - .03, P[-1][1] - .01), (P[-1][0] - .05, P[-1][1] - .3), (.001, .12)] if top < 90 else P; k.lathe(x, UN, z, P, 'e_render', 20, 12); k.solid(x - .33 * h, x + .33 * h, z - .33 * h, z + .33 * h, UN - .1, UN + min(1.25, top) * h)
+    k.tint = (.95, .80, .68)   # the shards
+    for _ in range(9): a = r.random() * TAU; x, z = x0 + 1.9 + .8 * r.random(), z1 - 1.1 + .8 * r.random(); s_ = .05 + .09 * r.random(); u, v = np.array((math.cos(a), .12, math.sin(a))) * s_, np.array((-math.sin(a), .2 * r.random(), math.cos(a))) * s_ * .7; o = np.array((x, UN + .03, z)); k.out([[o - u - v, o + u - v], [o - u + v, o + u * .6 + v]], (0, 1, 0), 'e_render', soft=False, d=12)
+    k.tint = (.95, .92, .9); X, Z = x0 + .02, z0 + .02; k.block(X, UN, Z + 1.5, X + 1.7, UN + .62, Z + 1.66, 'e_brick', 'XzZY'); k.block(X + 1.54, UN, Z, X + 1.7, UN + .62, Z + 1.5, 'e_brick', 'xXY'); k.solid(x0, X + 1.7, z0 + 1.52, z0 + 1.68, UN, UN + .62); k.solid(X + 1.54, X + 1.7, z0, z0 + 1.6, UN, UN + .62); k.tint = (.80, .62, .44); k.floor(box(X, Z, X + 1.54, Z + 1.5), UN + .16, 'e_soil'); k.tint = EARTH; k.solid(X, X + 1.54, z0, z0 + 1.5, UN, UN + .16); k.d = 14.
+
+def stand_dark(k, x0, x1, z0, z1, q, b):
+    """the second hall has no lamp: one grating in its south-western bay is all the light it gets; what fell from the vault lies where it fell"""
+    r = np.random.default_rng(63); k.tint = (1.0, .90, .82); [k.floor(blob(x1 - 1.5, z0 + 1.4, .9, r), UN + .006, 'e_soil', None, 8)]
+    for _ in range(26):
+        a = r.random() * TAU; d = .95 * math.sqrt(r.random()); x, z = x1 - 1.5 + d * math.cos(a), z0 + 1.4 + d * math.sin(a); y = UN + .10 * (1 - d) ** 1.5 * r.random(); w, l = (.24, .11) if r.random() < .5 else (.11, .24); k.block(x, y - .02, z, x + w * (.4 + .6 * r.random()), y + .055, z + l * (.4 + .6 * r.random()), 'e_brick', 'xXzZY', 9)
+    k.tint = EARTH; k.solid(x1 - 2.1, x1 - .9, z0 + .8, z0 + 2.0, UN, UN + .06)
 
 def barrel_band(k, axis, a, b, s0, s1):
     """the strip of vault between two bays; it spans from s0 to s1"""
@@ -358,7 +434,7 @@ def lights(k):
     """small floodlights at the foot of the walls: the ruin is lit after dark, from below"""
     k.zone = 'court'; k.d = 6.
     for x, z, w in ((-50.3, -2.9, 1.5), (-50.3, 2.9, 1.5), (-50.3, -6.6, 1.0), (-50.3, 6.6, 1.0), (-63.6, -4.6, 1.3), (-63.6, 4.6, 1.3), (-3.2, -53.9, 1.2), (3.2, -53.9, 1.2), (-24, -53.9, 1.2), (24, -53.9, 1.2), (-6.4, 53.9, 1.2), (6.4, 53.9, 1.2), (-28, 53.9, 1.2), (28, 53.9, 1.2), (-6.4, -69.6, 1.2), (6.4, -69.6, 1.2)):
-        k.block(x - .14, 0, z - .14, x + .14, .16, z + .14, 'g_iron', 'xXzZY'); k.solid(x - .14, x + .14, z - .14, z + .14, 0, .16); k.lamps.append((x, .42, z, w))
+        k.tint = (.13, .125, .12); k.block(x - .12, 0, z - .12, x + .12, .20, z + .12, 'p_tadelakt', 'xXzZY'); k.tint = EARTH; k.solid(x - .14, x + .14, z - .14, z + .14, 0, .16); k.lamps.append((x, .42, z, w))
 
 def shell(k):
     """dark earth round the vaults: where two of them meet in a hair's breadth, one looks into it and not into the sky"""
@@ -371,7 +447,8 @@ GRID = dict(rooms=[(22.8, 62.8, 33.6, 69.7), (34.4, 62.8, 39.4, 69.7), (40.2, 62
     walls=[('z', 62.0, 22.0, 46.0, [(28.2, 1.7), (36.9, 1.3), (42.7, 1.3)], (.75, .95)), ('z', 69.7, 22.0, 46.0, [(28.2, 1.7), (36.9, 1.3), (42.7, 1.3)], (.55, 1.5)), ('x', 22.0, 62.8, 69.7, [(66.2, 1.5)], (.9, .6)), ('x', 33.6, 62.8, 69.7, [(66.2, 1.5)], (1.1, 1.3)), ('x', 39.4, 62.8, 69.7, [(65.0, 1.2)], (.6, .9)), ('x', 45.2, 62.8, 69.7, [(66.2, 1.5)], (1.5, 2.3)),
         ('z', 72.1, 22.0, 46.0, [(25.4, 1.2), (33.1, 1.5), (41.7, 1.3)], (.5, .8)), ('z', 75.2, 22.0, 46.0, [(33.1, 1.4)], (1.9, 2.5)), ('x', 22.0, 72.9, 75.2, [], (.7, 1.6)), ('x', 28.0, 72.9, 75.2, [(74.05, 1.0)], (1.0, 1.4)), ('x', 37.4, 72.9, 75.2, [(74.05, 1.0)], (.9, 1.5)), ('x', 45.2, 72.9, 75.2, [], (1.3, 2.2)),
         ('x', 48.4, 62.0, 78.0, [(65.5, 1.4), (73.0, 1.5)], (.8, 1.2)), ('x', 57.2, 62.0, 78.0, [(65.5, 1.4)], (1.6, 2.6)), ('z', 62.0, 49.2, 57.2, [(53.2, 1.5)], (.9, 1.7)), ('z', 68.2, 49.2, 57.2, [(53.2, 1.5)], (.6, .8)), ('z', 77.2, 49.2, 57.2, [], (1.8, 2.8))])
-def blob(x, z, r, g): a = np.linspace(0, TAU, 15)[:-1]; return Polygon([(x + r * q * math.cos(t), z + r * q * math.sin(t)) for t, q in zip(a, .65 + .6 * g.random(14))]).buffer(0)
+def blob(x, z, r, g):   # a worn edge: no straight run, no corner
+    q = .65 + .6 * g.random(14); u = np.arange(70) / 5; i = u.astype(int); v = u - i; v = v * v * (3 - 2 * v); m = q[i % 14] * (1 - v) + q[(i + 1) % 14] * v + .035 * np.sin(u * 3.1 + 7 * q[0]) + .02 * np.sin(u * 7.3); a = u / 14 * TAU; return Polygon([(x + r * k * math.cos(t), z + r * k * math.sin(t)) for t, k in zip(a, m)]).buffer(0)
 def ruins(k):
     """the rooms south of the hall: thick plastered walls worn down to the knee, floors of black, white, green and ochre tile that run up to them and out through the doors; between the rooms, passages of plain brick"""
     k.zone = 'ruin'; k.d = 7.; X0, X1, Z0, Z1 = 18.0, 66.0, 57.0, 84.0; T = .8; r = np.random.default_rng(33); hole = unary_union([k.opening] + [box(x - e, z - e, x + e, z + e) for x, z, e in k.eyes]); ins = [box(*q) for q in GRID['rooms']]
@@ -379,9 +456,13 @@ def ruins(k):
     for ax, p, u0, u1, D, h in GRID['walls']:
         at = u0; hh = lambda u: h[0] + (h[1] - h[0]) * (u - u0) / (u1 - u0); W = lambda a, b, c, d: box(a, c, b, d) if ax == 'z' else box(c, a, d, b)
         for c, w in [*D, (None, 0)]:
-            e = u1 if c is None else c - w / 2; bump = .85 + .45 * r.random(); k.wall(ax, p, p + T, at, e, (hh(at) * bump, hh(e) * bump), amp=.10, layer='e_render', ends=(1, 1), scars=0)
-            for f, q in ((-1, p), (1, p + T)):   # the brick of its core where the render has fallen
-                if r.random() < .75 and e - at > 1.5: m = at + .6 + (e - at - 1.2) * r.random(); y = .12 + .22 * r.random(); k.face(ax, q, f, blob(m, y + .1, .30 + .25 * r.random(), r).intersection(box(at + .05, .03, e - .05, min(hh(at), hh(e)) * bump - .16)), 'e_brick', None, None, .006)
+            e = u1 if c is None else c - w / 2; bump = .85 + .45 * r.random(); C2 = [[], []]
+            for C_ in C2:   # the brick of its core where the render has fallen
+                for _ in range(int((e - at) / 1.7 + r.random())):
+                    m = at + .3 + (e - at - .6) * r.random(); y = .06 + .30 * r.random(); g_ = blob(m, y + .1, .22 + .30 * r.random(), r).intersection(box(at + .08, .04, e - .08, min(hh(at), hh(e)) * bump - .24))
+                    if g_.geom_type == 'Polygon' and g_.area > .05 and not any(g_.buffer(.06).intersects(o[0]) for o in C_): C_.append((g_, .035 + .045 * r.random(), 'e_brick'))
+            k.wall(ax, p, p + T, at, e, (hh(at) * bump, hh(e) * bump), amp=.24, layer='e_render', ends=(1, 1), scars=0, cuts=C2)
+            for q_, f in ((p, -1), (p + T, 1)): e - at > .8 and k.drift(ax, q_, f, at + .05, e - .05, w=(.02, .30), fill=.75)
             if c is None: break
             # the threshold: a small panel of finer tile between two green lines
             for (a, b), l in (((p, p + .07), 'z_line'), ((p + T - .07, p + T), 'z_line'), ((p + .07, p + T - .07), 'z_small')): k.floor(W(c - w / 2, c + w / 2, a, b), 0, l, (c - w / 2, p, 1, 1 if l == 'z_line' and ax == 'x' else 0), 8)
@@ -393,8 +474,8 @@ def ruins(k):
         gone = unary_union([blob(a + (c - a) * r.random(), b + (d - b) * r.random(), .16 + .30 * r.random() ** 2, r) for _ in range(int((c - a) * (d - b) * .13))] + [blob(*((a + (c - a) * r.random(), b if r.random() < .5 else d) if r.random() < .5 else (a if r.random() < .5 else c, b + (d - b) * r.random())), .22 + .34 * r.random(), r) for _ in range(int((c - a + d - b) * .8))]).intersection(q)
         band = unary_union([box(min(x for x, _ in pil[0]) + .3, z - .23, max(x for x, _ in pil[0]) - .3, z + .23) for z in (64.8, 67.7)]) if i == 0 else Polygon(); F = fld.difference(unary_union([pan, rim, frame, band])); no = unary_union([gone, hole] + S)
         for s, l, o in ((edge, 'z_small', 0), (ln, 'z_line', 0), (F, 'z_badi', 0), (band, 'z_small', 0), (pan, 'z_small', 0), (rim, 'z_line', 0), (frame, 'z_line', 0)): s.is_empty or k.floor(s.difference(no), 0, l, (cx, cz, 1, 0), 7)
-        k.tint = (1.02, .98, .93); k.floor(gone.difference(unary_union([hole] + S)), -.006, 'e_lime', d=7); k.tint = EARTH
-        for x, z in pil.get(i, []): h = .30 + .16 * r.random(); k.block(x - .30, 0, z - .30, x + .30, h, z + .30, 'e_brick', 'xXzZ', 9); k.block(x - .31, h, z - .31, x + .31, h + .07, z + .31, 'e_render', 'xXzZY', 9); k.solid(x - .3, x + .3, z - .3, z + .3, 0, h + .07)
+        k.tint = (1.10, 1.02, .98); k.floor(gone.difference(unary_union([hole] + S)), -.010, 'e_soil', d=7); k.tint = EARTH
+        for x, z in pil.get(i, []): h = .30 + .16 * r.random(); k.tint = (.80, .84, .90); k.block(x - .30, -.03, z - .30, x + .30, h, z + .30, 'e_brick', 'xXzZ', 9); k.tint = EARTH; k.block(x - .31, h, z - .31, x + .31, h + .07, z + .31, 'e_render', 'xXzZY', 9); k.solid(x - .3, x + .3, z - .3, z + .3, 0, h + .07)
     # the bank behind: low openings of brick on edge and a dark door up three steps
     A = [(27.0, 1.25, .62, 'segment', .75), (30.6, 1.2, .58, 'segment', .80)]; k.wall('z', 81.9, 83.0, 20.5, 40, (2.9, 1.7), A, amp=.28, layer='e_brick', frame=.0, ends=(1, 1)); k.tint = (.10, .09, .08); [k.face('z', 82.75, -1, box(c - w, y - .1, c + w, y + h + .2), 'e_brick') for c, w, h, _, y in A]; k.tint = EARTH
     k.wall('z', 81.7, 83.0, 40, 45.4, 4.2, [(42.6, 1.3, 2.3, 'round', .55)], amp=.3, layer='e_pise', frame=.16); k.tint = (.10, .09, .08); k.face('z', 82.8, -1, box(41.6, .5, 43.6, 3.2), 'e_render'); k.tint = EARTH; [(k.block(41.3 - .1 * j, 0, 81.7 - .36 * (3 - j), 43.9 + .1 * j, .185 * (j + 1), 81.7 - .36 * (2 - j) + .01, 'e_brick', 'xXzY'), k.solid(41.3 - .1 * j, 43.9 + .1 * j, 81.7 - .36 * (3 - j), 81.71, 0, .185 * (j + 1))) for j in range(3)]
@@ -403,8 +484,8 @@ def ruins(k):
 def outside(k):
     """bare ground round the walls, and the roofs of what is not shown"""
     k.zone = 'roof'; k.d = 1.2; used = unary_union([box(-72, -57, 69.5, 57), box(-9.4, -72.4, 9.4, -57), box(42.2, -74, 69.5, -57), box(-17.5, 57, 18, 65), box(16.6, 57, 67.6, 85.6)]); soil(k, lambda: [k.floor(g, 0, 'e_soil', d=1.2) for g in split_(LAND.difference(used), 60)])
-    for q in ((-68, -73, -44, -58.6, 5.2), (-40, -72, -13, -59, 4.4), (13, -70, 38, -59, 4.8), (-70, 59, -46, 80, 4.6), (-42, 60, -20, 78, 5.4)): k.tint = ROSE; a, b, c, d, h = q; k.block(a, 0, b, c, h, d, 'e_render', 'xXzZ'); k.floor(box(a, b, c, d), h - .5, 'e_render'); [k.face(ax, p, f, box(u, h - .5, v, h), 'e_render') for ax, p, f, u, v in (('x', a + .01, 1, b, d), ('x', c - .01, -1, b, d), ('z', b + .01, 1, a, c), ('z', d - .01, -1, a, c))]; k.solid(a, c, b, d, -.5, h - .5); k.tint = EARTH
-    for t in (['fan', -6.6, -14.4, 13.5], ['date', 50.2, 13.6, 5.2], ['fan', 3.4, 15.0, 4.6], ['date', -2.8, 14.6, 4.0], ['broad', -58, 13.4, 6.6], ['date', -75, 40, 14], ['cyp', -76, -46, 12], ['cyp', -76, -42, 10], ['fan', 73, 60, 15], ['date', 40, 88.5, 12], ['orange', 61.5, 80.5, 3.6]): k.trees.append([*t, 0])
+    for q in ((72.4, -72, 79.8, -58, 6.4), (72.0, -57, 79.8, -43, 5.0), (73.0, -42.2, 79.8, -30, 7.2), (72.2, -29.4, 79.8, -14, 5.6), (72.8, -13.2, 79.8, 2, 6.6), (72.0, 3, 79.8, 15, 4.8), (72.6, 16, 79.8, 34, 6.9), (72.2, 35, 79.8, 53, 5.4), (30, 86.4, 53, 91.9, 8.6), (-68, -73, -44, -58.6, 5.2), (-40, -72, -13, -59, 4.4), (13, -70, 38, -59, 4.8), (-70, 59, -46, 80, 4.6), (-42, 60, -20, 78, 5.4)): k.tint = ROSE; a, b, c, d, h = q; k.block(a, 0, b, c, h, d, 'e_render', 'xXzZ'); k.floor(box(a, b, c, d), h - .5, 'e_render'); [k.face(ax, p, f, box(u, h - .5, v, h), 'e_render') for ax, p, f, u, v in (('x', a + .01, 1, b, d), ('x', c - .01, -1, b, d), ('z', b + .01, 1, a, c), ('z', d - .01, -1, a, c))]; k.solid(a, c, b, d, -.5, h - .5); k.tint = EARTH
+    for t in (['fan', -6.6, 14.4, 13.5], ['date', 50.2, 15.6, 5.2], ['fan', 3.9, -17.0, 4.6], ['date', -4.2, -16.8, 4.0], ['broad', -58, 13.4, 6.6], ['date', -75, 40, 14], ['cyp', -76, -46, 12], ['cyp', -76, -42, 10], ['fan', 73, 62, 15], ['date', 40, 88.5, 12], ['orange', 61.5, 80.5, 3.6]): k.trees.append([*t, 0])
     r = np.random.default_rng(912)   # the big dark trees and the palms of the gardens to the south and round the Kasbah
     for kind, n, (a, b, c, d), h in (('broad', 15, (-20, 104, 150, 215), 11), ('broad2', 9, (-60, 110, 160, 240), 10), ('fan', 7, (0, 105, 130, 190), 15), ('cyp', 6, (70, 80, 150, 170), 12), ('broad', 7, (92, -40, 170, 80), 9), ('date', 6, (84, -60, 170, 100), 11), ('cyp', 2, (-96, -72, -90, -62), 11), ('fan', 3, (-140, -110, -90, -64), 14), ('broad', 5, (-170, 40, -95, 130), 8)):
         for _ in range(n): k.trees.append([kind, round(float(a + (c - a) * r.random()), 2), round(float(b + (d - b) * r.random()), 2), round(float(h * (.75 + .5 * r.random())), 2), 0])
@@ -428,7 +509,7 @@ def pressed(k):
 
 if __name__ == '__main__':
     orn, out = sys.argv[1:3]; sh = json.load(open(orn + '/sheets.json')); LAY = sorted(sh); sh['m_lamp'] = dict(w=.3, h=.35, deep=.001, mean=[.9, .72, .42]); LAY.append('m_lamp')
-    k = Badi(sh, LAY); k.beds = []; k.void = []; k.stumps = Polygon(); m = CW / 2; k.eyes = [(x, V0 + m, .36) for x in EYES['A']] + [(x, V1 - m, .36) for x in EYES['C']] + [(U1 - m, z, .36) for z in EYES['B']] + [(U0 + m, z, .36) for z in EYES['D']] + [(x + a, 71.3, .56) for x in (25.1, 35.3) for a in (2, 6.6)] + [(c, V1 + 3.25, .2) for c in (25.0, 37.6)]
-    ground(k); walls(k); west(k); north(k); south(k); under(k); shell(k); lights(k); ruins(k); outside(k); pressed(k); from importlib import util; sp = util.spec_from_file_location('bb', os.path.join(os.path.dirname(os.path.abspath(PA.__file__)), 'build.py')); bb = util.module_from_spec(sp); sp.loader.exec_module(bb)
+    k = Badi(sh, LAY); k.nodrift = Polygon(); k.rim = 0; k.beds = []; k.void = []; k.stumps = Polygon(); m = CW / 2; k.eyes = [(x, V0 + m, .36) for x in EYES['A']] + [(x, V1 - m, .36) for x in EYES['C']] + [(U1 - m, z, .36) for z in EYES['B']] + [(U0 + m, z, .36) for z in EYES['D']] + [(25.1 + 2, 71.3, .56), (25.1 + 6.6, 71.3, .56), (35.3 + 2, 71.3, .56), (34.0, 58.75, .3)] + [(c, V1 + 3.25, .2) for c in (25.0, 37.6)]
+    ground(k); walls(k); west(k); north(k); south(k); under(k); shell(k); lights(k); k.zone = 'court'; k.d = 5.; [bench(k, x, z, 1.7) for x, z in ((-22, -54.2), (22, -54.2), (-26, 54.2), (30, 54.2))]; post(k, 49.0, 16.2, 'z', -1); post(k, 25.4, 53.4, 'z', -1); ruins(k); outside(k); pressed(k); from importlib import util; sp = util.spec_from_file_location('bb', os.path.join(os.path.dirname(os.path.abspath(PA.__file__)), 'build.py')); bb = util.module_from_spec(sp); sp.loader.exec_module(bb)
     base = [dict(x0=18, x1=52, z0=57, z1=83, y=UN), dict(x0=33.3, x1=34.7, z0=53.2, z1=57, y=UN), dict(x0=33.3, x1=34.7, z0=49.9, z1=53.2, y=GY)] + [dict(zip(('x0', 'z0', 'x1', 'z1'), g.bounds), y=y) for L, y in ((GARD, GY), (BAS, -.95), ([POOL], -1.35), ([PIT], -.9)) for g in L]
     bb.write(k, sh, LAY, out, dict(base=base, turn=15.25, outside=['court', 'garden', 'wall', 'front', 'ruin', 'roof'], grid=[-76, -76, .5, 306, 330], deep=-3.6, land=list(LAND.bounds), at=[735.6, -649.4], outline=list(LAND.exterior.coords)))

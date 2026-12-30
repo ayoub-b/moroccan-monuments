@@ -34,6 +34,9 @@ Not checked against the studies of the palace in print. No measured plan of the 
 ## Made up, in the manner of what is described
 
 - **The vaults.** The descriptions name brick vaults, passages and four cells, and give neither plan nor sizes. The ring of galleries, the two halls on one pier each, the steps and the way out to the garden are ours. The page says so.
+- **The southern hall inside**: brick floor, white walls, beams, and where the pulpit stands in it. No source gives them.
+- Below the ground, one hall furnished with jars and a grain bin and the other left dark, earth walls under brick vaults, bulbs on cables: ours, after what such rooms were built and used for.
+- The few patches of old tile, the marble base and the drum in the western pavilion: a guess at what fifty columns might leave behind.
 - The pulpit: its size and its principle, straps and stars over the whole flank, follow the descriptions; the net and the leaves inside it are drawn by rule and are not those of Córdoba. No writing is shown on it.
 - Tiles: nets worked out from their geometry (`tools/badi/ornament.py`). No floor is a copy of a real one.
 - Cats, storks, pigeons and where they sit.

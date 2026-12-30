@@ -23,6 +23,8 @@ Not checked against the books on Moroccan palaces, and no measured plan of the i
 ## Read from photographs, and therefore estimates
 
 - Order of the courts: true. Their sizes: read off photographs and fitted into the outline. Rooms, their sizes, heights, doors and windows: estimates, good to about half a metre at best. Nine halls are there; most of the palace is not.
+- The white court: photographs 000, 010, 052 and 055 (deep arches on both long sides, a blue line hung round each, a floor of green and white zigzags, plants in pots). Its size here is that of the court on the map; the number of arches and the depth of the galleries are estimates.
+- What grows in the great riad: seen in the photographs only (bitter orange, cypress, date and fan palm, banana, broad-leaved shrubs); no source lists the plants.
 - Colours: white plaster, blue mouldings, blue and yellow gallery, weathered green roofs, orange-red ceilings, compared with photographs by their mean colour.
 
 ## Drawn by rule, in the manner of

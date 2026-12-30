@@ -91,15 +91,15 @@ def e_lime():
 @make
 def w_minbar():
     """the flank of the pulpit: a net of straps round eight-pointed stars, every piece between them carved and bordered with ivory and black"""
-    a = .26; n = 2; s = Sheet(a * n, a * n, 2048 * K, '#4a2a17'); L = octo(a, n, math.radians(67.5)); B = box(-a, -a, a * (n + 1), a * (n + 1)); up = unary_union([LineString(l).buffer(.0085, cap_style=2, join_style=2) for l in L]).intersection(B); C = [g for g in B.difference(up).geoms if g.area > 2e-6]; r = np.random.default_rng(371); pal = ['#6d3f22', '#7d4a28', '#5a3019', '#86552f']
-    s.paint(s.mask(lambda c: [c.drawPath(path(ring(p)), fill(c)) for p in C]), '#6d3f22'); [s.paint(s.mask(lambda c: [c.drawPath(path(ring(p)), fill(c)) for p in C if int(round(p.area * 1e6)) % 4 == k]), pal[k]) for k in range(4)]; pm = s.mask(lambda c: [c.drawPath(path(ring(p)), fill(c)) for p in C]); lv = []
+    a = .26; n = 2; s = Sheet(a * n, a * n, 2048 * K, '#2c1a10'); L = octo(a, n, math.radians(67.5)); B = box(-a, -a, a * (n + 1), a * (n + 1)); up = unary_union([LineString(l).buffer(.0085, cap_style=2, join_style=2) for l in L]).intersection(B); C = [g for g in B.difference(up).geoms if g.area > 2e-6]; r = np.random.default_rng(371); pal = ['#38210f', '#3f2613', '#321d0f', '#452a16']
+    s.paint(s.mask(lambda c: [c.drawPath(path(ring(p)), fill(c)) for p in C]), '#38210f'); [s.paint(s.mask(lambda c: [c.drawPath(path(ring(p)), fill(c)) for p in C if int(round(p.area * 1e6)) % 4 == k]), pal[k]) for k in range(4)]; pm = s.mask(lambda c: [c.drawPath(path(ring(p)), fill(c)) for p in C]); lv = []
     for p in C:
         q = p.centroid; m = 8 if p.area > .0011 else 4; R = math.sqrt(p.area / math.pi) * (.98 if m == 8 else .90); [lv.append(leaf(q.x, q.y, R, math.pi / 8 * (m == 8) + math.pi / 4 * (m == 4) + TAU * i / m + .16 * g, .36, .40 * g)) for i in range(m) for g in (-1, 1)]
-    le = s.mask(lambda c: [c.drawPath(path(p), fill(c)) for p in lv]) * (s.dist(pm) > .004); s.raise_(le, .0055, .0022); s.paint(le * .5, '#a87445'); st = s.mask(lambda c: [c.drawPath(path([p, q], False), pen(.0170, cap='butt')) for p, q in L]); s.paint(st, '#d9c49a'); s.raise_(st, .0075, .002); s.paint(s.mask(lambda c: [c.drawPath(path([p, q], False), pen(.0094, cap='butt')) for p, q in L]), '#2a1710')
+    le = s.mask(lambda c: [c.drawPath(path(p), fill(c)) for p in lv]) * (s.dist(pm) > .004); s.raise_(le, .0055, .0022); s.paint(le * .5, '#5e3c22'); st = s.mask(lambda c: [c.drawPath(path([p, q], False), pen(.0140, cap='butt')) for p, q in L]); s.paint(st, '#b9a57e'); s.raise_(st, .0075, .002); s.paint(s.mask(lambda c: [c.drawPath(path([p, q], False), pen(.0098, cap='butt')) for p, q in L]), '#22130b')
     ch = []
     for p, q in L:
         p, q = np.array(p), np.array(q); l = np.linalg.norm(q - p); u = (q - p) / l; v = np.array([-u[1], u[0]]); k = max(1, int(l / .0056)); [ch.append([p + u * (i + .5) * l / k + u * .0019, p + u * (i + .5) * l / k + v * .0019, p + u * (i + .5) * l / k - u * .0019, p + u * (i + .5) * l / k - v * .0019]) for i in range(k)]
-    s.paint(s.mask(lambda c: [c.drawPath(path(p), fill(c)) for p in ch]), '#e6d6b0'); s.hollow(.7); s.c = s.c; return s
+    s.paint(s.mask(lambda c: [c.drawPath(path(p), fill(c)) for p in ch]), '#c9b78f'); s.hollow(.7); s.c = s.c; return s
 
 @make
 def w_riser():

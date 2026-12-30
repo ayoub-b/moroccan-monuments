@@ -555,7 +555,7 @@ function twoBone(mid, a, c, l1, l2, pole) {
 // Touch-down phases for left fore, right fore, left hind, right hind.
 const WALK = [0.25, 0.75, 0, 0.5], TROT = [0.5, 1, 0, 0.5], RUN = [0.46, 0.58, 0, 0.11];
 // Tail shapes: elevation of each segment above horizontal, in degrees; sitting also has a heading.
-const TAIL_STAND = [-4, -20, -31, -33, -26, -13, 3, 20, 36, 48], TAIL_WALK = [-10, -24, -28, -24, -15, -6, 4, 14, 26, 38], TAIL_UP = [28, 47, 60, 68, 74, 80, 91, 110, 138, 168], TAIL_RUN = [2, -4, -6, -3, 2, 5, 7, 7, 6, 5], TAIL_AIR = [10, 14, 14, 10, 4, -2, -6, -6, 0, 10];
+const TAIL_STAND = [-4, -20, -31, -33, -26, -13, 3, 20, 36, 48], TAIL_WALK = [-10, -24, -28, -24, -15, -6, 4, 14, 26, 38], TAIL_UP = [24, 44, 58, 67, 74, 86, 108, 140, 178, 212], TAIL_RUN = [2, -4, -6, -3, 2, 5, 7, 7, 6, 5], TAIL_AIR = [10, 14, 14, 10, 4, -2, -6, -6, 0, 10];
 const TAIL_CLIMB = [-78, -66, -58, -56, -60, -66, -70, -64, -46, -24], TAIL_SIT = [-70, -60, -45, -25, -14, -9, -7, -6, -4, 4], TAIL_WRAP = [48, 82, 112, 142, 160, 172, 180, 190, 206, 224];
 // Climbing: when each paw lets go, as a share of the bound (fore paws together, then the hind paws), how far one bound goes and how long a paw holds.
 const CLIMB = [0, .12, .50, .60], BOUND = .23, HOLD = .66;
@@ -904,7 +904,7 @@ export class Cat {
     for (let i = 0; i < TAIL_N; i++) {
       const k = i / (TAIL_N - 1); let e = TAIL_STAND[i] * wS + TAIL_WALK[i] * wW + TAIL_RUN[i] * wR + TAIL_AIR[i] * wA; e = mix(e, TAIL_UP[i], up * (1 - climb) * (1 - air)); e = mix(e, TAIL_CLIMB[i], climb); e = mix(e, TAIL_SIT[i], sit) * D2R;
       e += hipPitch * (0.75 - 0.5 * k) * calm + M.e * sway * (1 - 0.3 * k) - air * clamp(s.vy * 0.20, -0.55, 0.45) * (1 - 0.3 * k) + abs(tip) * k * k * (0.30 - 0.1 * sit);
-      const h = mix(hipYaw * (1.5 - 0.4 * k) + M.h * sway * (0.4 + 0.8 * k) - s.turn * (0.16 + 0.22 * k) * (1 - climb) + climb * (0.62 * sin(k * 4.4) * (1 + 0.25 * sin(this.t * 0.8)) - 0.10), TAIL_WRAP[i] * D2R + s.turn * 0.1, sit) + tip * k * k * (0.9 - 0.25 * sit); { const q = .34 * up * (1 - climb) * (1 - air) * (M.th < 0 ? -1 : 1) * (.35 + .65 * k); T[i].D.set(sin(h) * cos(e) + q, sin(e), cos(h) * cos(e)).normalize().applyQuaternion(gq); } /* held up, it still leans to one side: never a pole */ if (tp) { T[i].d.copy(T[i].D); T[i].w.set(0, 0, 0); }
+      const h = mix(hipYaw * (1.5 - 0.4 * k) + M.h * sway * (0.4 + 0.8 * k) - s.turn * (0.16 + 0.22 * k) * (1 - climb) + climb * (0.62 * sin(k * 4.4) * (1 + 0.25 * sin(this.t * 0.8)) - 0.10), TAIL_WRAP[i] * D2R + s.turn * 0.1, sit) + tip * k * k * (0.9 - 0.25 * sit); { const q = .46 * up * (1 - climb) * (1 - air) * (M.th < 0 ? -1 : 1) * (.35 + .65 * k); T[i].D.set(sin(h) * cos(e) + q, sin(e), cos(h) * cos(e)).normalize().applyQuaternion(gq); } /* held up, it still leans to one side: never a pole */ if (tp) { T[i].d.copy(T[i].D); T[i].w.set(0, 0, 0); }
     }
     this.tailFresh = false; const n = Math.ceil(dt * 120 - 1e-6), hs = dt / max(n, 1), speed = this.tailVel.length();
     for (let c = 0; c < n; c++) for (let i = 0; i < TAIL_N; i++) {

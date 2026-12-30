@@ -5,6 +5,6 @@ export function sounds(W) {
     settle() {
       ears.length = 0; for (const p of W.garden?.sounds || []) ears.push(p); for (const p of W.wildEars || []) ears.push(p); Object.assign(life, W.life || {}); this.dancer = null; this.listeners = []; this.rows = [];
       for (const [x, z] of [[-27, -34], [27, -34], [-27, 34], [27, 34]]) { put('birds', x, z, 1, 16, .20, 'bulbuls in the orange trees'); put('buntings', x + 8, z - 6, 1, 12, .18, 'house buntings in the orange trees'); put('nightfall', x, z, -2, 16, .13, 'crickets in the sunken garden'); }
-      put('birds', 0, 56, 8, 14, .16, 'doves on the south wall'); put('birds', -59, 0, 9, 13, .16, 'doves on the west pavilion'); put('fronds', -6.6, -14.4, 12, 12, .18, 'tall palm'); put('avenue', -130, 90, 3, 90, .040, 'the city beyond the walls'); put('avenue', 120, -110, 3, 90, .036, 'the city beyond the walls'); here.ears = ears; return this; },
+      put('birds', 0, 56, 8, 14, .16, 'doves on the south wall'); put('birds', -59, 0, 9, 13, .16, 'doves on the west pavilion'); put('fronds', -6.6, 14.4, 12, 12, .18, 'tall palm'); put('avenue', -130, 90, 3, 90, .040, 'the city beyond the walls'); put('avenue', 120, -110, 3, 90, .036, 'the city beyond the walls'); here.ears = ears; return this; },
     evening() {}, update() { this.crowdLevel = 0; } };
 }
