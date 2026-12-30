@@ -1,3 +1,4 @@
+import { groundPlace, underground } from '../../src/audio/places.js';
 import { ferrySounds, leadBlade } from '../../src/audio/ferry.js';
 import { head, incidence, shelter } from '../../src/audio/depth.js';
 import { headphoneSetting } from '../../src/audio/controls.js';
@@ -500,4 +501,53 @@ test('the front row leaves the dakka to the hands in the recording, and by day c
   // the palms close when that sound arrives
   const hands=drumGesture({sound:{latency:.06,mix:s.mix}},-1);
   x.currentTime=1+5*beat+.06;assert(hands(0)>.999);
+});
+
+
+test('the ear selects the district, independent of preloading and garden depth',()=>{
+  const district={s:{id:'chellah',x:-855,z:1755,r:140}};
+  assert.equal(groundPlace('rabat',{x:2,z:65},district),'tower');
+  assert.equal(groundPlace('rabat',{x:-855,z:1755},district),'chellah');
+  assert.equal(groundPlace('rabat',{x:-510,z:1755},district),null);
+  assert.equal(groundPlace('marrakech',{x:690,z:-180}),'souks');
+  assert.equal(groundPlace('marrakech',{x:430,z:-10}),null);
+  const solid={under:(x,z)=>x===28 && z===68};
+  assert(underground(solid,{x:28,y:-4.6,z:68}));
+  assert(!underground(solid,{x:28,y:.16,z:68}));
+  assert(!underground(solid,{x:32,y:-1,z:24}));
+});
+
+test('arrival layers go ahead of pending contacts and only queue once',()=>{
+  const lib=new Library(null,true);
+  lib.running=3;
+  lib.load('meow');
+  lib.take('arch',true);
+  lib.take('arch',true);
+  assert.equal(lib.queue[0],'arch-1');
+  assert.equal(lib.queue.length,counts.meow+1);
+});
+
+test('a continuing bed turns in place, then releases on the first unused sweep',()=>{
+  const mix=Object.create(Mixer.prototype);
+  Object.assign(mix,{active:new Set(),slots:new Map(),x:{currentTime:1}});
+  let starts=0,pan,stop;
+  const param={setTargetAtTime(){}};
+  mix.play=(kind,g,p,opts)=>{
+    assert(opts.loop);
+    starts++;
+    const voice={slot:opts.slot,level:{gain:param},source:{playbackRate:param,stop:t=>stop=t}};
+    mix.active.add(voice);
+    return voice;
+  };
+  mix.position=(v,p)=>pan=p;
+  for(const p of [-.3,0,.4]){
+    mix.loop('tide',.12,p,8000,'world',1,0);
+    mix.sweep();
+  }
+  assert.equal(starts,1);
+  assert.equal(pan,.4);
+  assert.equal(stop,undefined);
+  mix.sweep();
+  assert(stop>1.5 && stop<2);
+  assert.equal(mix.slots.size,0);
 });

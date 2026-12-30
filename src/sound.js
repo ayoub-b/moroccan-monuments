@@ -1,5 +1,6 @@
 import { ScenePaths } from './audio/geometry.js';
 import { Mixer, defaults } from './audio/mixer.js';
+import { underground } from './audio/places.js';
 import { CatAudio } from './audio/cat.js';
 import { Director } from './audio/director.js';
 import { listener, clamp, zone, between } from './audio/space.js';
@@ -334,7 +335,8 @@ export class Sound {
     const coast = AT.coast(c,clamp);
     s(this.sea.G.gain,marrakech ? 0 : .004+.052*coast+.018*(this.director.bankGain || 0));
     const room = zone(P,c,this.places?.bridge,walls), indoors = room === 'hall';
-    const [wet,delay] = {open:[this.mix.wet ? .085 : .028,.018],
+    const vault = HERE.id==='badi' && underground(P.solid,c);
+    const [wet,delay] = vault ? [.50,.054] : {open:[this.mix.wet ? .085 : .028,.018],
       square:[.14,.122],rampart:[.24,.052],lane:[.30,.017],
       hall:[.55,.034],room:[.30,.016],court:[.2,.059],pavilion:[.12,.021],bridge:[.28,.092]}[room];
     const enclosed=room==='open' ? walls.cover : 0;
@@ -367,6 +369,7 @@ export class Sound {
 
     s(this.echo.gain, wet+.32*enclosed); this.town(dt, c, indoors, night); if (indoors) for (const l of [this.rush, this.wind, this.city, this.sea, this.palm, this.fount, this.tyre, this.rail]) s(l.G.gain, .008);
     else { const w = this.environment.wind, q = AT.palms(c); s(this.palm.G.gain, .030 * w * w * q); }
+    if (vault) return;
     this.crickets(dt, indoors ? 0 : night, P); if (!indoors && (this.scream = (this.scream ?? 6) - dt) < 0) { this.scream = 5 + Math.random() * 16; if (night < .3) this.swift(AT.swifts); } if (AT.flag && !indoors && (this.crack = (this.crack ?? 3) - dt) < 0) { this.crack = 2.5 + Math.random() * 6; this.flap(AT.flag); }
     if (!marrakech && (this.next -= dt) < 0) { this.next = between(5,14)/(.4+this.environment.birds); if (this.director.time >= this.director.quietUntil && night < .5 && !indoors && y<55 && !this.director.bankGain) this.chirp(Math.random() < .5); }
     if (!indoors && (this.cry = (this.cry ?? 9) - dt) < 0) { this.cry = 13 + Math.random() * 22; const k = this.director.bankGain; if (this.director.time >= this.director.quietUntil && night < .5 && k > .05) this.gull(k); }

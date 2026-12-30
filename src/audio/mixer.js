@@ -84,12 +84,12 @@ export class Mixer {
       g.setTargetAtTime(1,t+Math.min(1.6,duration),.32);
     }
   }
-  stop(v) {
+  stop(v, release = .025) {
     if (v.stopped) return;
     v.stopped = true;
     const t = this.x.currentTime;
-    v.level.gain.setTargetAtTime(0, t, .025);
-    v.source.stop(t + .14);
+    v.level.gain.setTargetAtTime(0, t, release);
+    v.source.stop(t + 5.6*release);
   }
   clear() {
     this.slots.clear();
@@ -171,7 +171,7 @@ export class Mixer {
       }
       if (!lowest || this.active.size >= this.limit + 3) { this.stats.dropped++; return; }
     }
-    const take = opts.score ? this.dakkaTake(slot) : this.library.take(kind);
+    const take = opts.score ? this.dakkaTake(slot) : this.library.take(kind,opts.loop);
     if (!take) return;
     if (lowest) this.stop(lowest);
     const x = this.x, t = opts.start ?? x.currentTime + (opts.wait ?? 0);
@@ -193,8 +193,10 @@ export class Mixer {
     const finale = opts.score && take.movement === counts.dakka-1;
     const quietEnd = finale && slot.quietEnd;
     const release = t+duration-(quietEnd ? 6*60/tempo.dakka : 0);
-    edge.gain.setValueAtTime(1,release-(quietEnd ? .30 : fade));
-    edge.gain.linearRampToValueAtTime(0,release);
+    if (!opts.loop) {
+      edge.gain.setValueAtTime(1,release-(quietEnd ? .30 : fade));
+      edge.gain.linearRampToValueAtTime(0,release);
+    }
     const wide = slot && take.buffer.numberOfChannels===2 && ['river','surf','roll','voices','square','fronds','nightfall','avenue','dakka'].includes(kind);
     const delay = opts.route || (slot && opts.at) ? x.createDelay(.1) : null;
     const output=delay || level;
@@ -239,7 +241,11 @@ export class Mixer {
       tail.connect(this.buses[group]);tail.onended=()=>{tail.disconnect();dispose();};
       tail.start(); tail.stop(x.currentTime+.12);
     };
-    source.start(t,offset,length);
+    if (opts.loop) {
+      source.loop = true;
+      source.start(t,opts.offset || 0);
+      v.end = Infinity;
+    } else source.start(t,offset,length);
     if (opts.score) {
       if (finale) slot.quietEnd = !quietEnd;
       v.quietEnd = quietEnd;
@@ -252,6 +258,25 @@ export class Mixer {
     this.stats.played++;
     this.stats.high = Math.max(this.stats.high,this.active.size);
     return v;
+  }
+  // One voice per continuous layer. Loop on the audio clock, even on slow
+  // frames. The seam is printed into the asset at preparation time.
+  loop(kind,gain,pan,cutoff,group,rate,offset) {
+    if (gain < .003) return;
+    let slot = this.slots.get(kind);
+    if (!slot) {
+      slot = {kind, loop:true};
+      this.slots.set(kind, slot);
+    }
+    slot.used = true;
+    const v = slot.voice;
+    if (!v || v.stopped || !this.active.has(v)) {
+      slot.voice = this.play(kind,gain,pan,{slot,group,cutoff,priority:2,rate,loop:true,fade:.36,offset});
+      return;
+    }
+    v.level.gain.setTargetAtTime(gain,this.x.currentTime,.19);
+    v.source.playbackRate.setTargetAtTime(rate,this.x.currentTime,.6);
+    this.position(v,pan,cutoff);
   }
   bed(key, kind, gain, pan, cutoff, group = 'world', rate = 1, at, route) {
     if (gain < .003) return;
@@ -322,7 +347,7 @@ export class Mixer {
     for (const [k,s] of this.slots) {
       if (!s.used) {
         this.slots.delete(k);
-        for (const v of this.active) if (v.slot === s) this.stop(v);
+        for (const v of this.active) if (v.slot === s) this.stop(v,s.loop ? .12 : .025);
       } else s.used = false;
     }
   }

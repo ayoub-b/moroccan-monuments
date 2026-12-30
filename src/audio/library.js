@@ -17,7 +17,7 @@ export class Library {
     // Recovery is demand-driven. Never replay a missed event on reconnection.
     for (const r of this.retry.values()) r.at = 0;
   }
-  load(kind) {
+  load(kind, urgent = false) {
     if (!this.enabled || !counts[kind]) return;
     for (let i = 1; i <= counts[kind]; i++) {
       const file = kind + '-' + i;
@@ -27,7 +27,8 @@ export class Library {
         r.pending = true;
       }
       this.files.set(file, null);
-      this.queue.push(file);
+      if (urgent) this.queue.unshift(file);
+      else this.queue.push(file);
     }
     this.pump();
   }
@@ -61,8 +62,8 @@ export class Library {
       } else this.retry.delete(file);
     } finally { clearTimeout(timeout); }
   }
-  take(kind) {
-    this.load(kind);
+  take(kind, urgent = false) {
+    this.load(kind, urgent);
     let bag = this.bags.get(kind);
     if (!bag?.length) {
       const ready = [];
