@@ -8,6 +8,7 @@ Depuis la racine, avec les dépendances du projet, Playwright, Chromium et FFmpe
 
 ```sh
 node --test tools/audio/check.test.mjs
+npm run check:acoustics
 npm run check:loud
 node tools/audio/places.mjs
 ```
@@ -43,12 +44,16 @@ Le dixième point d’écoute est l’allée des orangers. La carte donne les co
 
 Pour vérifier la transition, suivre la rue à l’ouest du jardin, puis rentrer vers l’allée de la fontaine. Au bord de la rue, le son des sabots suit la foulée. Un mur plein coupe le trajet direct. Près d’une ouverture, le son peut parvenir par le coin. Le chat qui monte à bord garde le son de sa propre calèche.
 
-### Informations utiles pour les prochaines maquettes
+## Entre la source et le chat
 
-- Conserver les contours de chaque espace calme, y compris les chemins, dans les coordonnées du plan. Le moteur convertit le nord du plan en `-z`.
-- Distinguer les murs pleins, les grilles ajourées et les haies. Donner le pied et le sommet des obstacles, avec des interruptions aux véritables ouvertures. Pour les portes mobiles, indiquer leur état.
-- Signaler les changements d’état des sources visibles, par exemple une fontaine arrêtée ou un atelier fermé. Les positions et la foulée des chevaux sont déjà disponibles.
-- Tout cela est maintenant donné par la scène, dans ses coordonnées : [ACOUSTICS.md](ACOUSTICS.md).
+Le [calcul du trajet](../../src/audio/propagation.js) interroge [la scène](ACOUSTICS.md) à partir de `S.ear`. Les six bandes de perte de `between` donnent un niveau et une fréquence de coupure. Une haie laisse passer une partie des aigus. Derrière un mur, `route` donne la première ouverture, le détour et l’ouverture la plus étroite. Le retard correspond au détour à 343 m/s, avec une limite de 99 ms. Le mélange conserve une seule voix par source. La transmission par le mur est prise en compte dans son niveau. Dans une ruelle sans pièce délimitée, le graphe local peut encore trouver un chemin autour du coin.
+
+- **Bahia** — Dans la salle ouest, la fontaine arrive par la porte centrale. Essayer `__world.acoustics.change('door 15', {open: 0})` puis la rouvrir avec `{open: 1}`. Une fenêtre peut prendre le relais. La boucle de la cour et le jet de proximité suivent tous deux les bassins en eau. Dans la cour blanche, on entend surtout les galeries qui la bordent.
+- **Badi** — Sous terre, la rumeur de la rue se tait. Le vent entre par l’escalier ou le passage du jardin. La réverbération et les gouttes restent dans les voûtes.
+- **Marrakech** — Le marteau suit le poste des dinandiers côté ruelle. Essayer `__world.acoustics.change('coppersmiths', {active: false})` dans les souks. Le bruit de foule continue. Les sabots suivent uniquement la foulée dans `carriage.js`.
+- **Sols** — Le marbre, le carrelage et la brique modifient la couleur du contact des pattes dans les palais. Les éclaboussures ont leur propre son.
+
+Les commandes de vérification agissent sur le son seul. Recharger la page pour retrouver les états initiaux et les horaires des commerces.
 
 ## Montage et implantation
 

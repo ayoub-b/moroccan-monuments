@@ -20,7 +20,13 @@ export class CatAudio {
     this.sound = sound;
     this.mix = sound.mix;
     this.nextPeck = this.nextWing = this.nextDetail = 0;
-    this.off = on('*', e => this.hear(e));
+    // A wildcard also asks the scene to compute every horse contact and
+    // animal pose. Carriage audio already schedules the contacts by stride.
+    const events=['cat.*','walk.*','hunt.*','birds.*','stork.over',...Object.keys(details)];
+    const off=events.map(name=>on(name,e=>this.hear(e)));
+    // Trading hours are evaluated only while the scene has a listener.
+    if (sound.world?.acoustics) off.push(on('work.state',()=>{ sound.director.phase=0; }));
+    this.off=()=>off.forEach(stop=>stop());
   }
 
   // Never hold the mix down across a cut, a mute or a change of animal.

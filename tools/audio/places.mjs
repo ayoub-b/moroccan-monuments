@@ -42,7 +42,16 @@ async function render({stops,seconds}) {
     if(lib.running) await settle();
     // Let the 10 Hz acoustic probes catch up after a travel between stops.
     if (i%(seconds*20)===20) log.at(-1).zone=s.lastRoom;
-    for(const v of m.active) if(!v.stopped) log.at(-1).heard.add(v.file);
+    const row=log.at(-1);
+    for(const v of m.active) if(!v.stopped) {
+      row.heard.add(v.file);
+      // Ignore the tail of the preceding stop. Check what the mixer
+      // actually routed after the listener and the scene have settled.
+      if (i%(seconds*20)<40) continue;
+      if (v.slot?.kind==='riad' && v.at?.running && v.route?.via) row.waterVia=v.route.via;
+      if (v.slot?.kind==='copper' && v.at?.active) row.workshop=v.at.id;
+      if (row.id==='vault' && v.slot?.kind==='avenue') row.street=true;
+    }
   };
   await tick(0);
   const times=[];
@@ -88,6 +97,9 @@ function checkLevels(report) {
   for(const row of report.log) {
     const heard=new Set(row.heard.map(file=>file.split('-')[0]));
     for(const layer of layers[row.id]) assert(heard.has(layer),row.id+' missing '+layer);
+    if (row.id==='west') assert(row.waterVia,'west room missing routed courtyard water');
+    if (row.id==='souks') assert.equal(row.workshop,'coppersmiths');
+    if (row.id==='vault') assert(!row.street,'avenue audible in the vault');
     if (row.id==='gardens') {
       for (const k of ['road','hoof','wheels','jingle','moped','snort','horn'])
         assert(!heard.has(k),'street sound in the garden: '+k);

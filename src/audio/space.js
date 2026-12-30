@@ -1,3 +1,4 @@
+import { enabled, propagation } from './propagation.js';
 import { HERE } from '../core/here.js';
 const rabat = HERE.id === 'rabat';
 export const clamp = (x, min = 0, max = 1) => Math.min(max, Math.max(min, x));
@@ -122,15 +123,15 @@ export function offerSource(best, previous, sound, solid, p) {
   const bias = previous.get(k) === p ? 1.10 : 1;
   const target = best.get(k)?.score ?? 0;
   if (raw < .003 || raw*bias <= target) return;
-  let {level,cutoff} = transmission(solid,sound.ear,p,d);
-  if (distant > 0) cutoff = Math.min(cutoff, 17000/(1+(d/90)**2));
-  // Catch thin piers between samples, keeping the basin spill model intact.
-  let route;
-  if (!p.rimHeight && sound.paths?.screened(sound.ear,p)) {
+  if (!enabled(sound.world?.acoustics,p,k)) return;
+  const path=propagation(sound,p);
+  let {level,cutoff,route}=path ?? transmission(solid,sound.ear,p,d);
+  if (!path && !p.rimHeight && sound.paths?.screened(sound.ear,p)) {
     route=sound.paths.route(sound.ear,p);
-    if (!route) { level=.38; cutoff=880; }
+    level=route?.level ?? .38;
+    cutoff=route?.cutoff ?? 880;
   }
-  if (route) { level=route.level; cutoff=route.cutoff; }
+  if (distant > 0) cutoff = Math.min(cutoff, 17000/(1+(d/90)**2));
   const gain = raw*level;
   // Hysteresis affects selection only, never the audible level.
   if (gain*bias > target) best.set(k,{p,d,pan,gain,cutoff,route,score:gain*bias});

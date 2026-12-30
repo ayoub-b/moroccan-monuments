@@ -1,3 +1,4 @@
+import { propagation } from './propagation.js';
 import { impact } from './depth.js';
 import { attenuation, between, blocked, clamp } from './space.js';
 
@@ -20,6 +21,11 @@ function streetPath(director, source, d) {
   const level=range*range*(1-depth)**2;
   if (level<.004) return;
   const cutoff=13000/(1+depth*9+d/21);
+  const path=propagation(s,source);
+  if (path) {
+    if (level*path.level<.004) return;
+    return {level:level*path.level,cutoff:Math.min(cutoff,path.cutoff),route:path.route};
+  }
   const screened=s.paths?.screened(s.ear,source);
   if (screened || blocked(director.world?.player?.solid,s.ear,source,d)) {
     const route=screened ? s.paths.route(s.ear,source) : null;
@@ -74,7 +80,7 @@ export function carriageSounds(director,c) {
     const p = s.from(hoof).pan;
     if (m.play('hoof',.42*force,p,{group:'world',priority,at:hoof,cutoff:Math.min(cutoff,14000/(1+d/26)),route,rate:between(.94,1.06),wait:lag})) return;
     // Do not replace dropped hooves with unlimited synthetic ones.
-    if (route || force<.01 || m.active.size >= m.limit) return;
+    if (route || cutoff<3500 || force<.01 || m.active.size >= m.limit) return;
     // Until the recordings are there: the knock of iron and horn, and the ground below it.
     s.burst(between(1500,2300),2.6,.075*force,.002,.038,'bandpass',between(760,980),s.side(p,1.4,'world'),lag);
     impact(s,'world',p,between(190,250),.085*force,.085,lag);

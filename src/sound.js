@@ -9,7 +9,12 @@ import { controls, headphoneSetting } from './audio/controls.js';
 import { underfoot } from './site/underfoot.js';
 import { HERE } from './core/here.js';
 const AT = HERE.sound, marrakech = HERE.city === 'marrakech';
-const pawSound = { stone:'pad', earth:'dust', wood:'wood', grass:'grass' };
+const pawSound = { stone:'pad', earth:'dust', wood:'wood', grass:'grass', marble:'pad', tile:'pad', brick:'pad' };
+// Water contacts have their own splash. Preserve the tread of the bottom.
+function tread(w,p) {
+  const floor=w.acoustics?.ground(p);
+  return pawSound[floor] ? floor : underfoot(w,p);
+}
 export class Sound {
   constructor(world) { this.world = world; this.headphones=headphoneSetting(world); this.levels = defaults(); if (world?.ui) controls(this); this.on = false; this.gain = 1; this.basins = AT.basin ? [AT.basin] : []; }
   start() {
@@ -162,7 +167,7 @@ export class Sound {
       // The launch is a light push. The heavier landing follows the new surface.
       const bark = c.hold?.o.bark || this.onBranch(c.p);
       if (bark && this.mix.play('bark',c.ground ? .099 : .085,0,{rate:between(.82,.98),cutoff:4500})) return;
-      const kind = c.hold ? 'claw' : pawSound[underfoot(w,c.p)];
+      const kind = c.hold ? 'claw' : pawSound[tread(w,c.p)];
       if (this.mix.play(kind,c.ground ? .14 : .079,0,{rate:c.ground ? .88 : 1.16,cutoff:6500,fade:.004})) return;
     }
     this.burst(520,.8,.16,.005,.06,'lowpass');
@@ -199,14 +204,15 @@ export class Sound {
       if (this.x && this.x.currentTime < this.pawUntil) return;
       if (this.x) this.pawUntil=this.x.currentTime+.046;
     }
-    const kind = marrakech && p && this.onBranch(p) ? 'wood' : p && w.solid ? underfoot(w,p) : 'stone';
+    const kind = marrakech && p && this.onBranch(p) ? 'wood' : p && w.solid ? tread(w,p) : 'stone';
     const pan = leg & 1 ? -.09 : .09;
     const k = (leg > 1 ? .8 : 1) * (.62 + .13 * Math.min(v,5)) * between(.8,1.15);
     if (this.wetSteps > 0) {
       this.burst(1700+Math.random()*800,1.3,.003*this.wetSteps--,.004,.055,'bandpass',680);
     }
-    if (marrakech && (kind === 'earth' || kind === 'stone')) {
-      if (this.mix?.play(pawSound[kind],(kind==='earth' ? .056 : .034)*k,pan,{rate:between(.97,1.13),cutoff:kind==='earth' ? 6100 : 2600,fade:.007})) return;
+    if (marrakech && (kind === 'earth' || pawSound[kind]==='pad')) {
+      const cutoff={earth:6100,marble:3900,tile:3300,brick:2100}[kind] ?? 2600;
+      if (this.mix?.play(pawSound[kind],(kind==='earth' ? .056 : .034)*k,pan,{rate:between(.97,1.13),cutoff,fade:.007})) return;
     }
     if (kind==='wood') {
       impact(this,'animals',pan*1.8,between(143,171),.014,.09);

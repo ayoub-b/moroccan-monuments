@@ -1,8 +1,9 @@
 // The broad sound that remains between local contacts. A district may be
 // loaded half a kilometre before we reach it. Listen at the ear, not at load.
+import { propagation } from './propagation.js';
 import { HERE } from '../core/here.js';
 import { soukRadius } from '../marrakech/souk.js';
-import { between, clamp } from './space.js';
+import { attenuation, between, clamp } from './space.js';
 
 export function groundPlace(page,ear,here) {
   const {x,z} = ear;
@@ -22,6 +23,7 @@ export function underground(solid,ear) {
 // room sends. Short calls answer on their own clocks, independent of loops.
 export function surroundings(director,P,here,room,env,guests) {
   const s=director.s, m=s.mix, e=s.ear;
+  const A=s.world?.acoustics;
   const garden=director.gardenDepth || 0;
   const place=P.mode==='cat' && room!=='hall' && !P.hall?.(P.c.p)
     ? (garden>0 ? 'gardens' : groundPlace(HERE.id,e,here)) : null;
@@ -39,10 +41,14 @@ export function surroundings(director,P,here,room,env,guests) {
   const drift=Math.sin(.29*director.time+x*.04+z*.06);
   const layer=(kind,gain,pan,cutoff=13500,group='world',rate=1,offset=0)=>
     m.loop(kind,gain,pan,cutoff,group,rate,offset);
+  // Keep the loop clock running across thresholds. Its apparent position
+  // follows the first opening, and the mixer slews delay, tone and level.
+  const local=(kind,at,path,gain,cutoff,group='world',rate=1)=>
+    m.loop(kind,gain*path.level,0,Math.min(cutoff,path.cutoff),group,rate,0,at,path.route);
   const call=(kind,gain,at,lo,hi,rate=1)=>{
     m.library.load(kind);
     if (director.time<director.nextCall || director.time<director.quietUntil || day<.12) return;
-    const v=m.play(kind,gain*(.4+.6*day),s.from(at).pan,{at,route:null,own:true,group:'animals',
+    const v=m.play(kind,gain*(.4+.6*day),s.from(at).pan,{at,own:true,group:'animals',
       priority:1,cutoff:6200,rate:rate*between(.93,1.07)});
     if (v) {
       v.placeCall=true;
@@ -54,7 +60,8 @@ export function surroundings(director,P,here,room,env,guests) {
     if (director.time<director.nextCall) { m.library.load('nest'); return; }
     // Choose a distant nest. Nearby animated birds already sound their bills.
     const nests=here?.ears?.filter(p=>p.kind==='storks' && s.from(p).d>11);
-    const at=nests?.length ? nests[Math.floor(director.nextCall*3)%nests.length] : {x:x+15,y:e.y+12,z:z-20};
+    if (!nests?.length) { director.nextCall=director.time+2; return; }
+    const at=nests[Math.floor(director.nextCall*3)%nests.length];
     const full=director.firstBird || Math.sin(director.nextCall)>0;
     call(full?'nest':'billroll',full ? .395 : .59,at,6,13,place==='chellah' ? 1.03 : .81);
   };
@@ -102,26 +109,61 @@ export function surroundings(director,P,here,room,env,guests) {
       if (people) {
         layer('bazaar',.246*activity,.21*bearing(670,-163),9000,'people');
         layer('alley',(.19+.065*drift)*activity,.58*drift,8200,'people',1.08,4);
-        layer('copper',.252*activity,.61*bearing(694,-177),6400,'people',.94+.025*drift);
+        const smith=A?.works.find(f=>f.kind==='copper' && f.active);
+        if (smith) {
+          const {d}=s.from(smith);
+          if (d<45) local('copper',smith,propagation(s,smith),
+            .252*activity*attenuation(d,13)*clamp((45-d)/12),6400,'people',.94+.025*drift);
+        }
       }
       break;
     }
     case 'bahia': {
       const inside=room==='room', gallery=room==='pavilion';
-      const fountain=x < -55 ? bearing(-84,4) : z < -20 ? bearing(-11.5,-38) : bearing(0,0);
-      layer('riad',inside ? .068 : gallery ? .24 : .284,.35*fountain,inside?1450:11000);
-      if (inside || gallery) layer('passage',inside ? .319 : .166,-.18*fountain,4900);
-      if (!inside) call('bunting',.18,{x:x-8,y:e.y+6,z:z-4},7,15);
+      // The court recording is broader than the close jet. Select by
+      // transmitted strength so a nearer bowl behind a wall cannot win.
+      let best;
+      for (const at of A?.fountains || []) {
+        if (!at.running) continue;
+        const {d}=s.from(at);
+        if (d>50) continue;
+        const path=propagation(s,at), gain=attenuation(d,28)*clamp((50-d)/12);
+        const score=gain*path.level*(at===director.bowl ? 1.1 : 1);
+        if (!best || score>best.score) best={at,path,gain,score};
+      }
+      director.bowl=best?.at;
+      if (best) local('riad',best.at,best.path,best.gain*(inside ? .13 : gallery ? .24 : .284),inside ? 3200 : 11000);
+      // In a dry court the arcades remain audible even when all the
+      // fountains stop. Fade their room tone under nearby running water.
+      const water=best ? best.gain*best.path.level : 0;
+      const hush=inside ? .319 : gallery ? .166 : .205*clamp((.68-water)/.45);
+      if (hush) layer('passage',hush,0,4900);
+      if (!inside && director.time>=director.nextCall) {
+        const bird=here?.ears?.filter(p=>p.kind==='buntings').sort((a,b)=>s.from(a).d-s.from(b).d)[0];
+        if (bird) call('bunting',.18*attenuation(s.from(bird).d,18),bird,7,15);
+      }
       break;
     }
     case 'badi': {
       const below=underground(P.solid,e);
       const shelter=room==='room'||room==='pavilion';
-      layer('rampart',below ? .043 : (.249+.032*wind)*(shelter ? .76 : 1),.27*drift,
-        below?810:shelter?3400:10500,'world',.95+.1*wind);
       if (below) {
+        // Wind reaches the vault from the stair or the sunken garden.
+        // Place the air just on the far side so closing the arch matters.
+        let strongest;
+        for (const door of A?.doors || []) {
+          if (door.id!=='stair to the light' && door.id!=='way to the sunken garden') continue;
+          if (!door.open) continue;
+          const at={x:door.x+door.nx,y:door.y+1,z:door.z+door.nz};
+          const path=propagation(s,at), gain=attenuation(s.from(at).d,14);
+          if (!strongest || gain*path.level>strongest.score) strongest={at,path,gain,score:gain*path.level};
+        }
+        if (strongest) local('rampart',strongest.at,strongest.path,.15*strongest.gain,2400,'world',.95+.1*wind);
         layer('cistern',.265,.23*bearing(29,71),9600,'world',.98,1.55);
-      } else colony();
+      } else {
+        layer('rampart',(.249+.032*wind)*(shelter ? .76 : 1),.27*drift,shelter?3400:10500,'world',.95+.1*wind);
+        colony();
+      }
       break;
     }
   }

@@ -1,3 +1,4 @@
+import { propagation } from './propagation.js';
 import { HERE } from '../core/here.js';
 import { locate, reflections } from './binaural.js';
 import { stereoField } from './field.js';
@@ -157,10 +158,13 @@ export class Mixer {
     if (kind === 'coo' && this.sound.catAudio?.alert) return;
     // Ambient slots and their associated cues have already been routed.
     const {ear,paths}=this.sound;
-    if (opts.at && ear && !opts.slot && !('route' in opts) && paths?.screened(ear,opts.at)) {
-      const route=paths.route(ear,opts.at);
-      opts={...opts,route,cutoff:Math.min(opts.cutoff ?? 18000,route?.cutoff ?? 880)};
-      gain*=route?.level ?? .38;
+    if (opts.at && ear && !opts.slot && !('route' in opts)) {
+      const path=propagation(this.sound,opts.at);
+      if (path || paths?.screened(ear,opts.at)) {
+        const route=path ? path.route : paths.route(ear,opts.at);
+        opts={...opts,route,cutoff:Math.min(opts.cutoff ?? 18000,path?.cutoff ?? route?.cutoff ?? 880)};
+        gain*=path?.level ?? route?.level ?? .38;
+      }
     }
     const { group = 'animals', priority = 2, cutoff = 18000, slot, rate = between(.94,1.05) } = opts;
     let lowest;
@@ -199,7 +203,8 @@ export class Mixer {
       edge.gain.linearRampToValueAtTime(0,release);
     }
     const wide = slot && take.buffer.numberOfChannels===2 && ['river','surf','roll','voices','square','fronds','nightfall','avenue','dakka'].includes(kind);
-    const delay = opts.route || (slot && opts.at) ? x.createDelay(.1) : null;
+    // A diffuse loop may become directional in flight (wind at a vault entrance).
+    const delay = opts.route || (slot && (opts.at || opts.loop)) ? x.createDelay(.1) : null;
     const output=delay || level;
     if (delay) level.connect(delay);
     if (wide) source.connect(edge).connect(level);
@@ -262,7 +267,7 @@ export class Mixer {
   }
   // One voice per continuous layer. Loop on the audio clock, even on slow
   // frames. The seam is printed into the asset at preparation time.
-  loop(kind,gain,pan,cutoff,group,rate,offset) {
+  loop(kind,gain,pan,cutoff,group,rate,offset,at,route) {
     if (gain < .003) return;
     let slot = this.slots.get(kind);
     if (!slot) {
@@ -272,9 +277,10 @@ export class Mixer {
     slot.used = true;
     const v = slot.voice;
     if (!v || v.stopped || !this.active.has(v)) {
-      slot.voice = this.play(kind,gain,pan,{slot,group,cutoff,priority:2,rate,loop:true,own:true,fade:.36,offset});
+      slot.voice = this.play(kind,gain,pan,{slot,group,cutoff,priority:2,rate,loop:true,own:true,fade:.36,offset,at,route});
       return;
     }
+    v.at=at; v.route=route;
     v.level.gain.setTargetAtTime(gain*OWN,this.x.currentTime,.19);
     v.source.playbackRate.setTargetAtTime(rate,this.x.currentTime,.6);
     this.position(v,pan,cutoff);

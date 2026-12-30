@@ -1,3 +1,4 @@
+import { propagation } from './propagation.js';
 import { terraceActivity, deckResponse, tableEvent } from './encounters.js';
 import { surroundings, underground } from './places.js';
 import { HERE } from '../core/here.js';
@@ -56,12 +57,12 @@ export class Director {
     const a = P.s.p;
     const flying = P.mode === 'stork' && P.s.state === 'fly' && P.s.v > 8;
     if (!source || !flying || !a || night>.45) { this.garden = null; return; }
-    const {p,pan,gain,cutoff} = source;
+    const {p,pan,gain,cutoff,route} = source;
     const near = Math.abs(a.y-p.y)<5 && Math.hypot(a.x-p.x,a.z-p.z)<8 && cutoff>1000;
     if (near && this.garden !== p && this.time >= (this.nextPass ?? 0)) {
       this.nextPass = this.time + between(14,26);
       this.settle(2.4);
-      const v = this.mix.play('flock',gain*.83,pan,{at:p,cutoff,rate:between(1,1.14)});
+      const v = this.mix.play('flock',gain*.83,pan,{at:p,cutoff,route,rate:between(1,1.14)});
       if (v) v.district = true;
     }
     this.garden = near ? p : null;
@@ -83,7 +84,8 @@ export class Director {
       const {d} = this.s.from(cat.p);
       if (d>=nearest) continue;
       const {ear,paths}=this.s;
-      if ((blocked(P.solid,ear,cat.p,d) || paths?.screened(ear,cat.p)) && !paths?.route(ear,cat.p)) continue;
+      const path=propagation(this.s,cat.p);
+      if (path ? path.level<.1 : (blocked(P.solid,ear,cat.p,d) || paths?.screened(ear,cat.p)) && !paths?.route(ear,cat.p)) continue;
       nearest=d; candidate=cat;
     }
     return candidate;
@@ -340,7 +342,7 @@ export class Director {
         // Leave headroom for the nearby contacts on a twelve-voice device.
         if (w?.low && (byDancer || focus>0) && (k==='avenue' || (k==='tales' && d>40) || (k==='grill' && d>24))) continue;
         if (crowds.includes(k) && !guests) continue;
-        if (vault && (k==='birds' || k==='buntings' || k==='storks' || k==='nightfall')) continue;
+        if (vault && (k==='avenue' || k==='birds' || k==='buntings' || k==='storks' || k==='nightfall')) continue;
         this.previous.set(k,p);
         if (p === this.terrace) this.cafeGain = g/.18;
         if (s.basins.includes(p) || (marrakech && k==='fountain')) this.basinGain = Math.max(this.basinGain,g);
@@ -402,7 +404,7 @@ export class Director {
             level=(p.g ?? .12)*attenuation(target.d,6);
             tone=15000/(1+target.d/20);
           }
-          const v = m.play(kind,amount*level,direction,{group:kind==='gull'?'animals':group,cutoff:tone,priority:1,at,route:at===p ? route : null});
+          const v = m.play(kind,amount*level,direction,{group:kind==='gull'?'animals':group,cutoff:tone,priority:1,at,...(at===p ? {route} : {})});
           if (v) v.district = true;
         };
         switch (k) {

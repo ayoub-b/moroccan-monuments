@@ -1,3 +1,8 @@
+import { propagation } from '../../src/audio/propagation.js';
+import { Acoustics, boxed } from '../../src/core/acoustics.js';
+import { Firm } from '../../src/core/firm.js';
+import { heard } from '../../src/core/events.js';
+import { CatAudio } from '../../src/audio/cat.js';
 import { carriageSounds, mopedSounds } from '../../src/audio/carriage.js';
 import { gardenDepth } from '../../src/marrakech/garden-depth.js';
 import { groundPlace, underground } from '../../src/audio/places.js';
@@ -624,4 +629,64 @@ test('street contacts fade into the park, follow an opening and remain audible o
   const around=pass({wall:true,route});
   assert(around.length && around.every(v=>v.route===route && v.cutoff<=route.cutoff));
   assert(pass({depth:1,riding:true}).some(v=>v.kind==='hoof'));
+});
+
+test('a hidden source arrives through the door, then only through the partition when shut',()=>{
+  const solid=new Firm({heightAt:()=>0});
+  for (const [a,b] of [[-4,-.5],[.5,4]]) solid.shape(boxed(-.1,.1,a,b),-1,3,'plaster');
+  const A=new Acoustics({solid});
+  A.set([{
+    rooms:[{id:'room',ring:boxed(-5,0,-4,4),floor:0,ceiling:3}],
+    doors:[{id:'arch',joins:['room','outside'],x:0,y:0,z:0,nx:1,nz:0,height:2,width:1}]
+  }]);
+  const sound={world:{acoustics:A},ear:{x:-2,y:.2,z:1},
+    paths:{route:()=>assert.fail('no corner shortcut through a closed room')}};
+  const source={x:2,y:1,z:1};
+  const open=propagation(sound,source);
+  assert.deepEqual(open.route.via,{x:0,y:1,z:0});
+  assert(open.route.delay>0 && open.route.delay<.1);
+  A.change('arch',{open:.25});
+  const ajar=propagation(sound,source);
+  assert(ajar.level<open.level && ajar.cutoff<open.cutoff);
+  A.change('arch',{open:0});
+  const shut=propagation(sound,source);
+  assert(!shut.route && shut.level<.01 && shut.cutoff<ajar.cutoff);
+  sound.ear.z=source.z=0;
+  const wood=propagation(sound,source);
+  assert(wood.level>shut.level && wood.level<.15);
+  A.change('arch',{open:1});
+  assert.equal(propagation(sound,source).level,1);
+});
+
+test('a hedge filters a clear ray, stopped jets and closed stalls lose selection',()=>{
+  const solid=new Firm({heightAt:()=>0});
+  solid.shape(boxed(1,1.6,-2,2),-1,2,'leaves');
+  const A=new Acoustics({solid}), s=new Sound({acoustics:A});
+  s.ear={x:0,y:.2,z:0,rx:1,rz:0};
+  const bowl={x:3,y:.4,z:0,id:'bowl',kind:'fountain'};
+  const cart={x:3,y:1,z:1,id:'cart',kind:'juice'};
+  const pick=p=>{
+    const best=new Map();
+    offerSource(best,new Map(),s,solid,p);
+    return best.get(p.kind);
+  };
+  A.set([{fountains:[bowl],works:[cart]}]);
+  assert(A.between(s.ear,bowl).clear);
+  const path=propagation(s,bowl);
+  assert(path.level<1 && path.level>.6 && path.cutoff<10000);
+  const press={...cart,x:cart.x+.82};
+  assert(pick(bowl) && pick(press));
+  A.change('bowl',{running:false});
+  A.change('cart',{active:false});
+  assert(!pick(bowl) && !pick(press));
+  A.set([{fountains:[bowl],works:[cart]}]);
+  assert(pick(bowl) && pick(press));
+});
+
+test('listening for cat contacts does not subscribe to a second hoof clock',()=>{
+  const cat=new CatAudio({});
+  try {
+    assert(heard('cat.sit') && heard('birds.wing') && heard('drop.land'));
+    assert(!heard('horse.step'));
+  } finally { cat.off(); }
 });
