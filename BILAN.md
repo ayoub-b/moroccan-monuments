@@ -1,6 +1,6 @@
-# Bilan après la ronde 17 (30 décembre 2026)
+# Bilan après la ronde 18 (30 décembre 2026)
 
-En ligne : <https://ayoub-b.github.io/moroccan-monuments/>, page d'accueil (dossier `home/`) avec le choix entre Rabat (`/hassan/`) et Marrakech (`/koutoubia/`). Code : branche `main`, les deux villes ensemble depuis la ronde 17. Versions de secours : V2, `/v2/`, et V1, `/v1/` (voir `sources/VERSIONS.md`).
+En ligne : <https://ayoub-b.github.io/moroccan-monuments/>, page d'accueil (dossier `home/`) : on choisit Rabat ou Marrakech, puis l'une des quatre portes de la ville. Rabat (`/hassan/`) : Tour Hassan, Chellah, Kasbah des Oudayas, Bab Rouah. Marrakech : Koutoubia et Jemaa el-Fna (`/koutoubia/`), la Bahia (`/bahia/`), El Badi (`/badi/`). Code : branche `main`, les deux villes ensemble depuis la ronde 17. Versions de secours : V2, `/v2/`, et V1, `/v1/` (voir `sources/VERSIONS.md`).
 
 ## Ce qui est fait
 
