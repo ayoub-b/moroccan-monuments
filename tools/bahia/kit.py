@@ -7,6 +7,7 @@ from shapely import affinity
 TAU = 2 * math.pi
 
 class Kit:
+    GRAIN = ('w_cedar', 'w_paint')   # wood is sawn along its length
     def __init__(s, sheets, layers):
         s.sheets, s.layers = sheets, {n: i for i, n in enumerate(layers)}; s.P, s.N, s.UV, s.L, s.C, s.Q, s.Z, s.I, s.charts, s.n = [], [], [], [], [], [], [], [], [], 0; s.zone = 'x'; s.d = 12.   # d: light points per metre
         s.solids, s.lamps, s.trees, s.holes, s.glass = [], [], [], [], []
@@ -23,11 +24,12 @@ class Kit:
             g = g.simplify(1e-4); R = [np.array(g.exterior.coords)[:-1]] + [np.array(h.coords)[:-1] for h in g.interiors]; A = np.vstack(R); T = earcut.triangulate_float64(A, np.cumsum([len(r) for r in R]).astype(np.uint32)).reshape(-1, 3)
             if not len(T): continue
             e1, e2 = A[T[:, 1]] - A[T[:, 0]], A[T[:, 2]] - A[T[:, 0]]; t = e1[:, 0] * e2[:, 1] - e1[:, 1] * e2[:, 0]; T = T.copy(); T[t < 0] = T[t < 0][:, ::-1]; lo, hi = A.min(0), A.max(0); w, h = np.maximum(hi - lo, 1e-3); ch = s.chart(w, h, d); q = A - np.array(uv[:2]); q = np.stack([q[:, 1], -q[:, 0]], 1) if turn else q
+            if layer in s.GRAIN and not turn and w > h * 1.6: q = np.stack([q[:, 1], -q[:, 0]], 1)
             s.push(o + A[:, :1] * U + A[:, 1:] * V, N, q / (np.array([sh['w'], sh['h']]) * k), (A - lo) / (hi - lo + 1e-9), T, layer, ch)
     # a strip drawn along a line: P points along it, each with the offsets of a profile; smooth across if soft
     def strip(s, rows, layer, uv=(1, 0), soft=False, close=False, d=None, flip=False):
         """rows: array (n along, m across, 3)"""
-        R = np.asarray(rows, float); n, m = R.shape[:2]; sh = s.sheets[layer]; lu = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(R.mean(1), axis=0), axis=1))]); lv = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(R, axis=1), axis=2).mean(0))]); ch = s.chart(max(lu[-1], .01), max(lv[-1], .01), d); k, turn = uv
+        R = np.asarray(rows, float); n, m = R.shape[:2]; sh = s.sheets[layer]; lu = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(R.mean(1), axis=0), axis=1))]); lv = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(R, axis=1), axis=2).mean(0))]); ch = s.chart(max(lu[-1], .01), max(lv[-1], .01), d); k, turn = uv; turn = 1 - turn if layer in s.GRAIN else turn
         if soft:
             du = np.gradient(R, axis=0) if n > 1 else 0; dv = np.gradient(R, axis=1)
             if close: dv[:, 0] = dv[:, -1] = (R[:, 1] - R[:, -2])

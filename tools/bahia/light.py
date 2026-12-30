@@ -42,7 +42,8 @@ def trees(J, dens=.55):
     """crowns that shade the courts: balls that let some of the light through"""
     m = bpy.data.materials.new('leaf'); m.use_nodes = True; t = m.node_tree; n = t.nodes; n.clear(); o = n.new('ShaderNodeOutputMaterial'); d = n.new('ShaderNodeBsdfDiffuse'); d.inputs[0].default_value = (.045, .075, .02, 1); tp = n.new('ShaderNodeBsdfTransparent'); q = n.new('ShaderNodeMixShader'); q.inputs[0].default_value = dens; t.links.new(tp.outputs[0], q.inputs[1]); t.links.new(d.outputs[0], q.inputs[2]); t.links.new(q.outputs[0], o.inputs[0])
     for k, x, z, h, *g in J['trees']:
-        g = g[0] if g else 0
+        g = g[0] if g else 0; k = {'broad2': 'broad', 'date2': 'date'}.get(k, k)
+        if 'land' in J and not (J['land'][0] - 25 < x < J['land'][2] + 25 and J['land'][1] - 25 < z < J['land'][3] + 25): continue   # too far to shade anything here
         rx, y0, y1 = {'orange': (.32, .30, 1.), 'broad': (.27, .36, 1.), 'cyp': (.09, .05, 1.), 'date': (.24, .74, 1.02), 'fan': (.12, .86, 1.02), 'banana': (.34, .35, 1.)}[k]; bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=3, location=B((x, g + h * (y0 + y1) / 2, z)), scale=(rx * h, rx * h, h * (y1 - y0) / 2)); bpy.context.object.data.materials.append(m)
 def ground(J={}):
     if 'land' in J: x0, z0, x1, z1 = J['land']; [slab(*q) for q in ((-450, -450, 450, z0), (-450, z1, 450, 450), (-450, z0, x0, z1), (x1, z0, 450, z1))]; return
