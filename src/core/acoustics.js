@@ -37,6 +37,7 @@ export class Acoustics {
   // the lists are made when they are first asked for, and again when a part of the place has come or gone
   get all() { const F = this.from, w = this.w; if (F && w.solid) { const k = F.key(w); if (k !== this.key) { this.key = k; this.set(F.parts(w)); } } return this.L; }
   get parts() { return this.all.parts; } get rooms() { return this.all.rooms; } get doors() { return this.all.doors; } get fountains() { return this.all.fountains; } get works() { return this.all.works; }
+  get ways() { return this.all.ways || (this.L.ways = { all: [], from: new Map(), into: new Map() }); }
   get solid() { return this.w.solid; }
   // rev goes up with every new list, so that whoever keeps a copy knows it is old
   set(parts) {
@@ -44,6 +45,7 @@ export class Acoustics {
     const R = L.rooms = all('rooms').map((r) => { const X = r.ring.map((p) => p[0]), Z = r.ring.map((p) => p[1]), o = { ...r, x0: Math.min(...X), x1: Math.max(...X), z0: Math.min(...Z), z1: Math.max(...Z), sky: r.ceiling == null, doors: [], next: [] }; o.area = Math.abs(r.ring.reduce((a, p, i) => { const q = r.ring[(i + 1) % r.ring.length]; return a + p[0] * q[1] - q[0] * p[1]; }, 0)) / 2; o.height = o.sky ? null : r.ceiling - r.floor; o.volume = o.sky ? null : o.area * o.height; return o; });
     const D = L.doors = all('doors').map((d) => { const o = { is: 'wood', kind: 'door', deep: .1, open: 1, ...d }; o.state = OPEN(o.open); o.joins ||= [-1, 1].map((s) => this.room({ x: o.x + o.nx * s * (o.deep / 2 + .5), y: o.y + .6, z: o.z + o.nz * s * (o.deep / 2 + .5) })?.id ?? 'outside'); return o; });
     const by = this.names = new Map(R.map((r) => [r.id, r])); for (const d of D) d.joins.forEach((n, i) => { const r = by.get(n), m = d.joins[1 - i]; if (r) { r.doors.push(d.id); if (m !== n && !r.next.includes(m)) r.next.push(m); } });
+    const W = [], from = new Map(), into = new Map(), add = (M, k, v) => (M.get(k) || M.set(k, []).get(k)).push(v); for (const d of D) for (const i of [0, 1]) { add(from, d.joins[i], W.length); add(into, d.joins[1 - i], W.length); W.push({ d, from: d.joins[i], to: d.joins[1 - i], m: { x: d.x, y: d.y + Math.min(d.height / 2, 1.2), z: d.z } }); } L.ways = { all: W, from, into };
     L.fountains = all('fountains').map((f) => ({ running: true, ...f })); L.works = all('works').map((f) => ({ ...f, active: this.busy(f) }));
   }
   busy(f) { return !!(f.when ? f.when() : true); }
@@ -76,10 +78,12 @@ export class Acoustics {
   // the shortest way for sound from a to b through doorways, when a wall stands between: the doors in order, each where the line bends. null: no way but through the walls
   route(a, b) {
     const A = this.room(a)?.id ?? 'outside', B = this.room(b)?.id ?? 'outside'; if (A === B) return { rooms: [A], doors: [], length: dist(a, b), open: 1, points: [spot(a), spot(b)] };
-    const mid = (d) => ({ x: d.x, y: d.y + Math.min(d.height / 2, 1.2), z: d.z }), best = new Map(), todo = []; for (const d of this.doors) if (d.open > .02) for (const i of [0, 1]) if (d.joins[i] === A && d.joins[1 - i] !== A) todo.push({ d, to: d.joins[1 - i], l: dist(a, mid(d)), from: null });
-    while (todo.length) { let k = 0; for (let i = 1; i < todo.length; i++) if (todo[i].l < todo[k].l) k = i; const s = todo.splice(k, 1)[0]; if (s.end) { const D = []; for (let q = s.from; q; q = q.from) D.unshift(q); return { rooms: [A, ...D.map((q) => q.to)], doors: D.map((q) => q.d.id), length: s.l, open: Math.min(...D.map((q) => q.d.open)), points: [spot(a), ...D.map((q) => mid(q.d)), spot(b)] }; }
-      const key = s.d.id + '>' + s.to; if (best.has(key)) continue; best.set(key, s.l); if (s.to === B) todo.push({ end: true, l: s.l + dist(mid(s.d), b), from: s }); /* across the open air only straight to a door of the place it is going to */ const far = s.to === 'outside' && A !== 'outside'; for (const e of this.doors) if (e !== s.d && e.open > .02) for (const i of [0, 1]) if (e.joins[i] === s.to && e.joins[1 - i] !== s.to && (!far || e.joins[1 - i] === B)) todo.push({ d: e, to: e.joins[1 - i], l: s.l + dist(mid(s.d), mid(e)), from: s }); }
-    return null;
+    // shortest first over the ways through: a door and the side one comes out on. Asked for every voice ten times a second, so nothing is made on the way but the numbers
+    const N = this.ways, W = N.all, n = W.length, L = this.far?.length === n ? this.far : (this.far = new Float64Array(n), this.back = new Int32Array(n), this.shut = new Uint8Array(n), this.far), back = this.back, shut = this.shut; L.fill(Infinity); shut.fill(0); const open = [], put = (k, l, from) => { if (l >= L[k] || W[k].d.open <= .02) return; if (L[k] === Infinity) open.push(k); L[k] = l; back[k] = from; };
+    for (const k of N.from.get(A) || []) if (W[k].to !== A) put(k, dist(a, W[k].m), -1); let best = Infinity, last = -1;
+    while (open.length) { let q = 0; for (let i = 1; i < open.length; i++) if (L[open[i]] < L[open[q]]) q = i; const k = open[q], s = W[k], l = L[k]; open[q] = open[open.length - 1]; open.pop(); if (l >= best) break; shut[k] = 1; if (s.to === B) { const e = l + dist(s.m, b); if (e < best) { best = e; last = k; } }
+      /* across the open air only straight to a door of the place it is going to */ if (s.to === 'outside' && A !== 'outside') { for (const e of N.into.get(B) || []) if (!shut[e] && W[e].from === 'outside' && W[e].d !== s.d) put(e, l + dist(s.m, W[e].m), k); } else for (const e of N.from.get(s.to) || []) if (!shut[e] && W[e].d !== s.d && W[e].to !== s.to) put(e, l + dist(s.m, W[e].m), k); }
+    if (last < 0) return null; const D = []; for (let k = last; k >= 0; k = back[k]) D.unshift(W[k]); return { rooms: [A, ...D.map((q) => q.to)], doors: D.map((q) => q.d.id), length: best, open: Math.min(...D.map((q) => q.d.open)), points: [spot(a), ...D.map((q) => ({ ...q.m })), spot(b)] };
   }
   // ---- the ground, and everything about one point
   ground(p) { for (const q of this.parts) { const g = q.ground?.(p); if (g) return g; } return 'stone'; }
