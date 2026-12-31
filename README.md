@@ -36,6 +36,8 @@ Where the project stands, what is left and what was learned (in French): [BILAN.
 
 The cat creeps by itself when it walks near pigeons. Stop when they raise their heads, then run: they always get away. On the title, **Watch a cat walk** is a film of about a minute in either city; any key takes over.
 
+The three places in Marrakech are three pages of one city. Fly or walk from one towards another and the next page takes over with the same animal, place, heading, speed and hour. From the air, the names and distances of the other monuments stand over them or at the edge of the picture, in Rabat too; a click on one sends the stork there.
+
 Drag to look round, scroll to move the camera closer. On a phone, the left half of the screen steers. Add `?fps` to the address to see the frame rate and what the machine is drawing, `?events` to see what the cat does announced one thing at a time (the list for the sound: [docs/audio/CAT_EVENTS.md](docs/audio/CAT_EVENTS.md)), `?q=low` for the light version.
 
 ## How it is made
@@ -45,6 +47,7 @@ Drag to look round, scroll to move the camera closer. On a phone, the left half 
 - `src/core/` is the engine: sky, light, haze, materials, collision and the final image.
 - `src/site/` builds the tower, pillars, court, walls, mausoleum, mosque, river, quay and traffic, bridges, city walls, city, plants, birds and people. `chellah*.js`, `kasbah*.js` and `rouah*.js` are the three other places; `districts.js` loads each one when the visitor comes near.
 - `src/marrakech/` builds the Koutoubia, its gardens, the old town, the great square, calèches, traffic and people. `src/core/here.js` holds what differs between the two cities.
+- `src/core/city.js` holds where the three Marrakech pages lie in one map, `src/core/cross.js` the passage between them, `src/signs.js` the names seen from the air. `src/near.js` shows a neighbouring palace from afar, from `public/data/near/`; run `node tools/near.mjs` again after a palace has changed. `npm run check:cross` tests all of it.
 - `src/bahia/` opens the Bahia Palace, whose ornament, rooms and traced light are made beforehand by `tools/bahia/` (`ornament.py`, `build.py`, `bake.py` with Blender, `clean.py`, `export.py`). `palace.js` puts the light on the walls, `mirrors.js` makes tiles and marble reflect, `solid.js` decides where one runs and where one walks.
 - `src/badi/` opens El Badi with the same engine and the same chain of light. Its own parts are the ruin above and below the ground (`tools/badi/build.py`), its materials (`tools/badi/ornament.py`), the pool, the storks and the texts.
 - `src/world.js` puts it together in the order the visitor needs it: the cat among the pillars first, then the tower and the rest.
