@@ -1,7 +1,7 @@
 // Loading of the baked files. Rings of the carved faces are stored as millimetre steps from point to point; grids as base64, so that any static host serves them.
 // The bar moves with the bytes that have arrived; __SIZES__ is filled in by vite.config.js. A transfer that stands still for 30 s is given up.
 import { HERE } from './here.js';
-const at = (f) => (f === 'life.json' ? f : f === 'atlas.json' ? 'marrakech/atlas.json' : HERE.data + f);   // the animals are the same everywhere
+const at = (f) => (f === 'life.json' ? f : f === 'atlas.json' ? 'marrakech/atlas.json' : f.startsWith('near/') ? f : HERE.data + f);   // the animals are the same everywhere
 export const feed = { on: null, got: {}, all: 0 };
 const told = (f, n) => { feed.got[f] = n; let s = 0; for (const k in feed.got) s += feed.got[k]; feed.on?.(Math.min(1, s / feed.all)); };
 const pull = async (f) => { const c = new AbortController(); let t; const wait = () => { clearTimeout(t); t = setTimeout(() => c.abort(), 30000); }; try { wait(); const r = await fetch(`data/${at(f)}`, { signal: c.signal }); if (!r.ok) throw new Error(`${f}: ${r.status}`); const R = r.body.getReader(), D = new TextDecoder(); let s = '', n = 0; for (;;) { const { done, value } = await R.read(); if (done) break; wait(); s += D.decode(value, { stream: true }); told(f, n += value.length); } return JSON.parse(s + D.decode()); } finally { clearTimeout(t); } };

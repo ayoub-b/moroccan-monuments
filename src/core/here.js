@@ -44,6 +44,6 @@ const BADI = { id: 'badi', city: 'marrakech', data: 'badi/', rooms: true, levels
     flight: [[72, 24, -66, PO], [46, 20, -48, PO], [22, 14, -30, WE], [4, 8, -12, WE], [-18, 5.5, -2, WE], [-36, 7, 3, WE], [-46, 13, 16, WE], [-62, 17, 20, WE], [-80, 18, 2, WE], [-68, 18, -20, WE], [-44, 17, -26, KB], [-16, 19, -30, KB], [18, 18, -20, [34, 0, 34]], [40, 15, 4, [34, 0, 40]], [54, 14, 34, [34, 0, 68]], [52, 15, 62, [34, 0, 68]], [34, 14, 78, [10, 4, 50]], [8, 16, 74, PO], [-14, 17, 58, PO], [-20, 15, 34, PO], [0, 13, 20, [30, 6, -56]], [24, 13, -20, [40, 9, -56]]], rest: [36, -56, 'wall'], start: [44, 10.2, -56, 2.9],
     stork: [52, 17, -44, 1.1], cat: [44, .02, -13.6, 1.35], open: { wide: [2.6, 56], tall: [1.2, 60] }, home: { s: [60, 26, -58, .85], c: [44, 0, -13.6, 1.35] }, mid: [0, 0], round: [0, 0, 44, 30], far: [200, 460], rim: 2600, dry: -900, wet: -900, bank: -900, hush: () => false, lift: [0, 0, 20, 1.5], ridge: false },
   sound: { compressor: MARRAKECH.sound.compressor, flag: null, bugs: [[-27, 34], [27, -34]], swifts: { x: 0, y: 22, z: 0 }, basin: { x: 0, y: -.6, z: 0, g: .10, r: 9 }, coast: () => 0, palms: (c) => Math.max(0, 1 - Math.abs(Math.hypot(c.x, c.z) - 45) / 60) * .3 } };
-const ALL = { marrakech: MARRAKECH, bahia: BAHIA, badi: BADI };
+export const ALL = { marrakech: MARRAKECH, bahia: BAHIA, badi: BADI };
 export const HERE = ALL[globalThis.document?.documentElement?.dataset?.city] || RABAT;
 export const SUN = { lat: HERE.lat * RAD, turn: HERE.turn * RAD, decl: HERE.decl * RAD };

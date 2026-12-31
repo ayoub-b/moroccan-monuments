@@ -17,6 +17,7 @@
     "check:loud": "node tools/audio/loudness.mjs",
     "check:cat": "node tools/cat.mjs",
     "check:touch": "node tools/touch.mjs",
+    "check:cross": "node tools/cross.mjs",
     "check:acoustics": "node --test tools/audio/acoustics.test.mjs && node tools/acoustics.mjs"
   },
   "dependencies": {

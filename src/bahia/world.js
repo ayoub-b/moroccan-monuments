@@ -1,7 +1,7 @@
 import '../site/esplanade.js';   // first: it, land.js and stone.js need each other, and this is the order that works
 import * as THREE from 'three'; import { Stage } from '../core/stage.js'; import { bakeLamps, U } from '../core/shade.js'; import { takeLamps, lamp } from '../core/lamplight.js'; import { json, bytes, feed } from '../core/data.js'; import { steps, whole, rest, breath } from '../core/steps.js';
 import { Player, Input } from '../player.js'; import { Sound } from '../sound.js'; import { Stork } from '../stork.js'; import { Cat } from '../cat.js'; import { atlas } from '../marrakech/atlas.js'; import { life } from '../site/life.js'; import { flockAt } from '../site/rouah_life.js';
-import { palace, pictures, hour, Floor, L } from './palace.js'; import { Mirrors } from './mirrors.js'; import { Solid } from './solid.js'; import { land, houses, minaret } from './town.js'; import { garden } from './garden.js'; import { sounds } from './sounds.js'; import { WAYS } from './ways.js'; import { Acoustics } from '../core/acoustics.js'; import { palace as hears } from './hear.js'; import { Rooms } from './tour.js';
+import { palace, pictures, hour, Floor, L } from './palace.js'; import { Mirrors } from './mirrors.js'; import { Solid } from './solid.js'; import { land, houses, minaret } from './town.js'; import { garden } from './garden.js'; import { sounds } from './sounds.js'; import { WAYS } from './ways.js'; import { Acoustics } from '../core/acoustics.js'; import { palace as hears } from './hear.js'; import { Rooms } from './tour.js'; import { near, clear, OTHERS } from '../near.js';
 // The Bahia: a palace that is mostly inside. Its light was traced beforehand; the sun, its shafts and the reflections are live. The eye opens in the dark rooms and closes again in the courts.
 const LAMPS = .17, half = (h) => { const s = h & 0x8000 ? -1 : 1, e = (h >> 10) & 31, f = h & 1023; return s * (e ? (e === 31 ? 0 : 2 ** (e - 15) * (1 + f / 1024)) : 2 ** -14 * f / 1024); };
 export class World extends Stage {
@@ -19,10 +19,11 @@ export class World extends Stage {
   }
   // the houses round it, the minaret, the birds and the other cats come while the visitor is already walking
   async fill({ on, add }) {
-    const { ui } = this, live = !this.shot, run = (a, b, n) => (gen) => (live ? steps(gen, { slice: () => (this.dark ? 40 : 8), pause: () => (this.dark ? breath() : rest()), on: (i) => ui.more(a + (b - a) * Math.min(1, i / n)) }) : whole(gen)), buf = await this.near_;
-    if (on('town') && buf) { this.solid.city(buf); this.town = await this.join(await run(.05, .7, 240)(this.kit.houses(buf, { low: this.low })), add); this.tower = await this.join(this.kit.minaret(), add); }
+    const { ui } = this, live = !this.shot, run = (a, b, n) => (gen) => (live ? steps(gen, { slice: () => (this.dark ? 40 : 8), pause: () => (this.dark ? breath() : rest()), on: (i) => ui.more(a + (b - a) * Math.min(1, i / n)) }) : whole(gen)), buf = await this.near_.then((b) => b && clear(b, OTHERS));
+    if (on('town') && buf) { this.solid.city(buf); this.town = await this.join(await run(.05, .7, 240)(this.kit.houses(buf, { low: this.low })), add); this.tower = await this.join(this.kit.minaret(), add); } if (on('town')) await this.kin(add); this.lay();
     if (on('wild')) await this.wildlife(add); this.places.settle(); this.full = true; this.pc = null; this.fresh = true; ui?.more(1);
   }
+  async kin(add) { for (const id of OTHERS) await this.join(await near(id, { low: this.low, solid: this.solid, land: this.land }).catch((e) => console.warn(id, e?.message || e)), add); }   // the other palace, as one sees it from here
   async wildlife(add) {
     const g = Object.assign(new THREE.Group(), { solids: [], pools: this.solid.pools, trunks: this.garden.trunks, floor: (x, z, h) => h, sounds: [], perches: [] }), S = this.solid, top = (x, z, y) => S.top(x, z, y); g.name = 'wild';
     const cats = [{ x: -8.6, z: -31.4, h: .5, do: 'loaf', coat: 1 }, { x: -25.15, z: 4.05, h: .6, do: 'loaf', coat: 3 }, { x: -79.9, z: 6.6, h: .5, do: 'wash', coat: 4 }, { x: -46.2, z: 7.2, h: .4, do: 'sleep', coat: 6 }].map((c) => ({ ...c, h: top(c.x, c.z, c.h) })); this.life = await life(g, { low: this.low, wait: this.shot ? undefined : () => (this.dark ? breath() : rest()), H: () => 0, cats, storks: 0 }); this.join(g, add);
