@@ -9,7 +9,7 @@ const TEXT = {
 const DOORS = {
   L: [['hassan', 'hassan/', { en: ['Hassan Tower', 'The tower and its pillars'], fr: ['Tour Hassan', 'La tour et ses colonnes'], ar: ['صومعة حسان', 'الصومعة وأعمدتها'] }],
     ['chellah', 'hassan/?start=chellah', { en: ['Chellah', 'Ruins, gardens and storks'], fr: ['Chellah', 'Ruines, jardins et cigognes'], ar: ['شالة', 'أطلال وحدائق ولقالق'] }],
-    ['kasbah', 'hassan/?start=kasbah', { en: ['Kasbah of the Udayas', 'Blue lanes above the sea'], fr: ['Kasbah des Oudayas', 'Ruelles bleues sur la mer'], ar: ['قصبة الأوداية', 'أزقة زرقاء فوق البحر'] }],
+    ['kasbah', 'hassan/?start=kasbah', { en: ['Kasbah of the Udayas', 'The Andalusian garden'], fr: ['Kasbah des Oudayas', 'Le jardin andalou'], ar: ['قصبة الأوداية', 'الحديقة الأندلسية'] }],
     ['rouah', 'hassan/?start=rouah', { en: ['Bab Rouah', 'The great carved gate'], fr: ['Bab Rouah', 'La grande porte sculptée'], ar: ['باب الرواح', 'الباب الكبير المنقوش'] }]],
   R: [['koutoubia', 'koutoubia/', { en: ['The Koutoubia', 'The minaret and its gardens'], fr: ['La Koutoubia', 'Le minaret et ses jardins'], ar: ['الكتبية', 'الصومعة وحدائقها'] }],
     ['jemaa', 'koutoubia/?start=jemaa', { en: ['Jemaa el-Fna', 'The great square'], fr: ['Jemaa el-Fna', 'La grande place'], ar: ['جامع الفنا', 'الساحة الكبرى'] }],
@@ -27,17 +27,17 @@ const show = (i) => {
   if (i === hour) return; hour = i; const [n, , tint, shade] = HOURS[i]; const imgs = [];
   for (const [c, a, b] of [['hassan', '#landL', '#cutL'], ['koutoubia', '#landR', '#cutR']]) for (const s of [a, b]) { const o = new Image(); o.alt = ''; o.decoding = 'async'; o.src = `pictures/${c}-${n}${small ? '-s' : ''}.webp`; o.dataset.i = i; imgs.push([$(s), o]); }
   Promise.all(imgs.map(([, o]) => o.decode().catch(() => 0))).then(() => { if (hour !== i) return; for (const [box, o] of imgs) { box.append(o); setTimeout(() => { while (box.firstChild && box.firstChild !== o && box.contains(o)) box.firstChild.remove(); }, 1500); } B.classList.add('lit'); H.style.setProperty('--shade', shade); { const [r, g, b] = [1, 3, 5].map((k) => (parseInt(tint.slice(k, k + 2), 16) / 255).toFixed(3)); $('#tint feColorMatrix').setAttribute('values', `${r} 0 0 0 0 0 ${g} 0 0 0 0 0 ${b} 0 0 0 0 0 1 0`); } });
-  $('#hours').querySelectorAll('button').forEach((b, k) => b.setAttribute('aria-pressed', k === i)); if (town) doors();
+  $('#hours').querySelectorAll('button').forEach((b, k) => b.setAttribute('aria-pressed', k === i));
 };
 
 // ---- words
 let lang = (q.get('lang') || keep('lang') || navigator.language || 'en').slice(0, 2); if (!TEXT[lang]) lang = 'en';
 const clock = () => { const d = new Date(), t = new Intl.DateTimeFormat(lang === 'ar' ? 'ar-MA' : lang === 'fr' ? 'fr-FR' : 'en-GB', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Africa/Casablanca' }).format(d); $('#hours span').textContent = TEXT[lang].now(t); if (!own) show(light(d)); };
 let town = '', online = null; const open_ = (k) => DOORS[k].filter((d) => !online || online.includes(d[1].split('/')[0]));   // only places that are online
-const words = () => {
+const words = (from) => {
   const T = TEXT[lang]; H.lang = lang; $('h1').textContent = T.title; $('#line').textContent = T.line; $('#shut').textContent = T.close;
   for (const k of ['L', 'R']) { const [city, sub, go] = T[k]; $(`#name${k} span`).textContent = city; $(`#${k} .vh`).textContent = city + ': '; $(`#${k} b`).textContent = sub; $(`#${k} p`).innerHTML = open_(k).map((d) => `<span>${d[2][lang][0]}</span>`).join(lang === 'ar' ? '، ' : ', '); $(`#${k} i`).textContent = go; }
-  if (town) doors();
+  if (town) doors(from);
   $('#lang').setAttribute('aria-label', T.tongue); $('#lang').innerHTML = Object.entries(LANGS).map(([k, [s, n]]) => `<button type="button" lang="${k}" aria-label="${n}" aria-pressed="${k === lang}">${s}</button>`).join('');
   $('#hours').setAttribute('aria-label', T.light); $('#hours').innerHTML = '<span></span>' + T.times.map((n, i) => `<button type="button" title="${n}" aria-label="${n}" aria-pressed="${i === hour}" style="--c:${HOURS[i][1]}"></button>`).join(''); document.title = town ? `${T[town][0]}, ${T.title}` : T.title; clock();
 };
@@ -50,23 +50,42 @@ let want = 7, at = 7, run = 0; const cat = $('#cat'), turn = () => { run = 0; co
 const look = (k) => { want = Math.max(0, Math.min(14, 7 + k * 7)); if (calm) { at = want; } if (!run) run = requestAnimationFrame(turn); };
 addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') { const r = cat.getBoundingClientRect(); look((e.clientX - r.x - r.width / 2) / innerWidth * 2.6); } });
 const side = (k) => { B.classList.toggle('l', k === 'L'); B.classList.toggle('r', k === 'R'); if (k) look(k === 'L' ? -1 : 1); };
-for (const k of ['L', 'R']) { const a = $('#' + k); a.addEventListener('pointerenter', () => side(k)); a.addEventListener('focus', () => side(k)); a.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse' && !town) side(); }); }
+for (const k of ['L', 'R']) { const a = $('#' + k); a.addEventListener('pointerenter', () => { side(k); ahead(k); }); a.addEventListener('focus', () => side(k)); a.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse' && !town) side(); }); }
 
-// ---- a city chosen: its picture fills the page and its places stand in a row, each behind its own door. The address says which (#rabat, #marrakech), so that the way back is the browser's own
-const HASH = { '#rabat': 'L', '#marrakech': 'R' }, LIGHT = ['golden', 'day', 'day', 'golden', 'golden', 'night'], ARCH = 'M36 300V134C10 106 14 66 50 40C72 25 90 16 100 4C110 16 128 25 150 40C186 66 190 106 164 134V300Z';
-const doors = () => {
-  const T = TEXT[lang], L = open_(town), pic = (n) => `pictures/door-${n}-${LIGHT[Math.max(0, hour)]}.webp`; $('#doors h2').textContent = T.ask; $('#both').textContent = T.both; const o = $('#other'); o.textContent = T.other[town]; o.href = town === 'L' ? '#marrakech' : '#rabat';
-  const had = [...document.querySelectorAll('#doors li a')]; if (had.length !== L.length || had.some((a, i) => a.dataset.n !== L[i][0])) $('#doors ul').innerHTML = L.map(([n, to]) => `<li><a data-n="${n}" href="${to}"><svg viewBox="0 0 200 300" preserveAspectRatio="xMidYMin slice" aria-hidden="true"><clipPath id="c-${n}"><path d="${ARCH}"/></clipPath><g clip-path="url(#c-${n})"><rect width="200" height="300"/><image width="200" height="300" preserveAspectRatio="xMidYMid slice"/></g><path class="rim" d="${ARCH}"/></svg><b></b><span></span></a></li>`).join('');
-  L.forEach(([n, , W], i) => { const a = document.querySelectorAll('#doors li a')[i], g = a.querySelector('image'); if (g.getAttribute('href') !== pic(n)) g.setAttribute('href', pic(n)); a.querySelector('b').textContent = W[lang][0]; a.querySelector('span').textContent = W[lang][1]; });
+// ---- a city chosen: the page behind goes dark and its places stand in a row, each a poster with a white border. The address says which (#rabat, #marrakech), so that the way back is the browser's own
+// A poster has two layers, the whole photograph and, before it, what stands out against its sky. Movement: the dark and the question come together, the posters follow as one wave; from one city to the other the frames stay and only the pictures change; leaving is one short fade.
+const HASH = { '#rabat': 'L', '#marrakech': 'R' }, OUT = 'cubic-bezier(.23, 1, .32, 1)', SHEET = 'cubic-bezier(.32, .72, 0, 1)', WAVE = [0, 70, 125, 165], pic = (n, k = '') => `pictures/poster-${n}${k}.webp`, FLAT = ['bahia', 'chellah'], RISE = ['hassan', 'koutoubia', 'badi'];   // FLAT: no sky in the picture; RISE: what may stand out over the border
+const posters = () => [...document.querySelectorAll('#doors li a')];
+const layer = (n) => { const o = document.createElement('span'); o.className = 'shot' + (RISE.includes(n) ? ' rise' : ''); o.innerHTML = `<span><img alt="" draggable="false" src="${pic(n)}"></span>` + (FLAT.includes(n) ? '' : `<span class="front"><img alt="" draggable="false" src="${pic(n)}" style="--m:url(${pic(n, '-cut')})"></span>`); return o; };
+const doors = (from = 0) => {
+  const T = TEXT[lang], L = open_(town), ul = $('#doors ul'); $('#doors h2').textContent = T.ask; $('#both').textContent = T.both; const o = $('#other'); o.textContent = T.other[town]; o.href = town === 'L' ? '#marrakech' : '#rabat';
+  while (ul.children.length > L.length) ul.lastChild.remove(); while (ul.children.length < L.length) ul.insertAdjacentHTML('beforeend', '<li><a><span class="card"><i class="glow"></i><span class="words"><b></b><span></span></span></span></a></li>');
+  posters().forEach((a, i) => { const [n, to, W] = L[i], C = a.firstChild, was = a.dataset.n, [b, t] = C.lastChild.children; b.textContent = W[lang][0]; t.textContent = W[lang][1]; if (was === n) return; a.dataset.n = n; a.setAttribute('href', to); const old = [...C.querySelectorAll('.shot')], now = layer(n); C.insertBefore(now, C.querySelector('.glow'));
+    if (!was || !from || calm) { for (const x of old) x.remove(); return; }
+    const delay = WAVE[from > 0 ? L.length - 1 - i : i] ?? 165, e = { duration: 620, easing: SHEET, delay, fill: 'backwards' }; C.lastChild.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 320, easing: OUT, delay: delay + 140, fill: 'backwards' });   // the new city comes from where it lies: Marrakech from the right, Rabat from the left
+    const wipe = now.animate([{ clipPath: from > 0 ? 'inset(0 0 0 100%)' : 'inset(0 100% 0 0)' }, { clipPath: 'inset(0)' }], e); wipe.finished.then(() => { for (const x of old) x.remove(); }, () => {}); for (const s of now.children) s.firstChild.animate([{ translate: `${from * (s.className ? 26 : 12)}% 0` }, { translate: '0 0' }], e); });
 };
+const ahead = (k) => { if (!navigator.connection?.saveData) for (const [n] of open_(k)) for (const u of FLAT.includes(n) ? [''] : ['', '-cut']) new Image().src = pic(n, u); };   // the pictures, just before they are wanted
 const warm = new Set(), near = async (a) => { const r = a.getBoundingClientRect(); look((r.x + r.width / 2 - cat.getBoundingClientRect().x - cat.offsetWidth / 2) / innerWidth * 2.6); if (warm.has(a.href) || navigator.connection?.saveData) return; warm.add(a.href); if (await window.caches?.has(a.getAttribute('href').split('/')[0]).catch(() => false)) return; /* kept by the app: nothing to fetch ahead */ const l = document.createElement('link'); l.rel = 'prefetch'; l.href = a.href; document.head.append(l); };
 for (const e of ['pointerover', 'focusin']) $('#doors ul').addEventListener(e, (v) => { const a = v.target.closest('a'); if (a) near(a); });
-$('#doors ul').addEventListener('click', (e) => { const a = e.target.closest('a'); if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button || calm) return; e.preventDefault(); a.classList.add('in'); B.classList.add('go'); setTimeout(() => { location.href = a.href; }, 620); });
-const enter = (first) => { const k = HASH[location.hash] || '', was = town; if (k === was) return; const set = () => { town = k; B.classList.toggle('town', !!k); side(k); $('#doors').hidden = !k; $('main').inert = !!k; words(); if (k) look(0); };
+
+// Under a mouse a poster leans towards it: the sky goes one way, the monument the other and up over the border, and a light runs across. Springs without a bounce, so that it can change its mind at any time
+const LEAN = new WeakMap(), live = new Set(); let busy = 0, then_ = 0;
+const draw = (a, [x, y, z]) => { const C = a.firstChild, [k, f] = [...C.querySelectorAll('.shot')].pop().children, g = C.querySelector('.glow'), t = C.lastChild, n = (v) => v.toFixed(2); C.style.transform = `perspective(900px) rotateX(${n(-y * 8)}deg) rotateY(${n(x * 10)}deg) scale(${(1 + z * .04).toFixed(4)})`; k.firstChild.style.transform = `translate(${n(-x * 8)}px, ${n(-y * 6)}px) scale(${(1 + z * .06).toFixed(4)})`; if (f) f.firstChild.style.transform = `translate(${n(x * 4)}px, ${n(y * 2)}px) scale(${(1 + z * .13).toFixed(4)})`; t.style.transform = `translate(${n(x * 7)}px, ${n(y * 5)}px)`; g.style.transform = `translate(${n(x * 34)}%, ${n(y * 34)}%)`; g.style.opacity = n(z); };
+const step = (now) => { const dt = Math.min(.032, Math.max(.001, (now - then_) / 1000)); then_ = now; for (const a of live) { const s = LEAN.get(a); let still = true; for (let i = 0; i < 3; i++) { s.v[i] += ((s.to[i] - s.x[i]) * 180 - s.v[i] * 26.8) * dt; s.x[i] += s.v[i] * dt; if (Math.abs(s.to[i] - s.x[i]) > .003 || Math.abs(s.v[i]) > .02) still = false; else if (still) s.x[i] = s.to[i]; } if (a.isConnected) draw(a, s.x); if (still || !a.isConnected) live.delete(a); } busy = live.size ? requestAnimationFrame(step) : 0; };
+const lean = (a, x, y, z) => { if (calm) return; let s = LEAN.get(a); if (!s) LEAN.set(a, s = { x: [0, 0, 0], v: [0, 0, 0] }); s.to = [x, y, z]; live.add(a); if (!busy) { then_ = performance.now(); busy = requestAnimationFrame(step); } };
+{ const ul = $('#doors ul'), on = (e, f) => ul.addEventListener(e, (v) => { const a = v.target.closest('a'); if (a && !B.matches('.go')) f(a, v); }), k = (v) => Math.max(-1, Math.min(1, v * 2 - 1));
+  on('pointermove', (a, e) => { if (e.pointerType !== 'mouse') return; const r = a.getBoundingClientRect(); lean(a, k((e.clientX - r.x) / r.width), k((e.clientY - r.y) / r.height), 1); }); on('pointerout', (a, e) => { if (!a.contains(e.relatedTarget)) lean(a, 0, 0, 0); }); on('focusin', (a) => { if (a.matches(':focus-visible')) lean(a, 0, 0, 1); }); on('focusout', (a) => lean(a, 0, 0, 0)); }
+
+// into a place: its poster opens until it fills the page
+$('#doors ul').addEventListener('click', (e) => { const a = e.target.closest('a'); if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button || calm) return; e.preventDefault(); if (B.matches('.go')) return; lean(a, 0, 0, 0); const r = a.getBoundingClientRect(), k = Math.max(innerWidth / r.width, innerHeight / r.height) * 1.05; a.classList.add('in'); B.classList.add('go');
+  a.animate([{ transform: 'none' }, { transform: `translate(${innerWidth / 2 - r.x - r.width / 2}px, ${innerHeight / 2 - r.y - r.height / 2}px) scale(${k})` }], { duration: 640, easing: 'cubic-bezier(.77, 0, .175, 1)', fill: 'forwards' }); setTimeout(() => { location.href = a.href; }, 600); });
+const enter = (first) => { const k = HASH[location.hash] || '', was = town; if (k === was) return; const set = () => { town = k; B.classList.toggle('town', !!k); side(k); $('#doors').hidden = !k; $('main').inert = !!k; words(was && k ? (k === 'R' ? 1 : -1) : 0); if (k) look(0);
+    if (!k) $('#doors ul').textContent = ''; else if (!was && !calm) posters().forEach((a, i) => { const delay = 90 + WAVE[i], f = a.querySelector('.front img'); a.animate([{ opacity: 0, transform: 'perspective(900px) translateY(70px) rotateX(-14deg) scale(.94)' }, { opacity: 1, transform: 'perspective(900px) translateY(0) rotateX(0) scale(1)' }], { duration: 820, easing: SHEET, delay, fill: 'backwards' }); f?.animate([{ translate: '0 12%' }, { translate: '0 0' }], { duration: 1150, easing: OUT, delay, fill: 'backwards' }); }); };
   const then = () => { if (first) return; (k ? $('#doors h2') : $(was === 'L' ? '#L' : '#R')).focus({ preventScroll: true }); if (!k) side(); }; if (first || calm || !document.startViewTransition) { set(); then(); } else document.startViewTransition(set).ready.catch(() => {}).finally(then); };
 addEventListener('hashchange', () => enter()); enter(true);
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && town && !box.open) location.hash = ''; });
-addEventListener('pageshow', (e) => { if (e.persisted) { B.classList.remove('go'); document.querySelector('.in')?.classList.remove('in'); if (!town) side(); clock(); } });
+addEventListener('pageshow', (e) => { if (e.persisted) { B.classList.remove('go'); const a = document.querySelector('.in'); if (a) { a.classList.remove('in'); for (const m of a.getAnimations()) m.cancel(); } if (!town) side(); clock(); } });
 if (!calm && !q.has('still') && !town) { setTimeout(() => want === 7 && look(-1), 1500); setTimeout(() => want === 0 && look(1), 3200); setTimeout(() => want === 14 && !B.matches('.r') && look(0), 5000); }   // once: it looks at one, then at the other
 
 // ---- as an app, without a network: this page and both cities. pocket.js is src/core/pocket.js, put here by tools/front.sh
