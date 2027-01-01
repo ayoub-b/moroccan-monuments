@@ -27,17 +27,17 @@ const show = (i) => {
   if (i === hour) return; hour = i; const [n, , tint, shade] = HOURS[i]; const imgs = [];
   for (const [c, a, b] of [['hassan', '#landL', '#cutL'], ['koutoubia', '#landR', '#cutR']]) for (const s of [a, b]) { const o = new Image(); o.alt = ''; o.decoding = 'async'; o.src = `pictures/${c}-${n}${small ? '-s' : ''}.webp`; o.dataset.i = i; imgs.push([$(s), o]); }
   Promise.all(imgs.map(([, o]) => o.decode().catch(() => 0))).then(() => { if (hour !== i) return; for (const [box, o] of imgs) { box.append(o); setTimeout(() => { while (box.firstChild && box.firstChild !== o && box.contains(o)) box.firstChild.remove(); }, 1500); } B.classList.add('lit'); H.style.setProperty('--shade', shade); { const [r, g, b] = [1, 3, 5].map((k) => (parseInt(tint.slice(k, k + 2), 16) / 255).toFixed(3)); $('#tint feColorMatrix').setAttribute('values', `${r} 0 0 0 0 0 ${g} 0 0 0 0 0 ${b} 0 0 0 0 0 1 0`); } });
-  $('#hours').querySelectorAll('button').forEach((b, k) => b.setAttribute('aria-pressed', k === i));
+  $('#hours').querySelectorAll('button').forEach((b, k) => b.setAttribute('aria-pressed', k === i)); if (town) doors();
 };
 
 // ---- words
 let lang = (q.get('lang') || keep('lang') || navigator.language || 'en').slice(0, 2); if (!TEXT[lang]) lang = 'en';
 const clock = () => { const d = new Date(), t = new Intl.DateTimeFormat(lang === 'ar' ? 'ar-MA' : lang === 'fr' ? 'fr-FR' : 'en-GB', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Africa/Casablanca' }).format(d); $('#hours span').textContent = TEXT[lang].now(t); if (!own) show(light(d)); };
 let town = '', online = null; const open_ = (k) => DOORS[k].filter((d) => !online || online.includes(d[1].split('/')[0]));   // only places that are online
-const words = (from) => {
+const words = () => {
   const T = TEXT[lang]; H.lang = lang; $('h1').textContent = T.title; $('#line').textContent = T.line; $('#shut').textContent = T.close;
   for (const k of ['L', 'R']) { const [city, sub, go] = T[k]; $(`#name${k} span`).textContent = city; $(`#${k} .vh`).textContent = city + ': '; $(`#${k} b`).textContent = sub; $(`#${k} p`).innerHTML = open_(k).map((d) => `<span>${d[2][lang][0]}</span>`).join(lang === 'ar' ? '، ' : ', '); $(`#${k} i`).textContent = go; }
-  if (town) doors(from);
+  if (town) doors();
   $('#lang').setAttribute('aria-label', T.tongue); $('#lang').innerHTML = Object.entries(LANGS).map(([k, [s, n]]) => `<button type="button" lang="${k}" aria-label="${n}" aria-pressed="${k === lang}">${s}</button>`).join('');
   $('#hours').setAttribute('aria-label', T.light); $('#hours').innerHTML = '<span></span>' + T.times.map((n, i) => `<button type="button" title="${n}" aria-label="${n}" aria-pressed="${i === hour}" style="--c:${HOURS[i][1]}"></button>`).join(''); document.title = town ? `${T[town][0]}, ${T.title}` : T.title; clock();
 };
@@ -50,49 +50,23 @@ let want = 7, at = 7, run = 0; const cat = $('#cat'), turn = () => { run = 0; co
 const look = (k) => { want = Math.max(0, Math.min(14, 7 + k * 7)); if (calm) { at = want; } if (!run) run = requestAnimationFrame(turn); };
 addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') { const r = cat.getBoundingClientRect(); look((e.clientX - r.x - r.width / 2) / innerWidth * 2.6); } });
 const side = (k) => { B.classList.toggle('l', k === 'L'); B.classList.toggle('r', k === 'R'); if (k) look(k === 'L' ? -1 : 1); };
-for (const k of ['L', 'R']) { const a = $('#' + k); a.addEventListener('pointerenter', () => { side(k); ahead(k); }); a.addEventListener('focus', () => side(k)); a.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse' && !town) side(); }); }
+for (const k of ['L', 'R']) { const a = $('#' + k); a.addEventListener('pointerenter', () => side(k)); a.addEventListener('focus', () => side(k)); a.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse' && !town) side(); }); }
 
-// ---- a city chosen: the page goes dark and its places stand in a row, each a photograph in a red frame. The address says which (#rabat, #marrakech), so that the way back is the browser's own
-// Movement: the dark and the title come together, the pictures follow as one wave; from one city to the other the frames stay and only what is in them changes; leaving is one short fade.
-const HASH = { '#rabat': 'L', '#marrakech': 'R' }, D = $('#doors'), OUT = 'cubic-bezier(.23, 1, .32, 1)', SHEET = 'cubic-bezier(.32, .72, 0, 1)', WAVE = [0, 65, 115, 150], pic = (n, k = '') => `pictures/poster-${n}${k}.webp`, flat = ['bahia'];   // flat: no sky in the picture, so nothing stands in front of it
-const move = (o, from, to, duration, easing, delay = 0) => { for (const a of o.getAnimations()) a.cancel(); return o.animate([from, to], { duration, easing, delay, fill: 'backwards' }); };
-const layer = (n) => { const o = document.createElement('span'); o.className = 'shot'; o.innerHTML = `<img alt="" src="${pic(n)}">${flat.includes(n) ? '' : `<img alt="" class="front" src="${pic(n)}" style="--m:url(${pic(n, '-cut')})">`}`; return o; };
-const cards = () => [...document.querySelectorAll('#doors li a')];
-const doors = (from = 0) => {
-  const T = TEXT[lang], L = open_(town), there = town === 'L' ? 'R' : 'L', o = $('#other'); $('#doors h2').innerHTML = `${T[town][0]}<span class="vh">. ${T.ask}</span>`; $('#both span').textContent = T.both; o.firstChild.textContent = T.other[town]; o.lastChild.textContent = T[there][0]; o.href = town === 'L' ? '#marrakech' : '#rabat';
-  const ul = $('#doors ul'); while (ul.children.length > L.length) ul.lastChild.remove(); while (ul.children.length < L.length) ul.insertAdjacentHTML('beforeend', '<li><a><span class="pic"><i></i></span><b></b><span class="sub"></span></a></li>');
-  cards().forEach((a, i) => { const [n, to, W] = L[i], P = a.firstChild, was = a.dataset.n; a.children[1].textContent = W[lang][0]; a.children[2].textContent = W[lang][1]; if (was === n) return; a.dataset.n = n; a.setAttribute('href', to); const old = [...P.querySelectorAll('.shot')], o = layer(n); P.insertBefore(o, P.lastChild);
-    if (!was || !from || calm) { for (const x of old) x.remove(); return; }
-    const t = WAVE[from > 0 ? L.length - 1 - i : i] ?? 150, e = { duration: 620, easing: SHEET, delay: t, fill: 'backwards' }, side = from > 0 ? 'inset(0 0 0 100%)' : 'inset(0 100% 0 0)';   // the new city comes from where it lies: Marrakech from the right, Rabat from the left
-    Promise.allSettled([...o.querySelectorAll('img')].map((m) => m.decode())).then(() => { o.animate([{ clipPath: side }, { clipPath: 'inset(0)' }], e).finished.then(() => { for (const x of old) x.remove(); }, () => {}); o.animate([{ translate: `${from * 14}% 0` }, { translate: '0 0' }], e); for (const x of old) x.animate([{ translate: '0 0' }, { translate: `${from * -9}% 0` }], e); for (const x of [a.children[1], a.children[2]]) move(x, { opacity: 0 }, { opacity: 1 }, 320, OUT, t + 120); }); });
+// ---- a city chosen: its picture fills the page and its places stand in a row, each behind its own door. The address says which (#rabat, #marrakech), so that the way back is the browser's own
+const HASH = { '#rabat': 'L', '#marrakech': 'R' }, LIGHT = ['golden', 'day', 'day', 'golden', 'golden', 'night'], ARCH = 'M36 300V134C10 106 14 66 50 40C72 25 90 16 100 4C110 16 128 25 150 40C186 66 190 106 164 134V300Z';
+const doors = () => {
+  const T = TEXT[lang], L = open_(town), pic = (n) => `pictures/door-${n}-${LIGHT[Math.max(0, hour)]}.webp`; $('#doors h2').textContent = T.ask; $('#both').textContent = T.both; const o = $('#other'); o.textContent = T.other[town]; o.href = town === 'L' ? '#marrakech' : '#rabat';
+  const had = [...document.querySelectorAll('#doors li a')]; if (had.length !== L.length || had.some((a, i) => a.dataset.n !== L[i][0])) $('#doors ul').innerHTML = L.map(([n, to]) => `<li><a data-n="${n}" href="${to}"><svg viewBox="0 0 200 300" preserveAspectRatio="xMidYMin slice" aria-hidden="true"><clipPath id="c-${n}"><path d="${ARCH}"/></clipPath><g clip-path="url(#c-${n})"><rect width="200" height="300"/><image width="200" height="300" preserveAspectRatio="xMidYMid slice"/></g><path class="rim" d="${ARCH}"/></svg><b></b><span></span></a></li>`).join('');
+  L.forEach(([n, , W], i) => { const a = document.querySelectorAll('#doors li a')[i], g = a.querySelector('image'); if (g.getAttribute('href') !== pic(n)) g.setAttribute('href', pic(n)); a.querySelector('b').textContent = W[lang][0]; a.querySelector('span').textContent = W[lang][1]; });
 };
-const ahead = (k) => { if (!navigator.connection?.saveData) for (const d of open_(k)) for (const u of [pic(d[0]), flat.includes(d[0]) ? '' : pic(d[0], '-cut')]) if (u) new Image().src = u; };   // the pictures, before they are asked for
-const warm = new Set(), near = async (a) => { if (warm.has(a.href) || navigator.connection?.saveData) return; warm.add(a.href); if (await window.caches?.has(a.getAttribute('href').split('/')[0]).catch(() => false)) return; /* kept by the app: nothing to fetch ahead */ const l = document.createElement('link'); l.rel = 'prefetch'; l.href = a.href; document.head.append(l); };
+const warm = new Set(), near = async (a) => { const r = a.getBoundingClientRect(); look((r.x + r.width / 2 - cat.getBoundingClientRect().x - cat.offsetWidth / 2) / innerWidth * 2.6); if (warm.has(a.href) || navigator.connection?.saveData) return; warm.add(a.href); if (await window.caches?.has(a.getAttribute('href').split('/')[0]).catch(() => false)) return; /* kept by the app: nothing to fetch ahead */ const l = document.createElement('link'); l.rel = 'prefetch'; l.href = a.href; document.head.append(l); };
 for (const e of ['pointerover', 'focusin']) $('#doors ul').addEventListener(e, (v) => { const a = v.target.closest('a'); if (a) near(a); });
-
-// under a mouse a card leans towards it: the monument and the sky move apart, and a light runs over the picture. One spring without a bounce for each value, so that it can change its mind at any time
-const LEAN = new WeakMap(); let busy = 0, last_ = 0; const live = new Set();
-const step = (now) => { const dt = Math.min(.032, (now - last_) / 1000 || .016); last_ = now; for (const [a, s] of live) { let calmed = true; for (let i = 0; i < 3; i++) { s.v[i] += ((s.to[i] - s.x[i]) * 190 - s.v[i] * 27.6) * dt; s.x[i] += s.v[i] * dt; if (Math.abs(s.to[i] - s.x[i]) > .002 || Math.abs(s.v[i]) > .01) calmed = false; }
-    const [x, y, z] = s.x, P = a.firstChild, o = P.lastElementChild.previousElementSibling; P.style.transform = `perspective(900px) rotateX(${(-y * 7).toFixed(2)}deg) rotateY(${(x * 9).toFixed(2)}deg) scale(${(1 + z * .035).toFixed(4)})`; const [B, F] = o.children; B.style.transform = `translate(${(-x * 7).toFixed(1)}px, ${(-y * 5).toFixed(1)}px) scale(${(1 + z * .05).toFixed(4)})`; if (F) F.style.transform = `translate(${(x * 3).toFixed(1)}px, ${(y * 2).toFixed(1)}px) scale(${(1 + z * .1).toFixed(4)})`; P.lastElementChild.style.transform = `translate(${(x * 40).toFixed(1)}%, ${(y * 40).toFixed(1)}%)`; P.lastElementChild.style.opacity = z.toFixed(3);
-    if (calmed && !s.to[2]) { for (const e of [P, B, F]) if (e) e.style.transform = ''; live.delete(s.pair); } } busy = live.size ? requestAnimationFrame(step) : 0; };
-const lean = (a, x, y, z) => { let s = LEAN.get(a); if (!s) { s = { x: [0, 0, 0], v: [0, 0, 0], to: [0, 0, 0] }; s.pair = [a, s]; LEAN.set(a, s); } s.to = [x, y, z]; live.add(s.pair); if (!busy) { last_ = performance.now(); busy = requestAnimationFrame(step); } };
-if (!calm) { $('#doors ul').addEventListener('pointermove', (e) => { const a = e.target.closest('a'); if (!a || e.pointerType !== 'mouse' || B.matches('.go')) return; const r = a.firstChild.parentElement.getBoundingClientRect(), h = a.firstChild.offsetHeight, k = (v) => Math.max(-1, Math.min(1, v)); lean(a, k((e.clientX - r.x) / r.width * 2 - 1), k((e.clientY - r.y) / h * 2 - 1), 1); });
-  $('#doors ul').addEventListener('pointerout', (e) => { const a = e.target.closest('a'); if (a && !a.contains(e.relatedTarget)) lean(a, 0, 0, 0); }); $('#doors ul').addEventListener('focusin', (e) => { const a = e.target.closest('a'); if (a?.matches(':focus-visible')) lean(a, 0, 0, 1); }); $('#doors ul').addEventListener('focusout', (e) => { const a = e.target.closest('a'); if (a) lean(a, 0, 0, 0); }); }
-
-// into a place: its picture opens until it fills the page
-$('#doors ul').addEventListener('click', (e) => { const a = e.target.closest('a'); if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button || calm) return; e.preventDefault(); if (B.matches('.go')) return; near(a); const P = a.firstChild, r = a.getBoundingClientRect(), h = P.offsetHeight, w = P.offsetWidth, k = Math.max(innerWidth / w, innerHeight / h) * 1.04; a.classList.add('in'); B.classList.add('go');
-  P.animate([{}, { transform: `translate(${innerWidth / 2 - r.x - w / 2}px, ${innerHeight / 2 - r.y - h / 2}px) scale(${k})` }], { duration: 620, easing: 'cubic-bezier(.77, 0, .175, 1)', fill: 'forwards' }); setTimeout(() => { location.href = a.href; }, 560); });
-
-let bye = null;
-const enter = (first) => { const k = HASH[location.hash] || '', was = town; if (k === was) return; town = k; if (bye) { bye.cancel(); bye = null; } B.classList.toggle('town', !!k); $('main').inert = !!k; D.inert = !k; side(k);
-  if (!k) { const shut = () => { bye = null; D.hidden = true; $('#doors ul').textContent = ''; }; words(); side(); if (first || calm) shut(); else { bye = D.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, easing: 'ease', fill: 'forwards' }); const b = bye; b.onfinish = () => { shut(); b.cancel(); }; } if (!first) $(was === 'L' ? '#L' : '#R').focus({ preventScroll: true }); return; }
-  D.hidden = false; words(was ? (k === 'R' ? 1 : -1) : 0); if (!first) $('#doors h2').focus({ preventScroll: true }); if (calm) return; const t = $('#towns');
-  if (was) { move(t, { opacity: 0 }, { opacity: 1 }, 320, OUT); return; }
-  move($('#both'), { opacity: 0 }, { opacity: 1 }, 400, OUT); move(t, { opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }, 600, OUT);
-  cards().forEach((a, i) => { const d = 40 + WAVE[i], f = a.querySelector('.front'); move(a, { opacity: 0, transform: 'translateY(64px) scale(.95)' }, { opacity: 1, transform: 'none' }, 760, SHEET, d); if (f) move(f, { transform: 'translateY(9%) scale(1.02)' }, { transform: 'none' }, 1050, OUT, d); }); };
+$('#doors ul').addEventListener('click', (e) => { const a = e.target.closest('a'); if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button || calm) return; e.preventDefault(); a.classList.add('in'); B.classList.add('go'); setTimeout(() => { location.href = a.href; }, 620); });
+const enter = (first) => { const k = HASH[location.hash] || '', was = town; if (k === was) return; const set = () => { town = k; B.classList.toggle('town', !!k); side(k); $('#doors').hidden = !k; $('main').inert = !!k; words(); if (k) look(0); };
+  const then = () => { if (first) return; (k ? $('#doors h2') : $(was === 'L' ? '#L' : '#R')).focus({ preventScroll: true }); if (!k) side(); }; if (first || calm || !document.startViewTransition) { set(); then(); } else document.startViewTransition(set).ready.catch(() => {}).finally(then); };
 addEventListener('hashchange', () => enter()); enter(true);
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && town && !box.open) location.hash = ''; });
-addEventListener('pageshow', (e) => { if (e.persisted) { B.classList.remove('go'); for (const a of document.querySelectorAll('.in')) { a.classList.remove('in'); for (const m of a.firstChild.getAnimations()) m.cancel(); lean(a, 0, 0, 0); } if (!town) side(); clock(); } });
+addEventListener('pageshow', (e) => { if (e.persisted) { B.classList.remove('go'); document.querySelector('.in')?.classList.remove('in'); if (!town) side(); clock(); } });
 if (!calm && !q.has('still') && !town) { setTimeout(() => want === 7 && look(-1), 1500); setTimeout(() => want === 0 && look(1), 3200); setTimeout(() => want === 14 && !B.matches('.r') && look(0), 5000); }   // once: it looks at one, then at the other
 
 // ---- as an app, without a network: this page and both cities. pocket.js is src/core/pocket.js, put here by tools/front.sh
