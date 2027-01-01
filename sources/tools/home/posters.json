@@ -1,0 +1,11 @@
+{
+  "hassan": {"page": "index", "size": [720, 1080], "cam": [-15, 1.4, 17], "to": [-1, 23, 0], "fov": 72, "hour": 16.9, "stork": {"at": [-0.55, 0.5], "d": 4.6, "yaw": 1.1, "bank": 0.55}, "alone": true, "ev": 0.15},
+  "chellah": {"page": "index", "at": "chellah", "size": [720, 1080], "cam": [-562, 3, 1819.6], "to": [-580.1, 11.3, 1834.9], "fov": 33, "hour": 9},
+  "kasbah": {"page": "index", "at": "kasbah", "size": [720, 1080], "cam": [-805.5, -2.2, -1188.1], "to": [-814.2, -0.4, -1183.1], "fov": 58, "hour": 11, "empty": true},
+  "rouah": {"page": "index", "at": "rouah", "size": [720, 1080], "cam": [-1785, 6.6, 574], "to": [-1762, 13.5, 582], "fov": 58, "hour": 16.4, "empty": true},
+  "koutoubia": {"page": "marrakech", "size": [720, 1080], "cam": [-30, 1.7, 128], "to": [0, 31, 0], "fov": 37, "hour": 17.0, "alone": true},
+  "jemaa": {"page": "marrakech", "size": [720, 1080], "cam": [505, 9, -7.5], "to": [440, -1, -60], "fov": 50, "hour": 18.0},
+  "bahia": {"page": "bahia", "size": [720, 1080], "cam": [29, 1.2, -6], "to": [28.6, 4.2, 3], "fov": 72, "hour": 10},
+  "badi": {"page": "badi", "size": [720, 1080], "cam": [-26, 1.2, 0], "to": [-62, 5.2, 0], "fov": 60, "hour": 7.5, "stork": {"at": [0.3, 0.6], "d": 6, "yaw": 1.3, "bank": 0.5}},
+  "share": {"page": "index", "size": [1680, 882], "cam": [-15, 1.4, 17], "to": [-9, 20, 0], "fov": 66, "hour": 16.7, "ev": 0.25, "alone": true, "stork": {"at": [-0.52, 0.46], "d": 3.1, "yaw": 1.2, "bank": 0.5}}
+}
