@@ -9,7 +9,7 @@ const TEXT = {
 const DOORS = {
   L: [['hassan', 'hassan/', { en: ['Hassan Tower', 'The tower and its pillars'], fr: ['Tour Hassan', 'La tour et ses colonnes'], ar: ['صومعة حسان', 'الصومعة وأعمدتها'] }],
     ['chellah', 'hassan/?start=chellah', { en: ['Chellah', 'Ruins, gardens and storks'], fr: ['Chellah', 'Ruines, jardins et cigognes'], ar: ['شالة', 'أطلال وحدائق ولقالق'] }],
-    ['kasbah', 'hassan/?start=kasbah', { en: ['Kasbah of the Udayas', 'Blue lanes above the sea'], fr: ['Kasbah des Oudayas', 'Ruelles bleues sur la mer'], ar: ['قصبة الأوداية', 'أزقة زرقاء فوق البحر'] }],
+    ['kasbah', 'hassan/?start=kasbah', { en: ['Kasbah of the Udayas', 'The Andalusian garden'], fr: ['Kasbah des Oudayas', 'Le jardin andalou'], ar: ['قصبة الأوداية', 'الحديقة الأندلسية'] }],
     ['rouah', 'hassan/?start=rouah', { en: ['Bab Rouah', 'The great carved gate'], fr: ['Bab Rouah', 'La grande porte sculptée'], ar: ['باب الرواح', 'الباب الكبير المنقوش'] }]],
   R: [['koutoubia', 'koutoubia/', { en: ['The Koutoubia', 'The minaret and its gardens'], fr: ['La Koutoubia', 'Le minaret et ses jardins'], ar: ['الكتبية', 'الصومعة وحدائقها'] }],
     ['jemaa', 'koutoubia/?start=jemaa', { en: ['Jemaa el-Fna', 'The great square'], fr: ['Jemaa el-Fna', 'La grande place'], ar: ['جامع الفنا', 'الساحة الكبرى'] }],
@@ -54,7 +54,7 @@ for (const k of ['L', 'R']) { const a = $('#' + k); a.addEventListener('pointere
 
 // ---- a city chosen: the page behind goes dark and its places stand in a row, each a poster with a white border. The address says which (#rabat, #marrakech), so that the way back is the browser's own
 // A poster has two layers, the whole photograph and, before it, what stands out against its sky. Movement: the dark and the question come together, the posters follow as one wave; from one city to the other the frames stay and only the pictures change; leaving is one short fade.
-const HASH = { '#rabat': 'L', '#marrakech': 'R' }, OUT = 'cubic-bezier(.23, 1, .32, 1)', SHEET = 'cubic-bezier(.32, .72, 0, 1)', WAVE = [0, 70, 125, 165], pic = (n, k = '') => `pictures/poster-${n}${k}.webp`, FLAT = ['bahia'], RISE = ['hassan', 'chellah', 'koutoubia', 'badi'];   // FLAT: no sky in the picture; RISE: what may stand out over the border
+const HASH = { '#rabat': 'L', '#marrakech': 'R' }, OUT = 'cubic-bezier(.23, 1, .32, 1)', SHEET = 'cubic-bezier(.32, .72, 0, 1)', WAVE = [0, 70, 125, 165], pic = (n, k = '') => `pictures/poster-${n}${k}.webp`, FLAT = ['bahia', 'chellah'], RISE = ['hassan', 'koutoubia', 'badi'];   // FLAT: no sky in the picture; RISE: what may stand out over the border
 const posters = () => [...document.querySelectorAll('#doors li a')];
 const layer = (n) => { const o = document.createElement('span'); o.className = 'shot' + (RISE.includes(n) ? ' rise' : ''); o.innerHTML = `<span><img alt="" draggable="false" src="${pic(n)}"></span>` + (FLAT.includes(n) ? '' : `<span class="front"><img alt="" draggable="false" src="${pic(n)}" style="--m:url(${pic(n, '-cut')})"></span>`); return o; };
 const doors = (from = 0) => {

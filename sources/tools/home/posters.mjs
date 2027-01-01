@@ -1,6 +1,6 @@
 // The posters of the front page and the picture that links show (card.mjs puts the name on that one): taken in the running models, with the stork or the cat posed in them.
 // node sources/tools/home/posters.mjs <plan.json> <out folder> [name ...]   env: W, H (size), HOURS (numbers, for trials), MASK=1 for the outline against the sky
-// plan: { name: { page, at (district of Rabat), cam, to, fov, shift: [x, y] of the frame, hour or [hours], size: [w, h], ev, hide: names of objects, alone: no other birds, empty: no visitors, far: metres, what stands further away counts as sky,
+// plan: { name: { page, at (district of Rabat), cam, to, fov, spot: name of a sight of the district, heights are then counted from its ground, shift: [x, y] of the frame, hour or [hours], size: [w, h], ev, hide: names of objects, alone: no other birds, empty: no visitors, far: metres, what stands further away counts as sky,
 //   stork: { at: [x, y] in the frame (-1 to 1), d: metres from the camera, or p: [x, y, z]; yaw, bank, tilt, flap, stand }, cat: { at: x in the frame, d, or p; yaw, look, stand } } }
 // Writes <name>-<hour>.png; with MASK=1 also <name>-<hour>-a.png: white where something stands in front of the sky, grey at its edge. That comes from two drawings, before a black and before a white sky.
 import { createRequire } from 'module'; import { createServer } from 'vite'; import { mkdirSync, readFileSync, writeFileSync } from 'fs'; import { tmpdir } from 'os'; import { resolve } from 'path'; const { chromium } = createRequire('/opt/node22/lib/node_modules/')('playwright');
@@ -10,6 +10,7 @@ const png = (f, u) => writeFileSync(`${out}/${f}.png`, Buffer.from(u.split(',')[
 // in the page: the place, the camera, the animals, then the picture
 const take = async ([V, hour, mask]) => {
   const w = window.__world, { cam, r, scene } = w, W = innerWidth, H = innerHeight; if (V.at && w.places.here?.id !== V.at) await w.places.open(V.at, true); if (V.hall) { await w.tomb.open(false); w.tomb.show(true); }
+  if (V.spot) { const y = w.places.here.g.spots.find((o) => o.id === V.spot).p[1]; V = { ...V, spot: null, cam: [V.cam[0], V.cam[1] + y, V.cam[2]], to: [V.to[0], V.to[1] + y, V.to[2]] }; }
   const aim = () => { cam.position.set(...V.cam); cam.fov = V.fov; cam.aspect = W / H; cam.up.set(0, 1, 0); cam.lookAt(...V.to); if (V.roll) cam.rotateZ(V.roll); if (V.shift) cam.setViewOffset(W, H, V.shift[0] * W, V.shift[1] * H, W, H); else cam.clearViewOffset(); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); };
   aim(); const V3 = cam.position.constructor, A = w.player, ray = (x, y) => new V3(x, y, .5).unproject(cam).sub(cam.position).normalize(), far = new V3(0, 900, 0), all = (g, on) => g.traverse((o) => (on ? o.layers.set(0) : o.layers.disableAll()));
   const S = V.stork, C = V.cat; A.s.p.copy(S ? (S.p ? new V3(...S.p) : ray(...S.at).multiplyScalar(S.d).add(cam.position)) : far); if (S?.stand && !S.p) A.s.p.y += 0; if (C) { const q = C.p ? new V3(...C.p) : ray(C.at, -.2).setY(0).normalize().multiplyScalar(C.d).add(cam.position); if (!C.p) q.y = w.solid.top(q.x, q.z, C.y ?? cam.position.y); A.c.p.copy(q); } else A.c.p.copy(far).setY(905);
