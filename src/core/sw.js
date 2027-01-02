@@ -3,7 +3,7 @@
 // stands, and notes that version as fine. A version that was never fine and has twice failed to get there is no longer trusted: the network is asked, and if that does not answer within three seconds the version before is
 // taken. So a broken deployment never strands a phone, with or without a network.
 const NAME = '%NAME%', BASE = new URL('./', self.location).href, K = (n) => `${BASE}~/${n}`; let now = null;
-const STORE = self.location.pathname.includes('/optimized/') ? 'optimized/' + NAME : NAME;
+const STORE = self.location.pathname.includes('/optimized2/') ? 'optimized2/' + NAME : NAME;
 const text = async (C, n) => (await C.match(K(n)))?.text(), files = async (C, n) => { const t = await text(C, n); return t ? JSON.parse(t).files : null; }, put = (C, n, t) => C.put(K(n), new Response(t, { headers: { 'content-type': 'application/json' } }));
 const quick = async (r, ms) => { const c = new AbortController(), t = setTimeout(() => c.abort(), ms); try { const a = await fetch(r, { cache: 'no-cache', signal: c.signal }); return a.ok ? a : null; } catch { return null; } finally { clearTimeout(t); } };   // until the answer begins
 const state = async (C) => { const way = await text(C, 'way') || ''; return { way, files: (way === 'prev' && await files(C, 'prev')) || await files(C, 'list') }; };

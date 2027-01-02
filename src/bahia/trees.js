@@ -42,7 +42,38 @@ const GREEN = /* glsl */`float t = vSurf.y; vec4 n = nz(vWP.xz * 1.3 + t * 7.); 
 const BARK = /* glsl */`vec4 n = nz(vec2(vM.x * 3., vM.y * .8)), q = nz(vWP.xz * 2.2 + vWP.y * vec2(5.2, 3.1)), f = tri(vWP, 9.); alb = pal(${rgb(.060, .044, .032)}, ${rgb(.115, .088, .064)}, ${rgb(.190, .160, .125)}, n.r * .6 + f.g * .4); alb = mix(alb, ${rgb(.17, .18, .12)}, smoothstep(.6, .9, q.a) * .5); alb *= .72 + .5 * f.r; rgh = .9; occ = vSurf.x;`;
 const SWAY = 'uniform float uTime; ' + GUST, MOVE = (k, y) => `\n#ifdef USE_INSTANCING\n { vec3 at_ = instanceMatrix[3].xyz; float k_ = clamp((position.y - ${y}) * ${k}, 0., 1.4); k_ *= k_; transformed.xz += k_ * .030 * gust(at_.xz) * vec2(sin(uTime * 1.7 + at_.x * 2.1 + position.x * 2.), cos(uTime * 1.3 + at_.z * 1.7 + position.z * 2.)); }\n#endif\n`;
 const green = (move) => { const m = mat({ side: THREE.DoubleSide }, GREEN); m.userData.leaf = 'thin'; m.userData.vlib = SWAY; m.userData.vpre = move; return m; };
-export function clumps(g, geos, list, m, name) { geos.forEach((G, k) => { const L = list.filter((o) => (o[4] | 0) % geos.length === k); if (!L.length) return; const o = new THREE.InstancedMesh(G, m, L.length), q = new THREE.Quaternion(), e = new THREE.Euler(), p = new V(), s = new V(), M = new THREE.Matrix4(); L.forEach(([x, y, z, h, , a], i) => { e.set(0, a, 0); s.set(h, h, h); o.setMatrixAt(i, M.compose(p.set(x, y, z), q.setFromEuler(e), s)); }); o.castShadow = o.receiveShadow = true; castIn(o, 1); o.name = name; o.computeBoundingSphere(); g.add(o); }); }
+// Keep the instance order and common sort depth. Small contiguous batches let
+// a camera or shadow cascade reject distant trees without re-uploading matrices.
+export function clumps(g, geos, list, m, name) {
+  const q = new THREE.Quaternion(), e = new THREE.Euler(), p = new V(), s = new V(), M = new THREE.Matrix4();
+  geos.forEach((G, k) => {
+    const L = list.filter(o => (o[4] | 0) % geos.length === k);
+    if (!L.length) return;
+    const size = name === 'fallen' ? L.length : name === 'herbs' ? 32 : 1;
+    if (!G.boundingSphere) G.computeBoundingSphere();
+    if (!G.boundingBox) G.computeBoundingBox();
+    const sort = new THREE.Sphere(), part = new THREE.Sphere(), world = new THREE.Box3();
+    // MOVE displaces each local axis by <= 1.4² * .030 * 2.
+    const shape = G.boundingBox.clone().expandByScalar(m.userData.vpre ? .12 : .001);
+    for (let start = 0; start < L.length; start += size) {
+      const count = min(size, L.length - start), o = new THREE.InstancedMesh(G, m, count);
+      const bounds = new THREE.Box3();
+      for (let i = 0; i < count; i++) {
+        const [x, y, z, h, , a] = L[start + i];
+        o.setMatrixAt(i, M.compose(p.set(x, y, z), q.setFromEuler(e.set(0, a, 0)), s.setScalar(h)));
+        o.getMatrixAt(i, M);
+        sort.union(part.copy(G.boundingSphere).applyMatrix4(M));
+        bounds.union(world.copy(shape).applyMatrix4(M));
+      }
+      o.boundingSphere = sort;
+      o.intersectsFrustum = f => f.intersectsBox(world.copy(bounds).applyMatrix4(o.matrixWorld));
+      o.castShadow = o.receiveShadow = true;
+      castIn(o, 1);
+      o.name = name;
+      g.add(o);
+    }
+  });
+}
 /* the trees and herbs of the courts. trees: [kind, x, z, height]; T: [x, y, z, size, kind of herb, turn]; litter: [x, y, z] */
 export function planted(g, { trees, bananas, herbs: T, litter, low }) {
   const leafy = green(MOVE('.6', '0.')), crown = green(MOVE('.30', '1.6')), bark = mat({}, BARK), r = rand(77), of = (k) => trees.filter((t) => t[0] === k).map(([, x, z, h], i) => [x, .05, z, h, i, r() * TAU]);

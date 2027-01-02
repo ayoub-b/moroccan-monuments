@@ -2,15 +2,15 @@
 # Build the complete GitHub Pages preview into a new directory. Nothing is pushed.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
-dest=$(realpath -m "${1:?give a fresh output directory ending in /optimized}")
-[[ ${dest##*/} == optimized && ! -e $dest ]] || { echo "Expected a new optimized directory" >&2; exit 1; }
+dest=$(realpath -m "${1:?give a fresh output directory ending in /optimized2}")
+[[ ${dest##*/} == optimized2 && ! -e $dest ]] || { echo "Expected a new optimized2 directory" >&2; exit 1; }
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 names=(home hassan koutoubia bahia badi)
 export VITE_RABAT=../hassan/ VITE_KOUTOUBIA=../koutoubia/ VITE_BAHIA=../bahia/ VITE_BADI=../badi/
 cp -r home "$tmp/home"
 cp src/core/pocket.js "$tmp/home/"
-sed -i 's|"id": "/moroccan-monuments/"|"id": "/moroccan-monuments/optimized/"|' "$tmp/home/monuments.webmanifest"
+sed -i 's|"id": "/moroccan-monuments/"|"id": "/moroccan-monuments/optimized2/"|' "$tmp/home/monuments.webmanifest"
 for name in hassan koutoubia bahia badi; do
   case "$name" in
     hassan) page=index; sounds=(colonnade estuary grove canopy tide alley arch billroll);;
