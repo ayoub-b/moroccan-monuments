@@ -1,3 +1,4 @@
+import { store } from './pocket.js';
 // From one page of a city to the next without setting down: the last picture stays while the next page is built behind it, then the same animal goes on from the same point, with the same heading, speed and sun.
 import { HERE, ALL } from './here.js'; import { SISTERS, NAME, move, next, clock } from './city.js';
 const $ = (s) => document.querySelector(s), wait = (s) => new Promise((f) => setTimeout(f, s * 1000)), round = (v, n = 2) => +v.toFixed(n), low1 = (t) => t.replace(/^(The|Le|La|Les) /, (m) => m.toLowerCase());
@@ -14,7 +15,7 @@ export const label = (ui, id = HERE.id) => { const p = $('#cross p'); if (p) p.t
 // ---- leaving. keep: go on from here; otherwise the animal is set down at the other monument's own first place
 export async function leave(ui, s, keep) {
   const w = ui.w, P = w.player; if (w.leaving || !P || P.mode === 'intro') return false; w.leaving = true;
-  if (navigator.onLine === false && !(await globalThis.caches?.has(s.part).catch(() => false))) { w.leaving = false; ui.whisper(ui.text().net, 5); return false; }   // no network, and the next page is not in the pocket
+  if (navigator.onLine === false && !(await globalThis.caches?.has(store(s.part)).catch(() => false))) { w.leaving = false; ui.whisper(ui.text().net, 5); return false; }   // no network, and the next page is not in the pocket
   const m = P.mode, b = m === 'cat' ? P.c : P.s, o = { f: HERE.id, m, h: round(w.hourNow, 3), i: w.dawn ? 1 : w.pick, t: Date.now() };
   const pic = await new Promise((f) => { w.snap = (el) => { try { const k = Math.min(1, 1280 / Math.max(el.width, el.height)), c = document.createElement('canvas'); c.width = Math.round(el.width * k); c.height = Math.round(el.height * k); c.getContext('2d').drawImage(el, 0, 0, c.width, c.height); f(c.toDataURL('image/jpeg', .82)); } catch { f(''); } }; setTimeout(() => f(''), 1500); });
   if (keep) { const q = move(HERE.id, s.id, [b.p.x, b.p.y, b.p.z], b.yaw); o.p = q.p.map((v) => round(v)); o.y = round(q.yaw, 3); o.v = round(b.v || 0); if (m === 'stork') o.a = round(b.pitch, 3); if (P.trip) { const t = move(HERE.id, s.id, [P.trip.x, P.trip.y, P.trip.z]).p; o.w = t.map((v) => round(v, 0)); } }

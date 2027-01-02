@@ -1,24 +1,103 @@
-import * as THREE from 'three'; import { mat, U, castIn } from '../core/shade.js'; import { json, picture } from '../core/data.js';
+import { sections } from './sections.js';
+import * as THREE from 'three'; import { mat, U, castIn } from '../core/shade.js'; import { json, picture, source, decode } from '../core/data.js';
 // The palace: one mesh, drawn and lit beforehand (tools/bahia). Its ornament lies in two stacks of pictures, one for colour and height, one for slopes; its light in two more: what comes from the sky, what the sun sends on
 // from wall to wall at three hours, and the lamps, each with the side it comes from. The sun itself is live, so that its patches wander over the floors, and so are the reflections (mirrors.js).
-const raw = (s, T) => { const b = atob(s), a = new Uint8Array(b.length); for (let i = 0; i < a.length; i++) a[i] = b.charCodeAt(i); return new T(a.buffer); };
+function raw(mesh, key, Type) {
+  const buffer = decode(mesh[key]), stride = mesh.strides?.[key];
+  if (!stride) return new Type(buffer);
+  const source = new Uint8Array(buffer), result = new Uint8Array(buffer.byteLength);
+  let j = 0;
+  for (let c = 0; c < stride; c++) {
+    for (let i = c; i < result.length; i += stride) result[i] = source[j++];
+  }
+  return new Type(result.buffer);
+}
 // how each surface answers the light: [roughness of what stands up, of what lies deep, metal]
 const KIND = { z: [.17, .74, 0], s: [.80, .92, 0], c: [.52, .70, 0], f_lozenge: [.20, .62, 0], f_blue: [.18, .66, 0], f_green: [.20, .66, 0], w_carve: [.55, .8, 0], w_strap: [.52, .78, 0], w_spindle: [.50, .9, 0], m_studs: [.34, .55, 1], f_chevron: [.24, .7, 0], z_floor: [.18, .68, 0], f_marble: [.24, .5, 0], f_bejmat: [.46, .8, 0], w_cedar: [.58, .78, 0], w_paint: [.36, .6, 0], w_lattice: [.40, .6, 0], g_iron: [.42, .5, 0], p_tadelakt: [.80, .88, 0], r_tile: [.30, .8, 0], e_soil: [.96, .98, 0], m_glass: [.10, .3, 0], m_brass: [.30, .46, 1], m_lamp: [.4, .4, 0], e: [.92, .97, 0], f: [.62, .84, 0], x: [.80, .9, 0], z_basin: [.44, .85, 0], z_mesh: [.18, .72, 0], z_badi: [.26, .80, 0], z_small: [.24, .78, 0], w_minbar: [.40, .66, 0], w_riser: [.40, .66, 0] };
 export const L = { sky: { value: 1 }, sunP: { value: new THREE.Vector3() }, sunI: { value: 1 }, sunF: { value: 0 }, lampC: { value: new THREE.Vector3(1, .66, .34) }, fine: { value: 1 }, caveK: { value: 0 }, pools: false, cave: { value: new THREE.Vector4(0, 0, 0, 0) } };   // cave: the ground under which the lamps burn by day too, x0, z0, x1, z1
 export const M = { uCube: { value: null }, uCubeAt: { value: new THREE.Vector3() }, uLo: { value: new THREE.Vector3(1, 1, 1) }, uHi: { value: new THREE.Vector3() }, uCubeK: { value: 0 }, uMir: { value: null }, uMirM: { value: new THREE.Matrix4() }, uMirY: { value: 0 }, uMirK: { value: 0 }, uIn: { value: 0 } };   // what mirrors.js fills in
-const TO_BYTES = (bm, x, y, w, h) => { const c = new OffscreenCanvas(w, h).getContext('2d', { willReadFrequently: true }); c.drawImage(bm, x, y, w, h, 0, 0, w, h); return c.getImageData(0, 0, w, h).data; };
 const stack = (d, w, h, n, o) => { const t = new THREE.DataArrayTexture(d, w, h, n); Object.assign(t, { type: THREE.UnsignedByteType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.ClampToEdgeWrapping, wrapT: THREE.ClampToEdgeWrapping, unpackAlignment: 1, ...o }); t.needsUpdate = true; return t; };
-/* everything the palace is made from; pause() lets the page breathe between two pictures */
+// Decode the WebPs exactly as before. The export stores twelve sheets per pair
+// of files. Keep the compressed data in flight, unpack one pair while decoding
+// the next, and release each pair as soon as its last layer is consumed.
+function reader(w, h) {
+  const ctx = new OffscreenCanvas(w, h).getContext('2d', { willReadFrequently: true });
+  // Every sheet and light map in the export is opaque.
+  return (image, row = 0) => {
+    ctx.drawImage(image, 0, row * h, w, h, 0, 0, w, h);
+    return ctx.getImageData(0, 0, w, h).data;
+  };
+}
+function sheet(col, rel, i, S, a, b) {
+  const o = i * S * S;
+  const dest = new Uint32Array(col.buffer, o * 4, S * S);
+  dest.set(new Uint32Array(a.buffer, a.byteOffset, S * S));
+  for (let y = 0; y < S; y++) {
+    let p = y * S * 12, q = o + y * S;
+    for (let x = 0; x < S; x++, p += 4, q++) {
+      col[q * 4 + 3] = b[p + S * 8];
+      rel[q * 2] = b[p];
+      rel[q * 2 + 1] = b[p + S * 4];
+    }
+  }
+  // Restore the two rows at each seam where the next sheet's colour bled over.
+  for (const [to, from] of [[0, 2], [1, 2], [S - 1, S - 3], [S - 2, S - 3]]) {
+    col.copyWithin((o + to * S) * 4, (o + from * S) * 4, (o + from * S + S) * 4);
+  }
+}
 export async function pictures(low, pause = async () => {}) {
-  const s = low ? '_s' : '', J = await json('palace.json'), n = J.layers.length, parts = Math.ceil(n / 12), S = low ? 512 : 1024, get = (f) => picture(f + s + '.webp');
-  const C = Array.from({ length: parts }, (_, i) => get('colour' + i)), R = Array.from({ length: parts }, (_, i) => get('relief' + i)), E = ['sky', 'sun1', 'sun2', 'sun3', 'lamp'].map((k) => get('light_' + k)), D = get('lean'), F = picture('floor.webp'); for (const p of [...C, ...R, ...E, D, F]) p.catch(() => {});
-  const col = new Uint8Array(S * S * 4 * n), rel = new Uint8Array(S * S * 2 * n);
-  for (let i = 0; i < n; i++) { const c = await C[i / 12 | 0], r = await R[i / 12 | 0], a = TO_BYTES(c, 0, (i % 12) * S, S, S), b = TO_BYTES(r, 0, (i % 12) * S, S * 3, S), o = i * S * S; for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const k = y * S + x, q = (o + k) * 4, p = y * S * 3 + x; col[q] = a[k * 4]; col[q + 1] = a[k * 4 + 1]; col[q + 2] = a[k * 4 + 2]; col[q + 3] = b[(p + S * 2) * 4]; rel[(o + k) * 2] = b[p * 4]; rel[(o + k) * 2 + 1] = b[(p + S) * 4]; } for (const [to, from] of [[0, 2], [1, 2], [S - 1, S - 3], [S - 2, S - 3]]) col.copyWithin((o + to * S) * 4, (o + from * S) * 4, (o + from * S + S) * 4); /* the pictures lie one under the other in one compressed file: at the seam a neighbour's colour has bled over */ await pause(); }
-  for (const p of [...C, ...R]) (await p).close(); const mip = { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, minFilter: THREE.LinearMipmapLinearFilter, generateMipmaps: true, anisotropy: low ? 4 : 16 };
-  const e0 = await E[0], W = e0.width, H = e0.height, lit = new Uint8Array(W * H * 4 * 5); for (let i = 0; i < 5; i++) { const b = await E[i]; lit.set(TO_BYTES(b, 0, 0, W, H), i * W * H * 4); b.close(); await pause(); }
-  const d = await D, w = d.width / 2, h = d.height / 5, lean = new Uint8Array(w * h * 2 * 5); for (let i = 0; i < 5; i++) { const b = TO_BYTES(d, 0, i * h, w * 2, h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const k = (i * h * w + y * w + x) * 2, p = y * w * 2 + x; lean[k] = b[p * 4]; lean[k + 1] = b[(p + w) * 4]; } } d.close();
-  const f = await F, floor = TO_BYTES(f, 0, 0, f.width, f.height); f.close();
-  return { J, floor, tex: { uSheet: { value: stack(col, S, S, n, { ...mip, colorSpace: THREE.SRGBColorSpace }) }, uSlopes: { value: stack(rel, S, S, n, { ...mip, format: THREE.RGFormat }) }, uTraced: { value: stack(lit, W, H, 5, {}) }, uLean: { value: stack(lean, w, h, 5, { format: THREE.RGFormat }) } } };
+  const suffix = low ? '_s.webp' : '.webp', S = low ? 512 : 1024;
+  const plan = json('palace.json'), pending = [];
+  const track = p => {
+    pending.push(p);
+    p.catch(() => {}); // surfaced when the consumer awaits this sheet
+    return p;
+  };
+  const pair = i => [source('colour' + i + suffix), source('relief' + i + suffix)];
+  const start = sources => sources.map(read => track(read()));
+  let next = start(pair(0));
+  const E = ['sky', 'sun1', 'sun2', 'sun3', 'lamp'].map(k => track(picture('light_' + k + suffix)));
+  const D = track(picture('lean' + suffix)), F = track(picture('floor.webp'));
+  try {
+    const J = await plan, n = J.layers.length;
+    const rest = Array.from({ length: Math.ceil(n / 12) - 1 }, (_, i) => pair(i + 1));
+    const col = new Uint8Array(S * S * 4 * n), rel = new Uint8Array(S * S * 2 * n);
+    const colour = reader(S, S), relief = reader(3 * S, S);
+    for (let part = 0; part * 12 < n; part++) {
+      const [c, r] = await Promise.all(next);
+      if (rest[part]) next = start(rest[part]);
+      for (let row = 0; row < 12 && part * 12 + row < n; row++) {
+        sheet(col, rel, part * 12 + row, S, colour(c, row), relief(r, row));
+        await pause();
+      }
+      c.close(); r.close();
+    }
+    const mip = { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, minFilter: THREE.LinearMipmapLinearFilter, generateMipmaps: true, anisotropy: low ? 4 : 16 };
+    const { width: W, height: H } = await E[0], light = reader(W, H);
+    const lit = new Uint8Array(W * H * 4 * 5);
+    for (let i = 0; i < 5; i++) {
+      const b = await E[i];
+      lit.set(light(b), i * W * H * 4);
+      b.close();
+      await pause();
+    }
+    const d = await D, w = d.width / 2, h = d.height / 5, slopes = reader(w * 2, h);
+    const lean = new Uint8Array(w * h * 2 * 5);
+    for (let i = 0; i < 5; i++) {
+      const b = slopes(d, i);
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        const k = (i * h + y) * w + x, p = y * w * 2 + x;
+        lean[k * 2] = b[p * 4]; lean[k * 2 + 1] = b[(p + w) * 4];
+      }
+    }
+    d.close();
+    const f = await F, floor = reader(f.width, f.height)(f);
+    f.close();
+    return { J, floor, tex: { uSheet: { value: stack(col, S, S, n, { ...mip, colorSpace: THREE.SRGBColorSpace }) }, uSlopes: { value: stack(rel, S, S, n, { ...mip, format: THREE.RGFormat }) }, uTraced: { value: stack(lit, W, H, 5, {}) }, uLean: { value: stack(lean, w, h, 5, { format: THREE.RGFormat }) } } };
+  } catch (e) {
+    for (const p of pending) p.then(b => b.close(), () => {});
+    throw e;
+  }
 }
 const HEAD = (J) => /* glsl */`
 precision highp sampler2DArray; uniform sampler2DArray uSheet, uSlopes, uTraced, uLean; uniform vec4 uKind[${J.layers.length}]; uniform vec2 uSize[${J.layers.length}]; uniform float uTop[5];
@@ -66,17 +145,28 @@ const OWN = (J) => /* glsl */`
   if (gN.y > .9) { float tp_ = 3.2 * dot(E, vec3(.3333)) + .06; S_ *= tp_ / (tp_ + dot(S_, vec3(.3333))); }   // seen from a hand's breadth above it, it must not burn out
   reflectedLight.indirectSpecular = S_; }`;
 export function palace({ J, tex }, { low = false } = {}) {
-  const g = new THREE.Group(), m = J.mesh, n = m.n, p16 = raw(m.pos, Int16Array), P = new Float32Array(n * 3), S = new Float32Array(n * 2), lay = raw(m.layer, Uint8Array), t = raw(m.tint, Uint8Array); g.name = 'palace'; L.pools = !J.layers.includes('e_pise');
+  const g = new THREE.Group(), m = J.mesh, n = m.n, p16 = raw(m, 'pos', Int16Array), P = new Float32Array(n * 3), S = new Float32Array(n * 2), lay = raw(m, 'layer', Uint8Array), t = raw(m, 'tint', Uint8Array); g.name = 'palace'; L.pools = !J.layers.includes('e_pise');
   for (let i = 0; i < n; i++) { for (let c = 0; c < 3; c++) P[i * 3 + c] = p16[i * 3 + c] * m.scale[c]; S[i * 2] = 1; S[i * 2 + 1] = lay[i]; }
-  const at = { position: new THREE.BufferAttribute(P, 3), normal: new THREE.BufferAttribute(raw(m.nor, Int8Array), 3, true), uv: new THREE.BufferAttribute(raw(m.uv, Float32Array), 2), aLm: new THREE.BufferAttribute(raw(m.lm, Uint16Array), 2, true), aTint: new THREE.BufferAttribute(t, 3, true), aSurf: new THREE.BufferAttribute(S, 2) };
-  const tri = raw(m.tri, Uint32Array), holes = new Set(['w_lattice', 'g_iron'].map((k) => J.layers.indexOf(k))), A = [], B = []; for (let i = 0; i < tri.length; i += 3) (holes.has(lay[tri[i]]) ? B : A).push(tri[i], tri[i + 1], tri[i + 2]);
+  const at = { position: new THREE.BufferAttribute(P, 3), normal: new THREE.BufferAttribute(raw(m, 'nor', Int8Array), 3, true), uv: new THREE.BufferAttribute(raw(m, 'uv', Float32Array), 2), aLm: new THREE.BufferAttribute(raw(m, 'lm', Uint16Array), 2, true), aTint: new THREE.BufferAttribute(t, 3, true), aSurf: new THREE.BufferAttribute(S, 2) };
+  // Stable partition in typed storage. El Badi has no lattice.
+  const tri = raw(m, 'tri', Uint32Array), lattice = J.layers.indexOf('w_lattice'), iron = J.layers.indexOf('g_iron');
+  const openAt = i => lay[tri[i]] === lattice || lay[tri[i]] === iron;
+  let split = tri.length;
+  if (lattice >= 0 || iron >= 0) for (let i = 0; i < tri.length; i += 3) if (openAt(i)) split -= 3;
+  const A = tri.subarray(0, split), B = new Uint32Array(tri.length - split);
+  if (B.length) for (let i = 0, a = 0, b = 0; i < tri.length; i += 3) {
+    const open = openAt(i), dest = open ? B : A, j = open ? b : a;
+    dest[j] = tri[i]; dest[j + 1] = tri[i + 1]; dest[j + 2] = tri[i + 2];
+    if (open) b += 3; else a += 3;
+  }
   const uni = { ...tex, ...M, uKind: { value: J.layers.map((k) => { const q = KIND[k] || KIND[k[0]]; return new THREE.Vector4(q[0], q[1], q[2], J.sheets[k].deep); }) }, uSize: { value: J.layers.map((k) => new THREE.Vector2(J.sheets[k].w, J.sheets[k].h)) }, uTop: { value: J.light.max }, uSkyK: L.sky, uSunP: L.sunP, uSunI: L.sunI, uSunF: L.sunF, uLampC: L.lampC, uFine: L.fine, uCave: L.cave, uCaveK: L.caveK }; L.fine.value = low ? 0 : 1;
   const VL = `attribute vec2 aLm; attribute vec3 aTint; varying vec2 vLm; varying vec3 vTint, vSkyL; uniform sampler2D uSky; uniform float uSkyGain; vec3 skyV(vec3 d){ float e = asin(clamp(d.y, -1., 1.)); return textureLod(uSky, vec2(atan(d.z, d.x) / 6.2831853 + .5, .5 + .5 * sqrt(abs(e) / 1.5707963)), 0.).rgb * uSkyGain; }`;
   const VP = 'vLm = aLm; vTint = aTint * 1.59375; vSkyL = skyV(vec3(0., 1., 0.)) * .2 + .2 * (skyV(vec3(.7, .7, .14)) + skyV(vec3(-.7, .7, -.14)) + skyV(vec3(.14, .7, -.7)) + skyV(vec3(-.14, .7, .7)));';
   for (const [I, open] of [[A, false], [B, true]]) {
-    const G = new THREE.BufferGeometry(); for (const k in at) G.setAttribute(k, at[k]); G.setIndex(new THREE.BufferAttribute(new Uint32Array(I), 1)); G.computeBoundingSphere();
+    const G = new THREE.BufferGeometry(); for (const k in at) G.setAttribute(k, at[k]); G.setIndex(new THREE.BufferAttribute(I, 1)); G.computeBoundingSphere();
     const mt = mat({ side: open ? THREE.DoubleSide : THREE.FrontSide, shadowSide: THREE.DoubleSide }, SURF(J, open), HEAD(J), uni); Object.assign(mt.userData, { vlib: VL, vpost: VP, ownLight: OWN(J) }); const o = new THREE.Mesh(G, mt); o.castShadow = o.receiveShadow = true; o.name = open ? 'lattice' : 'palace';
     if (open) { const d = new THREE.MeshDepthMaterial({ side: THREE.DoubleSide }); d.onBeforeCompile = (s) => { s.uniforms.uSheet = tex.uSheet; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aSurf; varying vec3 vQ;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vQ = vec3(uv.x, -uv.y, aSurf.y);'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nprecision highp sampler2DArray; uniform sampler2DArray uSheet; varying vec3 vQ;').replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n if (texture(uSheet, vec3(vQ.xy, floor(vQ.z + .5))).a < .3) discard;'); }; d.customProgramCacheKey = () => 'bahia-lattice'; o.customDepthMaterial = d; castIn(o, 1); }
+    if (!open) sections(o);
     g.add(o);
     if (!open && !low) {   // the walls go on a little below the floor, only for the mirror in it: otherwise it would look out under them
       const E = new Map(), q = []; for (let i = 0; i < I.length; i += 3) for (let e = 0; e < 3; e++) { const a = I[i + e], b = I[i + (e + 1) % 3]; if (P[a * 3 + 1] > .012 || P[b * 3 + 1] > .012 || Math.abs(at.normal.getY(a)) > .5 || Math.hypot(P[a * 3] - P[b * 3], P[a * 3 + 2] - P[b * 3 + 2]) < .02) continue; q.push(a, b); }
