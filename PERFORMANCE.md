@@ -1,5 +1,9 @@
 # Cold scene measurements
 
+See [second-pass measurements](SECOND-PASS.md) for this branch and the
+comparison with /optimized/. The first-pass results and commands below
+apply to the original `optimized` branch at `2059d7c`.
+
 The reference is main at `c8805a6`, deployed as `72c6b36`. The preview lives at
 [optimized/](https://ayoub-b.github.io/moroccan-monuments/optimized/).
 The apps have separate manifest IDs, service worker scopes and offline stores.
