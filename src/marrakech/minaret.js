@@ -1,3 +1,4 @@
+import { Carving } from '../core/carving.js';
 import * as THREE from 'three';
 import { Mesher, rand } from '../core/geo.js'; import { castIn, proxy, mat } from '../core/shade.js'; import { LOD } from '../core/lod.js'; import { whole } from '../core/steps.js';
 import { engaged } from '../site/tower.js'; import { rgb, metal, dark } from '../site/stone.js'; import { relief, rock, TILE, HW, TOP, LH, L0, L1 } from './carving.js';
@@ -20,7 +21,7 @@ export function* minaretSteps(F) {
   relief(F); yield; const g = new THREE.Group(), faces = [], S = new Mesher(), T = new Mesher(), LT = new Mesher(), DK = new Mesher(), GO = new Mesher(), WD = new Mesher(), WH = new Mesher(), DO = new Mesher(); g.name = 'minaret'; const turn = (a, z = 0) => new M4().makeRotationY(a).multiply(new M4().makeTranslation(0, 0, z));
   const cols = (M, f, m, lo) => { for (const [x, y0, y1, r, , ch, zc] of f.cols) { const keep = M.at, v = new M4(); M.at = function (q) { return keep.call(M, q ? v.multiplyMatrices(m, q) : m); }; M.seed = 9; engaged(M, x, zc, y0, y1, r, ch, lo ? 5 : 12); M.at = keep; } };
   for (const [n, a] of TURN) for (const lo of [0, 1]) {
-    const M = new Mesher(), m = turn(a, HW), l = turn(a, LH); faces.push(M); M.at(m); carve(M, lo ? F[n + '_lo'] : F[n]); M.quad([-4.9, 0, -1.74], [4.9, 0, -1.74], [4.9, 49.3, -1.74], [-4.9, 49.3, -1.74], null, [.04, .04, .04, .04]); yield; cols(M, F[n], m, lo);
+    const M = new Carving(lo ? F[n + '_lo'] : F[n], lo ? F.lantern_lo : F.lantern), m = turn(a, HW), l = turn(a, LH); faces.push(M); M.at(m); carve(M, lo ? F[n + '_lo'] : F[n]); M.quad([-4.9, 0, -1.74], [4.9, 0, -1.74], [4.9, 49.3, -1.74], [-4.9, 49.3, -1.74], null, [.04, .04, .04, .04]); yield; cols(M, F[n], m, lo);
     M.at(l); M.seed = 0; carve(M, lo ? F.lantern_lo : F.lantern, 1); M.quad([-2.4, L0, -1.45], [2.4, L0, -1.45], [2.4, 60.8, -1.45], [-2.4, 60.8, -1.45], null, [.04, .04, .04, .04]); cols(M, F.lantern, l, lo); M.at(null); yield;
   }
   // the head: a string course, the band of tiles between two ledges, a row of small holes, the parapet and its merlons

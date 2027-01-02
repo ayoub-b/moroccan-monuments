@@ -1,3 +1,4 @@
+import { Carving } from '../core/carving.js';
 import { whole } from '../core/steps.js';
 import * as THREE from 'three';
 import { Mesher, fbm, rand } from '../core/geo.js';
@@ -22,7 +23,7 @@ export const tower = (F) => whole(towerSteps(F));
 export function* towerSteps(F) {
   relief(F); yield; const g = new THREE.Group(), faces = [], RF = new Mesher(); let S; const MB = new Mesher(), ZN = new Mesher(), DK = new Mesher(), WD = new Mesher(), RB = new Mesher(); g.name = 'tower';
   const turn = { south: 0, east: Math.PI / 2, north: Math.PI, west: -Math.PI / 2 };
-  for (const n in turn) for (const lo of [0, 1]) { S = new Mesher(); faces.push(S);
+  for (const n in turn) for (const lo of [0, 1]) { S = new Carving(lo ? F[n + '_lo'] : F[n]); faces.push(S);
     const m = new THREE.Matrix4().makeRotationY(turn[n]).multiply(new THREE.Matrix4().makeTranslation(0, 0, HW)); S.at(m); S.seed = turn[n]; yield; carve(S, lo ? F[n + '_lo'] : F[n]); S.quad([-6.2, 0, -1.74], [6.2, 0, -1.74], [6.2, 43.2, -1.74], [-6.2, 43.2, -1.74], null, [.04, .04, .04, .04]);   // a dark plate behind the carving, so that no sky shows through a hairline crack
    
     yield; S.at(m); if (n !== 'south') S.quad([-HW, -7.5, 0], [HW, -7.5, 0], [HW, -.5, 0], [-HW, -.5, 0], [-HW, -7.5, HW, -7.5, HW, -.5, -HW, -.5]);
